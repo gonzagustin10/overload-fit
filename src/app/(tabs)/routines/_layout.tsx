@@ -1,0 +1,12 @@
+import { Stack } from 'expo-router';
+
+import { useStackScreenOptions } from '../../../components/ui/stackScreenOptions';
+
+export default function RoutinesLayout() {
+  return (
+    <Stack screenOptions={useStackScreenOptions()}>
+      <Stack.Screen name="index" options={{ title: 'Mis rutinas' }} />
+      <Stack.Screen name="new" options={{ title: 'Nueva rutina' }} />
+    </Stack>
+  );
+}
