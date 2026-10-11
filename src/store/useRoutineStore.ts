@@ -10,7 +10,7 @@ import type {
 import { generateDayNames, SPLIT_TEMPLATES } from '../utils/splitTemplates';
 import { generateId } from '../utils/uuid';
 import { requireUserId } from './useAuthStore';
-import { toErrorMessage } from './storeUtils';
+import { createRequestGuard, toErrorMessage } from './storeUtils';
 
 /** Configuración editable de un ejercicio dentro de un día (Paso 2). */
 export type RoutineExerciseConfig = Pick<
@@ -120,6 +120,8 @@ export function getDraftValidationError(draft: RoutineDraft): string | null {
   return null;
 }
 
+const loads = createRequestGuard();
+
 export const useRoutineStore = create<RoutineState>()((set, get) => {
   /** Aplica una transformación inmutable al borrador (falla si no hay uno abierto). */
   const updateDraft = (recipe: (draft: RoutineDraft) => RoutineDraft): void => {
@@ -135,9 +137,12 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
     });
 
   const refresh = async (): Promise<SplitWithDays[]> => {
+    // Varias pantallas y el sync recargan a la vez. Una lectura que empezó antes de guardar
+    // (con los datos viejos) puede terminar después: solo se aplica la última que empezó.
+    const request = loads.next();
     const { routines } = await getRepositories();
     const allSplits = await routines.getAll(requireUserId());
-    set({ allSplits, activeSplit: pickActive(allSplits) });
+    if (loads.isLatest(request)) set({ allSplits, activeSplit: pickActive(allSplits) });
     return allSplits;
   };
 

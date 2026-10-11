@@ -218,6 +218,41 @@ describe('Validación y guardado', () => {
     expect(await repos.routines.getAll(USER)).toHaveLength(1);
   });
 
+  it('al editar series y rango de reps, la rutina activa (pantalla Entrenar) muestra lo nuevo', async () => {
+    store().startRoutineDraft('upper_lower_4');
+    store().addExerciseToDraft(dayId(1), SENTADILLA, { targetSets: 3, repRangeMin: 8, repRangeMax: 12 });
+    const saved = await store().saveCurrentDraft();
+
+    store().editSplit(saved.id);
+    store().updateExerciseInDraft(dayId(1), SENTADILLA, { repRangeMin: 6, repRangeMax: 10 });
+    await store().saveCurrentDraft();
+    await store().loadActiveSplit();
+
+    expect(store().activeSplit?.days[1]?.exercises[0]).toMatchObject({ targetSets: 3, repRangeMin: 6, repRangeMax: 10 });
+  });
+
+  it('una recarga vieja que termina tarde no pisa la rutina recién guardada', async () => {
+    store().startRoutineDraft('upper_lower_4');
+    store().addExerciseToDraft(dayId(1), SENTADILLA, { repRangeMin: 8, repRangeMax: 12 });
+    const saved = await store().saveCurrentDraft();
+    const stale = await repos.routines.getAll(USER);
+
+    // Una recarga (p. ej. del sync) arranca antes de guardar y responde después.
+    let resolveStale: (value: typeof stale) => void = () => undefined;
+    const realGetAll = repos.routines.getAll.bind(repos.routines);
+    jest.spyOn(repos.routines, 'getAll').mockImplementationOnce(() => new Promise((r) => (resolveStale = r)));
+    const slowLoad = store().loadAllSplits();
+
+    jest.spyOn(repos.routines, 'getAll').mockImplementation(realGetAll);
+    store().editSplit(saved.id);
+    store().updateExerciseInDraft(dayId(1), SENTADILLA, { repRangeMin: 6, repRangeMax: 10 });
+    await store().saveCurrentDraft();
+
+    resolveStale(stale);
+    await slowLoad;
+    expect(store().activeSplit?.days[1]?.exercises[0]).toMatchObject({ repRangeMin: 6, repRangeMax: 10 });
+  });
+
   it('deleteSplit borra la rutina, refresca la lista y conserva el historial', async () => {
     store().startRoutineDraft('upper_lower_4');
     store().addExerciseToDraft(dayId(0), PRESS_INCLINADO);
