@@ -1,20 +1,21 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, type PressableProps } from 'react-native';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 
-interface ChipProps {
+interface ChipProps extends Pick<PressableProps, 'onLongPress' | 'delayLongPress' | 'accessibilityActions' | 'onAccessibilityAction' | 'accessibilityHint'> {
   label: string;
   selected?: boolean;
   onPress?: () => void;
 }
 
-export function Chip({ label, selected = false, onPress }: ChipProps) {
+export function Chip({ label, selected = false, onPress, ...pressableProps }: ChipProps) {
   const { colors } = useTheme();
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      {...pressableProps}
       onPress={onPress}
       disabled={!onPress}
       hitSlop={4}

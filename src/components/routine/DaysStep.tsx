@@ -8,6 +8,7 @@ import type { Exercise } from '../../types/types';
 import { MUSCLE_GROUP_LABELS } from '../../utils/labels';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
+import { DraggableChipRow } from '../ui/DraggableChipRow';
 import { StateView } from '../ui/StateView';
 import { TextField } from '../ui/TextField';
 import { ExercisePickerModal } from './ExercisePickerModal';
@@ -26,6 +27,7 @@ export function DaysStep({ draft }: DaysStepProps) {
     renameDraftDay,
     addDayToDraft,
     removeDayFromDraft,
+    moveDayInDraft,
     addExerciseToDraft,
     updateExerciseInDraft,
     removeExerciseFromDraft,
@@ -37,6 +39,7 @@ export function DaysStep({ draft }: DaysStepProps) {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const day = draft.days.find((d) => d.id === selectedDayId) ?? draft.days[0];
+  const [draggingDay, setDraggingDay] = useState(false);
   const selectedIds = useMemo(() => new Set(day?.exercises.map((e) => e.exerciseId)), [day]);
 
   /** Ejecuta una acción del borrador mostrando su error (ej. límites de días). */
@@ -67,20 +70,29 @@ export function DaysStep({ draft }: DaysStepProps) {
         maxLength={80}
       />
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayTabs}>
-        {draft.days.map((d) => (
-          <Chip
-            key={d.id}
-            label={`${d.name || 'Sin nombre'} (${d.exercises.length})`}
-            selected={d.id === day?.id}
-            onPress={() => setSelectedDayId(d.id)}
-          />
-        ))}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        scrollEnabled={!draggingDay}
+        contentContainerStyle={styles.dayTabs}
+      >
+        <DraggableChipRow
+          items={draft.days.map((d) => ({ id: d.id, label: `${d.name || 'Sin nombre'} (${d.exercises.length})` }))}
+          selectedId={day?.id ?? null}
+          onSelect={setSelectedDayId}
+          onMove={(dayId, toIndex) => moveDayInDraft(dayId, toIndex)}
+          onDragChange={setDraggingDay}
+        />
         {draft.days.length < MAX_DRAFT_DAYS && (
           <Chip label="+ Día" onPress={() => run(() => setSelectedDayId(addDayToDraft()))} />
         )}
       </ScrollView>
 
+      {draft.days.length > 1 && (
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          Mantené presionado un día y arrastralo para cambiar el orden.
+        </Text>
+      )}
       {actionError && <Text style={[styles.caption, { color: colors.danger }]}>{actionError}</Text>}
 
       {day && (

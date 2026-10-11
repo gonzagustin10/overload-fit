@@ -80,6 +80,7 @@ Podés cambiar el **nombre de la rutina** y tocar **Continuar**.
    - **Descanso**: el tiempo de descanso entre series, de a 15 segundos (por ejemplo, 90 s o 2 min).
 4. Con las flechas **↑ ↓** cambiás el orden de los ejercicios, y con el **tacho** quitás uno.
 5. Si querés, **renombrá el día**, agregá días con **+ Día** (hasta 7) o quitá el día con **Quitar día**.
+   Para **cambiar el orden de los días** (por ejemplo, poner Pierna A antes que Torso A), **mantené presionado** el día en la fila de arriba y **arrastralo** a su nuevo lugar. El orden define qué día te sugiere **Entrenar**: después del último que hiciste, viene el siguiente de la lista.
 6. Tocá **Guardar rutina**.
 
 > **Para poder guardar** la rutina necesita un nombre y al menos un ejercicio en algún día. Si falta algo, la app te dice qué arriba del botón.

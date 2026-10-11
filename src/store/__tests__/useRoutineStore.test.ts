@@ -253,6 +253,27 @@ describe('Validación y guardado', () => {
     expect(store().activeSplit?.days[1]?.exercises[0]).toMatchObject({ repRangeMin: 6, repRangeMax: 10 });
   });
 
+  it('reordena días y el orden se guarda (Pierna A antes que Torso A)', async () => {
+    store().startRoutineDraft('upper_lower_4');
+    store().addExerciseToDraft(dayId(0), PRESS_INCLINADO);
+    const piernaA = dayId(1);
+
+    store().moveDayInDraft(piernaA, 3);
+    expect(requireDraft().days.map((d) => d.name)).toEqual(['Torso A', 'Torso B', 'Pierna B', 'Pierna A']);
+    store().moveDayInDraft(piernaA, -5); // se acota al primer lugar
+    expect(requireDraft().days.map((d) => d.name)).toEqual(['Pierna A', 'Torso A', 'Torso B', 'Pierna B']);
+    expect(requireDraft().template).toBe('upper_lower_4');
+
+    const saved = await store().saveCurrentDraft();
+    expect(saved.days.map((d) => d.name)).toEqual(['Pierna A', 'Torso A', 'Torso B', 'Pierna B']);
+    expect((await repos.routines.getAll(USER))[0]?.days.map((d) => d.name)).toEqual([
+      'Pierna A',
+      'Torso A',
+      'Torso B',
+      'Pierna B',
+    ]);
+  });
+
   it('deleteSplit borra la rutina, refresca la lista y conserva el historial', async () => {
     store().startRoutineDraft('upper_lower_4');
     store().addExerciseToDraft(dayId(0), PRESS_INCLINADO);

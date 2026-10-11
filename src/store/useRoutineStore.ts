@@ -92,6 +92,8 @@ interface RoutineState {
    */
   addDayToDraft: (name?: string) => UUID;
   removeDayFromDraft: (dayId: UUID) => void;
+  /** Mueve el día a la posición `toIndex` (se acota a los extremos). */
+  moveDayInDraft: (dayId: UUID, toIndex: number) => void;
 
   /** Persiste el borrador en una transacción, refresca las rutinas y limpia el borrador. */
   saveCurrentDraft: () => Promise<SplitWithDays>;
@@ -271,6 +273,17 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
         const [moved] = exercises.splice(from, 1);
         if (moved) exercises.splice(to, 0, moved);
         return { ...day, exercises };
+      }),
+
+    moveDayInDraft: (dayId, toIndex) =>
+      updateDraft((draft) => {
+        const from = draft.days.findIndex((d) => d.id === dayId);
+        const to = Math.min(Math.max(toIndex, 0), draft.days.length - 1);
+        if (from === -1 || to === from) return draft;
+        const days = [...draft.days];
+        const [moved] = days.splice(from, 1);
+        if (moved) days.splice(to, 0, moved);
+        return { ...draft, days };
       }),
 
     addDayToDraft: (name) => {

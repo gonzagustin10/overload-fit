@@ -22,7 +22,7 @@ la app funciona 100% offline y la nube es un respaldo.
 
 ## Iteración 3 — Constructor de rutinas (Splits) ✅
 - ✅ Asistente en dos pasos: estructura (Torso/Pierna, PPL, Full Body, personalizado) y ejercicios por día.
-- ✅ Series, rango de reps y descanso por ejercicio; reordenar (subir/bajar) y quitar.
+- ✅ Series, rango de reps y descanso por ejercicio; reordenar ejercicios (subir/bajar) y días (mantener presionado y arrastrar), y quitar.
 - ✅ Editar, eliminar y marcar una rutina como activa.
 - ⬜ Reordenar con drag & drop.
 
