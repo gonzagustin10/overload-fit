@@ -10,11 +10,10 @@ import { spacing, useTheme } from '../../theme/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-const tabIcon =
-  (active: IconName, inactive: IconName) =>
-  ({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) => (
-    <Ionicons name={focused ? active : inactive} size={size} color={color} />
-  );
+const tabIcon = (active: IconName, inactive: IconName) =>
+  function TabBarIcon({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) {
+    return <Ionicons name={focused ? active : inactive} size={size} color={color} />;
+  };
 
 /** Acceso a la cuenta; el ícono muestra si hay sesión y el estado del sync. */
 function AccountButton() {

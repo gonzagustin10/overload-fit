@@ -1,5 +1,6 @@
 import { normalizeTimestamp } from '../dates';
 import { formatDuration, minutesBetween, normalizeSearch } from '../format';
+import { getNextSplitDay } from '../nextSplitDay';
 
 describe('normalizeTimestamp', () => {
   it('convierte formatos de Postgres al ISO canónico con milisegundos', () => {
@@ -13,7 +14,6 @@ describe('normalizeTimestamp', () => {
     expect(() => normalizeTimestamp('ayer')).toThrow('Timestamp inválido');
   });
 });
-import { getNextSplitDay } from '../nextSplitDay';
 
 describe('getNextSplitDay', () => {
   const days = [

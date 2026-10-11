@@ -30,11 +30,14 @@ export function ExercisePickerModal({ visible, dayName, selectedIds, onToggle, o
   const filtered = useFilteredExercises(query);
 
   useEffect(() => {
-    if (visible) {
-      setQuery('');
-      void loadExercises();
-    }
+    if (visible) void loadExercises();
   }, [visible, loadExercises]);
+
+  // La búsqueda se limpia al cerrar, así el modal abre siempre vacío.
+  const close = () => {
+    setQuery('');
+    onClose();
+  };
 
   const renderItem = ({ item }: { item: Exercise }) => {
     const selected = selectedIds.has(item.id);
@@ -68,7 +71,7 @@ export function ExercisePickerModal({ visible, dayName, selectedIds, onToggle, o
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <View style={styles.headerText}>
@@ -77,7 +80,7 @@ export function ExercisePickerModal({ visible, dayName, selectedIds, onToggle, o
               {dayName} · {selectedIds.size} seleccionados
             </Text>
           </View>
-          <Button title="Listo" onPress={onClose} />
+          <Button title="Listo" onPress={close} />
         </View>
 
         <ExerciseFilterBar query={query} onQueryChange={setQuery} />

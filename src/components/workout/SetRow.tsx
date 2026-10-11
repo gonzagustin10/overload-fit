@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { memo, useEffect, useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { ActiveSet, SetUpdate } from '../../store/useWorkoutStore';
@@ -34,11 +34,15 @@ function NumericCell({
   const { colors } = useTheme();
   const display = decimals ? formatWeight(value) : String(value);
   const [text, setText] = useState(display);
+  const [syncedValue, setSyncedValue] = useState(value);
 
   // Si el valor cambia desde afuera (ej. retomar sesión), se refleja en el input.
-  useEffect(() => {
-    setText((current) => (parseNumericInput(current, { decimals }) === value ? current : display));
-  }, [value, display, decimals]);
+  // Se ajusta durante el render (patrón recomendado por React) en vez de en un efecto,
+  // para evitar un render extra por cada serie.
+  if (value !== syncedValue) {
+    setSyncedValue(value);
+    if (parseNumericInput(text, { decimals }) !== value) setText(display);
+  }
 
   return (
     <TextInput
