@@ -12,7 +12,7 @@ import type {
   WorkoutWithSets,
 } from '../types/types';
 import { nowISO } from '../utils/dates';
-import { calculateProgression } from '../utils/progressiveOverload';
+import { calculateProgression, getWeightIncrementKg } from '../utils/progressiveOverload';
 import { generateId } from '../utils/uuid';
 import { requireUserId } from './useAuthStore';
 import { DEFAULT_EXERCISE_CONFIG } from './useRoutineStore';
@@ -141,12 +141,16 @@ const INITIAL_STATE = {
 type Prescription = Pick<
   RoutineExercise,
   'exerciseId' | 'targetSets' | 'repRangeMin' | 'repRangeMax' | 'weightIncrementKg'
->;
+> & { exercise: Pick<Exercise, 'equipment'> };
 
 const secondsSince = (iso: ISODateString, now: number): number =>
   Math.max(0, Math.floor((now - Date.parse(iso)) / 1000));
 
-/** Sugerencias en paralelo a partir de la última sesión finalizada de cada ejercicio. */
+/**
+ * Sugerencias en paralelo a partir de la última sesión finalizada de cada ejercicio.
+ * El incremento sale de la rutina o, si no está configurado, del equipamiento
+ * (máquinas/poleas +5 kg, el resto +2,5 kg).
+ */
 async function computeSuggestions(
   repos: Repositories,
   prescriptions: readonly Prescription[],
@@ -155,7 +159,8 @@ async function computeSuggestions(
   const entries = await Promise.all(
     prescriptions.map(async (p) => {
       const last = await repos.workouts.getLastSessionForExercise(p.exerciseId, userId);
-      return [p.exerciseId, calculateProgression(p, last?.sets ?? [])] as const;
+      const weightIncrementKg = getWeightIncrementKg(p.exercise.equipment, p.weightIncrementKg);
+      return [p.exerciseId, calculateProgression({ ...p, weightIncrementKg }, last?.sets ?? [])] as const;
     }),
   );
   return Object.fromEntries(entries);

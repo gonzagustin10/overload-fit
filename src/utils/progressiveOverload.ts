@@ -1,4 +1,5 @@
 import type {
+  Equipment,
   ProgressionSuggestion,
   RoutineExercise,
   SetLog,
@@ -17,6 +18,20 @@ import type {
  */
 
 export const DEFAULT_WEIGHT_INCREMENT_KG = 2.5;
+
+/**
+ * Incremento por equipamiento. Las máquinas y poleas suben de a placas de 5 kg;
+ * mancuernas, barra y el resto usan el default (2,5 kg).
+ */
+export const WEIGHT_INCREMENT_BY_EQUIPMENT: Readonly<Partial<Record<Equipment, number>>> = {
+  machine: 5,
+  cable: 5,
+};
+
+/** Incremento a usar para un ejercicio: el configurado en la rutina, o el de su equipamiento. */
+export function getWeightIncrementKg(equipment: Equipment, override: number | null = null): number {
+  return override ?? WEIGHT_INCREMENT_BY_EQUIPMENT[equipment] ?? DEFAULT_WEIGHT_INCREMENT_KG;
+}
 
 export interface ProgressionOptions {
   /** Incremento usado si el RoutineExercise no define uno propio. */

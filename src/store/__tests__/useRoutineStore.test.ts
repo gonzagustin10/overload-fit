@@ -218,6 +218,30 @@ describe('Validación y guardado', () => {
     expect(await repos.routines.getAll(USER)).toHaveLength(1);
   });
 
+  it('deleteSplit borra la rutina, refresca la lista y conserva el historial', async () => {
+    store().startRoutineDraft('upper_lower_4');
+    store().addExerciseToDraft(dayId(0), PRESS_INCLINADO);
+    const saved = await store().saveCurrentDraft();
+    await repos.workouts.saveWorkout(
+      {
+        splitDayId: saved.days[0]?.id ?? null,
+        splitDayName: 'Torso A',
+        startedAt: '2026-10-11T10:00:00.000Z',
+        finishedAt: '2026-10-11T11:00:00.000Z',
+      },
+      [{ exerciseId: PRESS_INCLINADO, setNumber: 1, weightKg: 40, reps: 8, isCompleted: true }],
+      USER,
+    );
+
+    await store().deleteSplit(saved.id);
+
+    expect(store().allSplits).toEqual([]);
+    expect(store().activeSplit).toBeNull();
+    expect(await repos.routines.getAll(USER)).toEqual([]);
+    expect(await repos.workouts.getWorkoutLogs(USER)).toHaveLength(1);
+    await expect(store().deleteSplit(saved.id)).rejects.toThrow('no existe');
+  });
+
   it('discardDraft descarta sin guardar', async () => {
     store().startRoutineDraft('full_body_3');
     store().addExerciseToDraft(dayId(0), SENTADILLA);

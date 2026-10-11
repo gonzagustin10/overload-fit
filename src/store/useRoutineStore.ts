@@ -57,6 +57,11 @@ interface RoutineState {
   loadAllSplits: () => Promise<void>;
   loadActiveSplit: () => Promise<void>;
   setActiveSplit: (splitId: UUID) => Promise<void>;
+  /**
+   * Borra la rutina (borrado lógico, se sincroniza). El historial de entrenamientos se conserva.
+   * Si era la activa, la app queda sin rutina activa hasta que el usuario elija otra.
+   */
+  deleteSplit: (splitId: UUID) => Promise<void>;
 
   /** Paso 1: genera los días según la plantilla. Para 'custom' hacen falta los nombres. */
   startRoutineDraft: (template: SplitTemplateKey, customDayNames?: readonly string[]) => void;
@@ -167,6 +172,16 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
         const { routines } = await getRepositories();
         const updated = await routines.setActive(splitId, requireUserId());
         if (!updated) throw new Error('La rutina no existe.');
+        await refresh();
+      }),
+
+    deleteSplit: (splitId) =>
+      withLoading(async () => {
+        const { routines } = await getRepositories();
+        const deleted = await routines.softDelete(splitId, requireUserId());
+        if (!deleted) throw new Error('La rutina no existe.');
+        // Si se estaba editando, el borrador ya no tiene sentido.
+        if (get().routineDraft?.id === splitId) set({ routineDraft: null });
         await refresh();
       }),
 

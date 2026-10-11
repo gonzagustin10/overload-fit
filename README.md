@@ -5,6 +5,8 @@ sobrecarga progresiva automática (doble progresión). Offline-first con Expo SQ
 
 **Stack:** React Native + Expo + TypeScript (strict) · Expo SQLite · Supabase (Auth + Postgres) · Zustand.
 
+📖 **Guía para usuarios:** [docs/GUIA_DE_USUARIO.md](docs/GUIA_DE_USUARIO.md) · 🗺️ [Roadmap](docs/ROADMAP.md)
+
 ## Arquitectura
 
 MVVM + Clean Architecture simplificada + Repository Pattern:

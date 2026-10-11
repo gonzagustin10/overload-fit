@@ -19,6 +19,7 @@ export default function TrainScreen() {
 
   const activeSplit = useRoutineStore((s) => s.activeSplit);
   const routinesLoading = useRoutineStore((s) => s.isLoading);
+  const hasRoutines = useRoutineStore((s) => s.allSplits.length > 0);
   const loadActiveSplit = useRoutineStore((s) => s.loadActiveSplit);
 
   const lastTrainedDayId = useHistoryStore((s) => s.workouts[0]?.splitDayId ?? null);
@@ -132,9 +133,13 @@ export default function TrainScreen() {
           <StateView
             icon="calendar-outline"
             title="Todavía no tenés una rutina activa"
-            message="Armá tu split y asigná ejercicios a cada día para empezar a entrenar."
-            actionLabel="Crear rutina"
-            onAction={() => router.push('/routines/new')}
+            message={
+              hasRoutines
+                ? 'Elegí cuál de tus rutinas querés usar para empezar a entrenar.'
+                : 'Armá tu split y asigná ejercicios a cada día para empezar a entrenar.'
+            }
+            actionLabel={hasRoutines ? 'Elegir rutina' : 'Crear rutina'}
+            onAction={() => router.push(hasRoutines ? '/routines' : '/routines/new')}
           />
         )
       )}

@@ -1,0 +1,319 @@
+# Guía de uso de Overload Fit
+
+Overload Fit te ayuda a **armar tu rutina de gimnasio, registrar cada entrenamiento y progresar sin pensar**: en cada sesión te dice cuánto peso usar y cuántas repeticiones intentar, según lo que hiciste la vez anterior.
+
+Funciona **sin internet**. La cuenta es opcional y sirve para tener un respaldo en la nube y usar tus datos en otro teléfono.
+
+---
+
+## Índice
+
+1. [Primeros pasos](#1-primeros-pasos)
+2. [Las pantallas de la app](#2-las-pantallas-de-la-app)
+3. [Crear tu rutina](#3-crear-tu-rutina)
+4. [Entrenar](#4-entrenar)
+5. [Cómo te ayuda a progresar](#5-cómo-te-ayuda-a-progresar)
+6. [El temporizador de descanso](#6-el-temporizador-de-descanso)
+7. [Historial](#7-historial)
+8. [Catálogo de ejercicios](#8-catálogo-de-ejercicios)
+9. [Cuenta, respaldo y sincronización](#9-cuenta-respaldo-y-sincronización)
+10. [Preguntas frecuentes](#10-preguntas-frecuentes)
+
+---
+
+## 1. Primeros pasos
+
+1. Abrí la app. **No hace falta crear una cuenta**: podés empezar a usarla enseguida.
+2. Todo lo que registres queda guardado en tu teléfono, aunque no tengas conexión.
+3. El primer paso es **crear tu rutina** (ver [sección 3](#3-crear-tu-rutina)). Después ya podés entrenar.
+
+> Si más adelante creás una cuenta, todo lo que registraste hasta ese momento pasa a tu cuenta. No se pierde nada.
+
+---
+
+## 2. Las pantallas de la app
+
+En la parte de abajo hay cuatro pestañas:
+
+| Pestaña | Para qué sirve |
+|---|---|
+| 🏋️ **Entrenar** | Ver qué día te toca e iniciar el entrenamiento. |
+| 📅 **Rutinas** | Ver, crear y editar tus rutinas, y elegir cuál usás. |
+| 🔍 **Ejercicios** | Explorar el catálogo de ejercicios. |
+| 🕒 **Historial** | Ver tus entrenamientos anteriores. |
+
+Arriba a la derecha, en **Entrenar**, está el ícono de **Cuenta**:
+
+- 👤 Persona: usás la app sin cuenta.
+- ☁️ Nube con tilde: tenés cuenta y tus datos están sincronizados.
+- ☁️ Nube tachada (en rojo): hubo un problema al sincronizar. Tocalo para ver el detalle.
+
+---
+
+## 3. Crear tu rutina
+
+Una rutina (o *split*) es tu plan semanal: qué días entrenás y qué ejercicios hacés cada día.
+
+Andá a **Rutinas → Crear nuevo split**. El asistente tiene **dos pasos**.
+
+### Paso 1: Elegí la estructura
+
+Elegí una plantilla. La app crea los días automáticamente:
+
+| Plantilla | Días que se crean |
+|---|---|
+| **Torso / Pierna** (4 días) | Torso A · Pierna A · Torso B · Pierna B |
+| **Push / Pull / Legs** (3 días) | Push · Pull · Legs |
+| **Push / Pull / Legs** (6 días) | Push A · Pull A · Legs A · Push B · Pull B · Legs B |
+| **Full Body** (3 días) | Full Body A · Full Body B · Full Body C |
+| **Personalizado** | Vos elegís cuántos días (de 1 a 7) |
+
+Podés cambiar el **nombre de la rutina** y tocar **Continuar**.
+
+### Paso 2: Asigná los ejercicios a cada día
+
+1. Arriba vas a ver un botón por cada día, con la cantidad de ejercicios entre paréntesis. Tocá un día para editarlo.
+2. Tocá **Agregar ejercicio**. Se abre el catálogo: buscá por nombre o filtrá por grupo muscular y tocá los ejercicios que quieras. Podés marcar varios seguidos. Tocá **Listo** al terminar.
+3. Para cada ejercicio configurá, con los botones **−** y **+**:
+   - **Series**: cuántas series vas a hacer (por ejemplo, 3).
+   - **Reps mín / Reps máx**: tu rango de repeticiones (por ejemplo, 8 a 10).
+   - **Descanso**: el tiempo de descanso entre series, de a 15 segundos (por ejemplo, 90 s o 2 min).
+4. Con las flechas **↑ ↓** cambiás el orden de los ejercicios, y con el **tacho** quitás uno.
+5. Si querés, **renombrá el día**, agregá días con **+ Día** (hasta 7) o quitá el día con **Quitar día**.
+6. Tocá **Guardar rutina**.
+
+> **Para poder guardar** la rutina necesita un nombre y al menos un ejercicio en algún día. Si falta algo, la app te dice qué arriba del botón.
+
+> Si agregás o quitás días, la rutina pasa a ser "Personalizado", porque ya no coincide con la plantilla original.
+
+### Rutina activa
+
+La **rutina activa** es la que te aparece en **Entrenar**.
+
+- Tu primera rutina queda activa automáticamente.
+- Si tenés varias, en **Rutinas** tocá **Usar esta rutina** en la que quieras usar.
+
+### Editar una rutina
+
+En **Rutinas**, tocá **Editar** en la rutina. Podés cambiar todo: nombre, días, ejercicios y su configuración. Tu historial de entrenamientos no se modifica.
+
+### Eliminar una rutina
+
+En **Rutinas**, tocá el **tacho** 🗑️ arriba a la derecha de la rutina y confirmá.
+
+- **Tu historial de entrenamientos se conserva**: solo se borra la rutina.
+- Si eliminás tu rutina activa, la app te pide que elijas otra en **Entrenar**.
+
+---
+
+## 4. Entrenar
+
+### Iniciar
+
+1. Andá a **Entrenar**. La app te muestra **el día que te toca**: el siguiente al último que entrenaste, y cuando terminás el ciclo vuelve a empezar.
+2. Si querés hacer otro día, tocá su nombre para elegirlo.
+3. Revisá la lista de ejercicios y tocá **Iniciar entrenamiento**.
+
+La primera vez la app te pide permiso para mostrar **notificaciones**. Aceptalo para que te avise cuando termine el descanso (ver [sección 6](#6-el-temporizador-de-descanso)).
+
+### La pantalla de entrenamiento
+
+Arriba ves el nombre del día y un **cronómetro** con el tiempo total de la sesión. Debajo hay una tarjeta por ejercicio con:
+
+- El **objetivo**: series × repeticiones y el descanso.
+- Una **sugerencia** destacada en azul, que te dice qué peso usar y cuántas repeticiones intentar (ver [sección 5](#5-cómo-te-ayuda-a-progresar)).
+- La **tabla de series**:
+
+| Columna | Qué es |
+|---|---|
+| **Serie** | Número de serie. Tocalo para marcarla como **calentamiento** (aparece una **C**). Las series de calentamiento no cuentan para tu progreso. |
+| **kg** | Peso usado. Podés escribir decimales con coma o con punto: `42,5`. |
+| **Reps** | Repeticiones que hiciste. |
+| **✓** | Tocalo cuando termines la serie. Arranca el descanso. |
+| **✕** | Elimina la serie. |
+
+- **Agregar serie** suma una serie nueva con el mismo peso y repeticiones que la última.
+- Las series ya vienen **cargadas con la sugerencia**. Si hiciste otra cosa, corregí el peso o las reps antes de marcarla.
+
+> **Todo se guarda solo, al instante.** No hay botón de guardar: cada cambio queda registrado aunque cierres la app.
+
+### Si la app se cierra
+
+Si cerrás la app, se queda sin batería o se reinicia el teléfono en medio de un entrenamiento, al volver a abrirla **la sesión sigue donde estaba**. En **Entrenar** vas a ver el aviso **Sesión en curso**; tocá **Continuar entrenamiento**.
+
+### Finalizar
+
+1. Al terminar, bajá hasta el final y tocá **Finalizar entrenamiento**.
+2. Si quedaron series sin marcar, la app te avisa cuántas son. Esas series se guardan como no completadas y **no cuentan para tu progreso**.
+3. Vas a ver un **resumen**: volumen total levantado, duración, series completadas y ejercicios.
+
+### Descartar un entrenamiento
+
+Si iniciaste una sesión por error, tocá el ícono **⋯** arriba a la derecha → **Descartar**. Se borra todo lo registrado en esa sesión y no se puede deshacer.
+
+---
+
+## 5. Cómo te ayuda a progresar
+
+Overload Fit usa un método llamado **doble progresión**, que es simple y muy efectivo:
+
+1. Entrenás cada ejercicio **dentro de un rango de repeticiones** (por ejemplo, 6 a 8).
+2. Mientras no llegues al **máximo del rango en todas las series**, mantenés el peso y tratás de sumar repeticiones.
+3. Cuando llegás al máximo en todas las series, **subís el peso** y volvés al **mínimo del rango**.
+
+Cuánto sube el peso depende del equipamiento del ejercicio:
+
+| Equipamiento | Sube de a |
+|---|---|
+| **Máquinas y poleas** | **5 kg** (una placa del stack) |
+| **Mancuernas**, barra, peso corporal y el resto | **2,5 kg** |
+
+Al iniciar cada entrenamiento, la app mira la **última vez que hiciste ese ejercicio** y te sugiere qué hacer.
+
+### Los tres tipos de sugerencia
+
+| Sugerencia | Cuándo aparece | Ejemplo con rango 6-8 |
+|---|---|---|
+| 📈 **Subí de peso** | La vez anterior llegaste al máximo del rango en todas las series. | Press con mancuernas: 40 kg × 8, 8, 8 → **"Subí a 42.5 kg × 6-8 reps"**, y las series vienen cargadas con 42,5 kg y 6 reps. En un jalón en polea: 50 kg × 8, 8, 8 → **"Subí a 55 kg × 6-8 reps"**. |
+| ➕ **Sumá repeticiones** | Todavía no llegaste al máximo en todas. | Hiciste 40 kg × 8, 7, 6 → **"Mantené 40 kg e intentá 8/8/7 reps"**. |
+| 🏁 **Primera vez** | Nunca hiciste ese ejercicio. | **"Primera vez: elegí un peso para 6-8 reps"**. Elegí un peso con el que llegues al rango. |
+
+**Detalles útiles:**
+
+- Si estás lejos del máximo (3 repeticiones o más), la app te sugiere **+2 repeticiones** en esa serie; si estás cerca, **+1**.
+- Solo cuentan las series **marcadas como completadas** y que **no son de calentamiento**.
+- Si usaste distintos pesos en un mismo ejercicio, la app toma como referencia **el más pesado**.
+- En ejercicios con peso corporal (dominadas, fondos), cuando llegás al máximo la sugerencia es sumar **2,5 kg de lastre**.
+
+> **Consejo:** registrá las repeticiones que hiciste de verdad. La sugerencia de la próxima sesión depende de eso.
+
+---
+
+## 6. El temporizador de descanso
+
+Cuando marcás una serie como completada (✓), arranca automáticamente el **descanso** configurado para ese ejercicio. Abajo aparece un panel con:
+
+- La **cuenta regresiva** y una barra de progreso.
+- **Pausar / Reanudar**.
+- **+30 s**: suma 30 segundos.
+- **Omitir descanso**: lo termina en el momento.
+
+### Aviso cuando termina
+
+- **Con la app abierta:** el teléfono **vibra**.
+- **Con la app minimizada o el teléfono bloqueado:** te llega una **notificación** "¡Descanso terminado!" con sonido y vibración.
+- Si **omitís** el descanso, no te llega ninguna notificación.
+
+> **Si la notificación no llega o llega tarde:**
+> - Revisá que la app tenga permiso de notificaciones: *Ajustes → Apps → Overload Fit → Notificaciones*.
+> - En **Android 14 o superior**, activá también *Ajustes → Apps → Overload Fit → Alarmas y recordatorios*.
+> - Si tu teléfono tiene un ahorro de batería muy estricto, excluí a Overload Fit de la optimización de batería.
+
+---
+
+## 7. Historial
+
+En **Historial** ves tus entrenamientos terminados, del más reciente al más antiguo. Cada uno muestra:
+
+- **Fecha** y nombre del día (por ejemplo, "Torso A").
+- **Duración** en minutos.
+- **Series** completadas (sin contar calentamiento).
+- **Volumen**: el total de peso levantado, es decir, peso × repeticiones de cada serie, todo sumado. Es una buena forma de ver si estás haciendo más trabajo con el tiempo.
+- Los ejercicios que hiciste.
+
+Deslizá hacia abajo para actualizar la lista. Al llegar al final se cargan los entrenamientos más viejos.
+
+---
+
+## 8. Catálogo de ejercicios
+
+En **Ejercicios** está el catálogo con más de 40 ejercicios, organizados por grupo muscular: pecho, espalda, hombros, bíceps, tríceps, cuádriceps, isquiotibiales, glúteos, gemelos, core y cuerpo completo.
+
+- **Buscar:** escribí parte del nombre. No hace falta poner tildes: "jalon" encuentra "Jalón al pecho".
+- **Filtrar:** tocá un grupo muscular, o **Todos** para ver el catálogo completo.
+
+Cada ejercicio muestra su grupo muscular y el equipamiento (barra, mancuernas, máquina, polea o peso corporal).
+
+---
+
+## 9. Cuenta, respaldo y sincronización
+
+### ¿Para qué sirve tener cuenta?
+
+Sin cuenta, tus datos viven **solo en tu teléfono**: si lo perdés o desinstalás la app, se pierden. Con una cuenta:
+
+- Tus rutinas y entrenamientos quedan **respaldados en la nube**.
+- Podés **usar la app en otro teléfono** y ver todo.
+- Si reinstalás la app, recuperás todo al iniciar sesión.
+
+### Crear una cuenta
+
+1. En **Entrenar**, tocá el ícono de **Cuenta** (arriba a la derecha).
+2. Tocá **¿No tenés cuenta? Registrate**, ingresá tu email y una contraseña de al menos 6 caracteres, y tocá **Crear cuenta**.
+3. Te llega un **email de confirmación**. Abrilo y confirmá tu cuenta.
+4. Volvé a la app e **iniciá sesión** con tu email y contraseña.
+
+> **Lo que ya registraste pasa a tu cuenta.** Rutinas, entrenamientos e historial se conservan y se suben a la nube.
+
+### Sincronización automática
+
+No tenés que hacer nada: la app sincroniza sola cuando:
+
+- abrís la app,
+- recuperás la conexión a internet,
+- volvés a la app después de haberla dejado en segundo plano,
+- iniciás sesión.
+
+Podés **entrenar sin conexión** (en el gimnasio sin señal, en modo avión) con total normalidad. Todo se guarda en el teléfono y se sube a la nube cuando vuelvas a tener internet.
+
+En la pantalla **Cuenta** ves el estado (**Sincronizado**, **Sincronizando…** o **Error al sincronizar**), la hora de la última sincronización y el botón **Sincronizar ahora**.
+
+### Varios teléfonos
+
+Si usás la app en dos teléfonos con la misma cuenta, los cambios de uno aparecen en el otro después de sincronizar. Si editaste lo mismo en los dos sin conexión, **queda la versión del teléfono que sincronizó último**.
+
+### Cerrar sesión
+
+En **Cuenta → Cerrar sesión**:
+
+- La app sincroniza lo pendiente antes de salir.
+- La app queda vacía, lista para usar sin cuenta.
+- **Tus datos no se borran de la nube.** Vuelven cuando inicies sesión de nuevo.
+
+---
+
+## 10. Preguntas frecuentes
+
+**¿Necesito internet para usar la app?**
+No. Podés crear rutinas, entrenar y ver tu historial sin conexión. Internet solo hace falta para crear la cuenta, iniciar sesión y sincronizar.
+
+**¿Cada cuánto me sugiere subir de peso?**
+Cuando llegás al máximo de tu rango de repeticiones en todas las series de un ejercicio. Puede pasar en una semana o en varias; depende de vos.
+
+**Me equivoqué al cargar una serie, ¿cómo la corrijo?**
+Durante el entrenamiento, tocá el peso o las reps y cambialos. Si ya la marcaste como completada, tocá el ✓ para desmarcarla.
+
+**No quiero que una serie cuente (fue de calentamiento).**
+Tocá el número de la serie: aparece una **C** y ya no cuenta para tu progreso ni para el volumen.
+
+**¿Por qué el día sugerido no es el que esperaba?**
+La app sugiere el día siguiente al **último que entrenaste**. Si querés hacer otro, tocá su nombre antes de iniciar.
+
+**Cerré la app en medio del entrenamiento, ¿perdí todo?**
+No. Al abrirla, tocá **Continuar entrenamiento** en el aviso "Sesión en curso".
+
+**¿Puedo cambiar o eliminar la rutina sin perder mi historial?**
+Sí. Editar o eliminar una rutina no modifica los entrenamientos que ya hiciste.
+
+**No me llegó el email de confirmación.**
+Revisá la carpeta de spam o correo no deseado. Verificá también que el email esté bien escrito.
+
+**La pantalla Cuenta dice "Error al sincronizar".**
+Revisá tu conexión y tocá **Sincronizar ahora**. Tus datos están a salvo en el teléfono mientras tanto: no se pierde nada.
+
+### Por ahora no disponible
+
+Estas funciones todavía no están en la app:
+
+- Crear ejercicios propios que no estén en el catálogo.
+- Elegir a mano el incremento de peso de un ejercicio (se define según su equipamiento) o usar libras.

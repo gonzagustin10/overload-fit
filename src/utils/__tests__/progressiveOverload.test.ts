@@ -1,4 +1,19 @@
-import { calculateProgression } from '../progressiveOverload';
+import { calculateProgression, getWeightIncrementKg } from '../progressiveOverload';
+
+describe('getWeightIncrementKg', () => {
+  it('máquinas y poleas suben de a 5 kg; mancuernas, barra y el resto de a 2,5 kg', () => {
+    expect(getWeightIncrementKg('machine')).toBe(5);
+    expect(getWeightIncrementKg('cable')).toBe(5);
+    expect(getWeightIncrementKg('dumbbell')).toBe(2.5);
+    expect(getWeightIncrementKg('barbell')).toBe(2.5);
+    expect(getWeightIncrementKg('bodyweight')).toBe(2.5);
+  });
+
+  it('un incremento configurado en la rutina tiene prioridad', () => {
+    expect(getWeightIncrementKg('machine', 2.5)).toBe(2.5);
+    expect(getWeightIncrementKg('dumbbell', 1)).toBe(1);
+  });
+});
 
 const prescription = {
   exerciseId: 'ex-1',

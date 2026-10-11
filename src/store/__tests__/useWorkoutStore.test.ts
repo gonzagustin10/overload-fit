@@ -143,6 +143,33 @@ describe('startWorkoutFromRoutineDay', () => {
   });
 });
 
+describe('incremento según equipamiento', () => {
+  it('poleas y máquinas suben de a 5 kg; mancuernas de a 2,5 kg', async () => {
+    // Sesión más reciente: jalón (polea) al tope del rango 8-12 en todas las series.
+    await repos.workouts.saveWorkout(
+      {
+        splitDayId: torsoDayId,
+        splitDayName: 'Torso A',
+        startedAt: '2026-10-08T10:00:00.000Z',
+        finishedAt: '2026-10-08T11:00:00.000Z',
+      },
+      [1, 2, 3].map((setNumber) => ({ exerciseId: JALON, setNumber, weightKg: 50, reps: 12, isCompleted: true })),
+      USER,
+    );
+
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+
+    expect(store().suggestions[JALON]).toMatchObject({ action: 'increase_weight', suggestedWeightKg: 55 });
+    expect(exerciseOf(JALON).sets.map((s) => [s.weightKg, s.reps])).toEqual([
+      [55, 8],
+      [55, 8],
+      [55, 8],
+    ]);
+    // El press (mancuernas) de la semana anterior sigue subiendo de a 2,5 kg.
+    expect(store().suggestions[PRESS_INCLINADO]?.suggestedWeightKg).toBe(42.5);
+  });
+});
+
 describe('updateSet', () => {
   it('actualiza de forma inmutable y autoguarda', async () => {
     await store().startWorkoutFromRoutineDay(torsoDayId);
