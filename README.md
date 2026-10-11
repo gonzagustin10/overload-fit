@@ -88,49 +88,56 @@ Screen (View)  →  hook/store Zustand (ViewModel)  →  Repository  →  SQLite
 
 ```
 overload-fit/
+├── app.json / app.config.js     # Config de Expo; app.config.js arma las variantes (dev / preview / prod)
+├── eas.json                     # Perfiles de EAS Build (development, preview, production)
 ├── src/
-│   ├── app/                     # ✅ Rutas (expo-router): solo componen screens
-│   ├── components/              # UI reutilizable y "tonta"
-│   │   ├── common/              # Button, Card, NumberStepper, EmptyState
-│   │   ├── routine/             # SplitTemplateCard, DayCard, RoutineExerciseRow
-│   │   └── workout/             # ExerciseCard, SetRow (checkbox), RestTimer, SuggestionBadge
-│   ├── screens/                 # Views (MVVM): sin lógica de negocio
-│   │   ├── auth/                # LoginScreen
-│   │   ├── home/                # HomeScreen (próximo día del split activo)
-│   │   ├── routineBuilder/      # Paso 1: SelectTemplateScreen · Paso 2: EditDayScreen
-│   │   ├── exercises/           # ExerciseCatalogScreen (filtro por grupo), CreateExerciseScreen
-│   │   ├── workout/             # ActiveWorkoutScreen, WorkoutSummaryScreen
-│   │   └── history/             # HistoryScreen, ExerciseProgressScreen
+│   ├── app/                     # Rutas (Expo Router): solo componen pantallas
+│   │   ├── (tabs)/              # Entrenar (index), routines/, exercises/, history/
+│   │   ├── workout.tsx          # Sesión de entrenamiento en curso
+│   │   ├── account.tsx          # Cuenta: login/registro, sync, cerrar sesión (modal)
+│   │   ├── +native-intent.tsx   # Reescribe deep links (link del email → Cuenta)
+│   │   └── _layout.tsx          # Stack raíz, arranque de la app, anchor (tabs)
+│   ├── components/              # UI reutilizable
+│   │   ├── ui/                  # Button, Card, TextField (con ojo), Stepper, ConfirmDialog, StateView…
+│   │   ├── routine/             # RoutineWizard, StructureStep, DaysStep, RoutineExerciseEditor, ExercisePickerModal
+│   │   ├── workout/             # ExerciseCard, SetRow, RestTimerBanner, WorkoutSummaryModal
+│   │   └── exercises/           # ExerciseFilterBar (búsqueda + grupo muscular)
 │   ├── store/                   # ViewModels con Zustand
-│   │   ├── useAuthStore.ts
-│   │   ├── useRoutineBuilderStore.ts
-│   │   ├── useActiveWorkoutStore.ts
-│   │   └── useSyncStore.ts
-│   ├── db/                      # Capa de datos local
-│   │   ├── database.ts          # ✅ apertura, migraciones (PRAGMA user_version), seed
-│   │   ├── schema.ts            # ✅ DDL SQLite
-│   │   ├── seedExercises.ts     # ✅ catálogo base (IDs fijos compartidos con Supabase)
-│   │   ├── mappers.ts           # fila snake_case ↔ modelo camelCase
-│   │   └── repositories/        # ExerciseRepository, SplitRepository, WorkoutRepository
+│   │   ├── useAuthStore.ts      # Perfil local / cuenta, login, migración anon → cuenta, sesión vencida
+│   │   ├── useRoutineStore.ts   # Rutinas y borrador del asistente
+│   │   ├── useWorkoutStore.ts   # Sesión activa, autoguardado, timers, sugerencias
+│   │   ├── useHistoryStore.ts   # Historial paginado y borrado
+│   │   ├── useExerciseStore.ts  # Catálogo
+│   │   └── useSyncStore.ts      # Estado de sincronización
+│   ├── db/                      # Capa de datos local (SQLite)
+│   │   ├── database.ts          # Apertura, migraciones (PRAGMA user_version) y seed
+│   │   ├── schema.ts            # DDL
+│   │   ├── seedExercises.ts     # Catálogo base (IDs fijos compartidos con Supabase)
+│   │   ├── mappers.ts           # Fila snake_case ↔ modelo camelCase
+│   │   ├── transaction.ts       # Transacciones (exclusivas en mobile)
+│   │   ├── repositories/        # ExerciseRepository, RoutineRepository, WorkoutRepository
+│   │   └── sync/                # LocalSyncDao y tableSpecs (filas pendientes, cursores, cambio de dueño)
 │   ├── services/                # Integraciones externas
-│   │   ├── supabaseClient.ts
-│   │   ├── authService.ts
-│   │   ├── syncService.ts       # push pending / pull incremental / resolución de conflictos
-│   │   └── networkService.ts    # @react-native-community/netinfo → dispara sync
-│   ├── types/
-│   │   └── types.ts             # ✅ modelos de dominio
-│   └── utils/
-│       ├── progressiveOverload.ts  # ✅ doble progresión (funciones puras)
-│       ├── splitTemplates.ts       # ✅ plantillas del Paso 1
-│       ├── uuid.ts
-│       └── dates.ts
+│   │   ├── supabase.ts          # Cliente (null si no hay .env)
+│   │   ├── authService.ts       # Auth: login, registro, reenvío, link del email
+│   │   ├── remoteStore.ts       # Lecturas/escrituras en Postgres
+│   │   ├── syncService.ts       # Push de pendientes / pull incremental
+│   │   ├── syncTriggers.ts      # Cuándo sincronizar (abrir, reconexión, primer plano, login)
+│   │   └── restNotifications.ts # Notificación de fin de descanso
+│   ├── hooks/                   # useAppBootstrap, useAuthDeepLink
+│   ├── theme/                   # Colores y tamaños (claro/oscuro)
+│   ├── types/types.ts           # Modelos de dominio
+│   └── utils/                   # Lógica pura: progressiveOverload, splitTemplates, nextSplitDay,
+│                                #   workoutMetrics, workoutSummary, format, dates, logger, uuid
+├── scripts/                     # generate-supabase-seed.mts
 ├── supabase/
-│   ├── migrations/0001_init.sql # ✅ esquema remoto + RLS
-│   └── seed.sql                 # ✅ catálogo base (generado desde seedExercises.ts)
-└── docs/ROADMAP.md              # ✅ plan por iteraciones
+│   ├── migrations/              # 0001_init (esquema + RLS), 0002_server_updated_at, 0003_linter_fixes
+│   └── seed.sql                 # Catálogo base (generado con `npm run seed:generate`)
+├── assets/                      # Ícono, ícono adaptativo, monocromo, splash; brand/ con el logo original
+└── docs/
+    ├── GUIA_DE_USUARIO.md       # Guía para usuarios finales
+    └── ROADMAP.md               # Qué está hecho y qué falta
 ```
-
-✅ = ya incluido en este paso.
 
 ## Decisiones clave
 
@@ -141,7 +148,7 @@ overload-fit/
 | `updated_at` por trigger en Postgres | Cursor confiable para el pull incremental |
 | Catálogo base con IDs fijos | El mismo ejercicio tiene el mismo ID local y remoto: no hay duplicados |
 | `split_day_name` duplicado en `workout_logs` | El historial sobrevive si el usuario renombra o borra el día |
-| `weight_increment_kg` por ejercicio | +2.5 kg en press, pero +5 kg en prensa o sentadilla |
+| Incremento según equipamiento | Máquinas y poleas +5 kg (una placa); barra, mancuernas y resto +2,5 kg. `weight_increment_kg` permite pisarlo por ejercicio |
 | Series de calentamiento (`is_warmup`) | No cuentan para decidir la progresión |
 
 ## Doble progresión (`src/utils/progressiveOverload.ts`)
@@ -149,7 +156,10 @@ overload-fit/
 1. Toma las series **completadas y sin calentamiento** de la última sesión de ese día.
 2. Peso de trabajo = el mayor peso usado (los back-off sets no cuentan).
 3. Si todas las series objetivo a ese peso llegaron al **tope** del rango → `+incremento` y se vuelve al **piso**.
+   Si sobró margen, sube **dos incrementos** (p. ej. +5 kg en barra): con el 1RM estimado (Epley) de la
+   peor serie, si con el peso doble se llegaría al piso del rango + 1 rep, salta doble (`getIncrementSteps`).
 4. Si no → se mantiene el peso y cada serie apunta a `+1` rep (o `+2` si está a 3 o más reps del tope), con techo en el tope del rango.
 5. Sin historial → `start`: el usuario elige el peso inicial.
 
 Ejemplo con 3×6-8: `8/8/8 @ 40 kg` → **42.5 kg × 6/6/6** · `8/7/6 @ 40 kg` → **40 kg × 8/8/7**.
+Con 3×6-10 en barra: `10/10/10 @ 60 kg` → **62.5 kg** · `12/12/12 @ 60 kg` → **65 kg** (salto doble).

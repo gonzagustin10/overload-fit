@@ -168,13 +168,15 @@ Cuánto sube el peso depende del equipamiento del ejercicio:
 | **Máquinas y poleas** | **5 kg** (una placa del stack) |
 | **Mancuernas**, barra, peso corporal y el resto | **2,5 kg** |
 
+**A veces sube el doble.** Si la vez anterior te sobró margen, la app sugiere subir dos incrementos de una (por ejemplo **+5 kg en barra** en vez de +2,5). Lo calcula estimando tu fuerza con la **peor** de tus series: si con el peso doble igual llegarías al mínimo del rango con una repetición de margen, salta el doble. Pasa sobre todo cuando hiciste más repeticiones que el máximo, o en ejercicios pesados con rangos amplios. En mancuernas livianas o máquinas casi nunca, porque el salto sería demasiado grande. La sugerencia siempre muestra cuánto sube, por ejemplo **"Subí a 65 kg (+5)"**.
+
 Al iniciar cada entrenamiento, la app mira la **última vez que hiciste ese ejercicio** y te sugiere qué hacer.
 
 ### Los tres tipos de sugerencia
 
 | Sugerencia | Cuándo aparece | Ejemplo con rango 6-8 |
 |---|---|---|
-| 📈 **Subí de peso** | La vez anterior llegaste al máximo del rango en todas las series. | Press con mancuernas: 40 kg × 8, 8, 8 → **"Subí a 42.5 kg × 6-8 reps"**, y las series vienen cargadas con 42,5 kg y 6 reps. En un jalón en polea: 50 kg × 8, 8, 8 → **"Subí a 55 kg × 6-8 reps"**. |
+| 📈 **Subí de peso** | La vez anterior llegaste al máximo del rango en todas las series. | Press con mancuernas: 40 kg × 8, 8, 8 → **"Subí a 42.5 kg (+2.5) × 6-8 reps"**, y las series vienen cargadas con 42,5 kg y 6 reps. En un jalón en polea: 50 kg × 8, 8, 8 → **"Subí a 55 kg (+5) × 6-8 reps"**. |
 | ➕ **Sumá repeticiones** | Todavía no llegaste al máximo en todas. | Hiciste 40 kg × 8, 7, 6 → **"Mantené 40 kg e intentá 8/8/7 reps"**. |
 | 🏁 **Primera vez** | Nunca hiciste ese ejercicio. | **"Primera vez: elegí un peso para 6-8 reps"**. Elegí un peso con el que llegues al rango. |
 
@@ -183,6 +185,7 @@ Al iniciar cada entrenamiento, la app mira la **última vez que hiciste ese ejer
 - Si estás lejos del máximo (3 repeticiones o más), la app te sugiere **+2 repeticiones** en esa serie; si estás cerca, **+1**.
 - Solo cuentan las series **marcadas como completadas** y que **no son de calentamiento**.
 - Si usaste distintos pesos en un mismo ejercicio, la app toma como referencia **el más pesado**.
+- Si cambiás el rango de repeticiones de un ejercicio, la próxima sugerencia usa el rango nuevo con lo que hiciste la última vez.
 - En ejercicios con peso corporal (dominadas, fondos), cuando llegás al máximo la sugerencia es sumar **2,5 kg de lastre**.
 
 > **Consejo:** registrá las repeticiones que hiciste de verdad. La sugerencia de la próxima sesión depende de eso.
@@ -256,11 +259,13 @@ Sin cuenta, tus datos viven **solo en tu teléfono**: si lo perdés o desinstal�
 ### Crear una cuenta
 
 1. En **Entrenar**, tocá el ícono de **Cuenta** (arriba a la derecha).
-2. Tocá **¿No tenés cuenta? Registrate**, ingresá tu email y una contraseña de al menos 6 caracteres, y tocá **Crear cuenta**.
+2. Tocá **¿No tenés cuenta? Registrate**, ingresá tu email y una contraseña de al menos 6 caracteres, y tocá **Crear cuenta**. Con el ícono del **ojo** podés ver lo que escribiste en la contraseña.
 3. Te llega un **email de confirmación**. Abrí el link **desde el mismo teléfono**: se abre Overload Fit y la sesión se inicia sola ("Email confirmado. Sesión iniciada.").
 4. Si abriste el link en otro dispositivo, la cuenta igual queda confirmada: volvé a la app e **iniciá sesión** con tu email y contraseña.
 
 Si el email ya tiene una cuenta, la app te avisa para que inicies sesión en vez de registrarte.
+
+Si el email no llega, tocá **Reenviar email**. Entre un envío y otro hay que esperar **60 segundos** (el botón muestra la cuenta regresiva): el servicio de correo limita cuántos emails se pueden mandar.
 
 > **Lo que ya registraste pasa a tu cuenta.** Rutinas, entrenamientos e historial se conservan y se suben a la nube.
 
@@ -281,6 +286,10 @@ En la pantalla **Cuenta** ves el estado (**Sincronizado**, **Sincronizando…** 
 
 Si usás la app en dos teléfonos con la misma cuenta, los cambios de uno aparecen en el otro después de sincronizar. Si editaste lo mismo en los dos sin conexión, **queda la versión del teléfono que sincronizó último**.
 
+### Si tu sesión vence
+
+Si la sesión se cierra sola (por ejemplo, porque cambiaste la contraseña desde otro dispositivo), en **Cuenta** aparece **"Tu sesión venció"** con tu email ya cargado. Iniciá sesión de nuevo y listo. Mientras tanto, todo lo que registres se guarda en el teléfono y se sube cuando vuelvas a entrar.
+
 ### Cerrar sesión
 
 En **Cuenta → Cerrar sesión**:
@@ -299,6 +308,9 @@ No. Podés crear rutinas, entrenar y ver tu historial sin conexión. Internet so
 **¿Cada cuánto me sugiere subir de peso?**
 Cuando llegás al máximo de tu rango de repeticiones en todas las series de un ejercicio. Puede pasar en una semana o en varias; depende de vos.
 
+**¿Por qué a veces me sugiere subir 5 kg en barra y no 2,5?**
+Porque la vez anterior te sobró margen (hiciste más repeticiones de las necesarias). Ver [sección 5](#5-cómo-te-ayuda-a-progresar). Si te parece mucho, cargá el peso que quieras: la sugerencia es una guía.
+
 **Me equivoqué al cargar una serie, ¿cómo la corrijo?**
 Durante el entrenamiento, tocá el peso o las reps y cambialos. Si ya la marcaste como completada, tocá el ✓ para desmarcarla.
 
@@ -315,7 +327,7 @@ No. Al abrirla, tocá **Continuar entrenamiento** en el aviso "Sesión en curso"
 Sí. Editar o eliminar una rutina no modifica los entrenamientos que ya hiciste.
 
 **No me llegó el email de confirmación.**
-Revisá la carpeta de spam o correo no deseado. Verificá también que el email esté bien escrito.
+Revisá la carpeta de spam o correo no deseado y verificá que el email esté bien escrito. Después tocá **Reenviar email** (se habilita a los 60 segundos). Si dice "Se enviaron demasiados emails", esperá unos minutos.
 
 **La pantalla Cuenta dice "Error al sincronizar".**
 Revisá tu conexión y tocá **Sincronizar ahora**. Tus datos están a salvo en el teléfono mientras tanto: no se pierde nada.
