@@ -35,6 +35,7 @@ export const SEED_EXERCISES: readonly SeedExercise[] = [
   // Hombros
   { id: id(13), name: 'Press militar con barra', muscleGroup: 'shoulders', secondaryMuscleGroups: ['triceps'], equipment: 'barbell' },
   { id: id(14), name: 'Press de hombros con mancuernas', muscleGroup: 'shoulders', secondaryMuscleGroups: ['triceps'], equipment: 'dumbbell' },
+  { id: id(43), name: 'Press militar con mancuernas', muscleGroup: 'shoulders', secondaryMuscleGroups: ['triceps'], equipment: 'dumbbell' },
   { id: id(15), name: 'Vuelos laterales', muscleGroup: 'shoulders', secondaryMuscleGroups: [], equipment: 'dumbbell' },
   { id: id(16), name: 'Vuelos laterales en polea', muscleGroup: 'shoulders', secondaryMuscleGroups: [], equipment: 'cable' },
   { id: id(17), name: 'Face pull', muscleGroup: 'shoulders', secondaryMuscleGroups: ['back'], equipment: 'cable' },
@@ -45,6 +46,7 @@ export const SEED_EXERCISES: readonly SeedExercise[] = [
   { id: id(20), name: 'Curl con barra', muscleGroup: 'biceps', secondaryMuscleGroups: ['forearms'], equipment: 'barbell' },
   { id: id(21), name: 'Curl martillo', muscleGroup: 'biceps', secondaryMuscleGroups: ['forearms'], equipment: 'dumbbell' },
   { id: id(22), name: 'Curl predicador', muscleGroup: 'biceps', secondaryMuscleGroups: [], equipment: 'machine' },
+  { id: id(44), name: 'Curl de bíceps en polea', muscleGroup: 'biceps', secondaryMuscleGroups: ['forearms'], equipment: 'cable' },
 
   // Tríceps
   { id: id(23), name: 'Extensión de tríceps en polea', muscleGroup: 'triceps', secondaryMuscleGroups: [], equipment: 'cable' },
