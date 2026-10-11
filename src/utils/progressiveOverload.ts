@@ -8,12 +8,13 @@ import type {
 } from '../types/types';
 
 /**
- * Doble progresión:
- * 1. Se trabaja dentro de un rango de reps (ej. 6-8) con un peso fijo.
- * 2. Cuando TODAS las series objetivo llegan al tope del rango, se sube el peso
- *    y se vuelve al piso del rango.
- *    Si sobró margen, el salto puede ser doble (ver `getIncrementSteps`).
- * 3. Si no, se mantiene el peso y se intenta sumar +1/+2 reps por serie.
+ * Doble progresión, serie por serie (rango de reps fijo, ej. 6-8):
+ * - Cada serie se compara con la misma serie de la sesión anterior (1 con 1, 2 con 2…).
+ * - Si esa serie llegó al tope del rango, sube SU peso y vuelve al piso del rango.
+ *   Si sobró margen, el salto puede ser doble (ver `getIncrementSteps`).
+ * - Si no, mantiene su peso y apunta a +1/+2 reps.
+ * Así las series pueden quedar con pesos distintos (ej. 42,5×6, 42,5×6, 40×8) y, cuando
+ * todas llegan al tope, suben juntas.
  *
  * Funciones puras: sin acceso a DB ni estado, fáciles de testear.
  */
@@ -75,10 +76,7 @@ export function getWorkingSets<T extends PerformedSet>(sets: readonly T[]): T[] 
     .sort((a, b) => a.setNumber - b.setNumber);
 }
 
-/**
- * Peso de trabajo = el mayor peso usado en series efectivas.
- * Las series con menos peso (back-off / drop sets) no definen la progresión.
- */
+/** Peso de trabajo = el mayor peso usado en series efectivas (referencia para mostrar). */
 export function getWorkingWeight(workingSets: readonly PerformedSet[]): number | null {
   if (workingSets.length === 0) return null;
   return Math.max(...workingSets.map((s) => s.weightKg));
@@ -149,52 +147,57 @@ export function calculateProgression(
     };
   }
 
-  const topWeightSets = workingSets.filter((s) => s.weightKg === workingWeight);
-  const reachedTopOfRange =
-    topWeightSets.length >= targetSets &&
-    topWeightSets.slice(0, targetSets).every((s) => s.reps >= repRangeMax);
+  // Progresión serie por serie: cada serie se compara con la misma serie de la sesión anterior.
+  // Si en la sesión anterior se hicieron menos series, las que faltan toman la última realizada.
+  const lastWorkingSet = workingSets[workingSets.length - 1];
+  let increased = 0;
+  let doubled = false;
+  const sets = buildSets(targetSets, (index) => {
+    const reference = workingSets[index] ?? lastWorkingSet;
+    if (!reference) return { weightKg: null, targetReps: repRangeMin };
 
-  if (reachedTopOfRange) {
-    const worstReps = Math.min(...topWeightSets.slice(0, targetSets).map((s) => s.reps));
-    const steps =
-      options.allowDoubleJump === false ? 1 : getIncrementSteps(workingWeight, worstReps, increment, repRangeMin);
-    const jump = roundKg(increment * steps);
-    const newWeight = roundKg(workingWeight + jump);
+    if (reference.reps >= repRangeMax) {
+      const steps =
+        options.allowDoubleJump === false
+          ? 1
+          : getIncrementSteps(reference.weightKg, reference.reps, increment, repRangeMin);
+      increased += 1;
+      if (steps === 2) doubled = true;
+      return { weightKg: roundKg(reference.weightKg + increment * steps), targetReps: repRangeMin };
+    }
+
+    const target = reference.reps + repStep(reference.reps, repRangeMax, bigGapThreshold);
+    return { weightKg: reference.weightKg, targetReps: clamp(target, repRangeMin, repRangeMax) };
+  });
+
+  const suggestedWeight = Math.max(...sets.map((s) => s.weightKg ?? 0));
+  const describe = (list: readonly SetSuggestion[]) =>
+    list.map((s) => `${s.weightKg ?? 0} kg × ${s.targetReps}`).join(' / ');
+
+  if (increased === 0) {
     return {
       exerciseId,
-      action: 'increase_weight',
+      action: 'increase_reps',
       previousWeightKg: workingWeight,
-      suggestedWeightKg: newWeight,
-      sets: buildSets(targetSets, () => ({ weightKg: newWeight, targetReps: repRangeMin })),
-      message:
-        steps === 2
-          ? `¡Te sobró margen! Subí a ${newWeight} kg (+${jump}) y apuntá a ${repRangeMin} reps.`
-          : `¡Tope alcanzado! Subí a ${newWeight} kg (+${jump}) y apuntá a ${repRangeMin} reps.`,
+      suggestedWeightKg: suggestedWeight,
+      sets,
+      message: `Mantené los pesos e intentá sumar reps: ${describe(sets)}.`,
     };
   }
 
-  // Mantener peso y sumar reps serie por serie.
-  const sets = buildSets(targetSets, (index) => {
-    // Si en la sesión anterior se hicieron menos series que las objetivo,
-    // la serie faltante toma como referencia la última realizada.
-    const reference = topWeightSets[index] ?? topWeightSets[topWeightSets.length - 1];
-    const previousReps = reference?.reps ?? repRangeMin;
-    const target =
-      previousReps >= repRangeMax
-        ? repRangeMax
-        : previousReps + repStep(previousReps, repRangeMax, bigGapThreshold);
-    return { weightKg: workingWeight, targetReps: clamp(target, repRangeMin, repRangeMax) };
-  });
-
+  const allIncreased = increased === targetSets;
+  const uniform = new Set(sets.map((s) => s.weightKg)).size === 1;
+  const jump = roundKg(suggestedWeight - workingWeight);
   return {
     exerciseId,
-    action: 'increase_reps',
+    action: 'increase_weight',
     previousWeightKg: workingWeight,
-    suggestedWeightKg: workingWeight,
+    suggestedWeightKg: suggestedWeight,
     sets,
-    message: `Mantené ${workingWeight} kg e intentá sumar reps: ${sets
-      .map((s) => s.targetReps)
-      .join(' / ')}.`,
+    message:
+      allIncreased && uniform
+        ? `${doubled ? '¡Te sobró margen!' : '¡Tope alcanzado!'} Subí a ${suggestedWeight} kg (+${jump}) y apuntá a ${repRangeMin} reps.`
+        : `Subí el peso en las series que llegaron al tope: ${describe(sets)}.`,
   };
 }
 

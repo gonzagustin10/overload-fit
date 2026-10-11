@@ -47,18 +47,22 @@ export function formatSuggestion(
   range: { repRangeMin: number; repRangeMax: number },
 ): string {
   const reps = `${range.repRangeMin}-${range.repRangeMax} reps`;
-  switch (suggestion.action) {
-    case 'start':
-      return `Primera vez: elegí un peso para ${reps}`;
-    case 'increase_weight': {
-      const jump = (suggestion.suggestedWeightKg ?? 0) - (suggestion.previousWeightKg ?? 0);
-      const delta = suggestion.previousWeightKg !== null && jump > 0 ? ` (+${formatWeight(jump)})` : '';
-      return `Subí a ${formatWeight(suggestion.suggestedWeightKg ?? 0)} kg${delta} × ${reps}`;
-    }
-    case 'increase_reps': {
-      const targets = [...new Set(suggestion.sets.map((s) => s.targetReps))];
-      const target = targets.length === 1 ? `${targets[0]} reps` : `${suggestion.sets.map((s) => s.targetReps).join('/')} reps`;
-      return `Mantené ${formatWeight(suggestion.suggestedWeightKg ?? 0)} kg e intentá ${target}`;
-    }
+  if (suggestion.action === 'start') return `Primera vez: elegí un peso para ${reps}`;
+
+  const weights = new Set(suggestion.sets.map((s) => s.weightKg));
+  // Series con pesos distintos: se detalla cada una.
+  if (weights.size > 1) {
+    const detail = suggestion.sets.map((s) => `S${s.setNumber} ${formatWeight(s.weightKg ?? 0)}×${s.targetReps}`).join(' · ');
+    return suggestion.action === 'increase_weight' ? `Subí donde llegaste al tope: ${detail}` : `Sumá reps: ${detail}`;
   }
+
+  const weight = formatWeight(suggestion.sets[0]?.weightKg ?? suggestion.suggestedWeightKg ?? 0);
+  if (suggestion.action === 'increase_weight') {
+    const jump = (suggestion.suggestedWeightKg ?? 0) - (suggestion.previousWeightKg ?? 0);
+    const delta = suggestion.previousWeightKg !== null && jump > 0 ? ` (+${formatWeight(jump)})` : '';
+    return `Subí a ${weight} kg${delta} × ${reps}`;
+  }
+  const targets = [...new Set(suggestion.sets.map((s) => s.targetReps))];
+  const target = targets.length === 1 ? `${targets[0]} reps` : `${suggestion.sets.map((s) => s.targetReps).join('/')} reps`;
+  return `Mantené ${weight} kg e intentá ${target}`;
 }

@@ -69,10 +69,10 @@ describe('formatSuggestion', () => {
     message: '',
   };
   const range = { repRangeMin: 6, repRangeMax: 8 };
-  const sets = (reps: number[]) => reps.map((targetReps, i) => ({ setNumber: i + 1, weightKg: 50, targetReps }));
+  const sets = (reps: number[], weightKg = 50) => reps.map((targetReps, i) => ({ setNumber: i + 1, weightKg, targetReps }));
 
   it('describe cada tipo de sugerencia', () => {
-    expect(formatSuggestion({ ...base, action: 'increase_weight', sets: sets([6, 6]) }, range)).toBe(
+    expect(formatSuggestion({ ...base, action: 'increase_weight', sets: sets([6, 6], 42.5) }, range)).toBe(
       'Subí a 42.5 kg (+2.5) × 6-8 reps',
     );
     expect(
@@ -83,6 +83,17 @@ describe('formatSuggestion', () => {
     ).toBe('Mantené 50 kg e intentá 8 reps');
     expect(formatSuggestion({ ...base, action: 'start', suggestedWeightKg: null, sets: [] }, range)).toBe(
       'Primera vez: elegí un peso para 6-8 reps',
+    );
+  });
+
+  it('con pesos distintos detalla cada serie', () => {
+    const mixed = [
+      { setNumber: 1, weightKg: 42.5, targetReps: 6 },
+      { setNumber: 2, weightKg: 42.5, targetReps: 6 },
+      { setNumber: 3, weightKg: 40, targetReps: 8 },
+    ];
+    expect(formatSuggestion({ ...base, action: 'increase_weight', sets: mixed }, range)).toBe(
+      'Subí donde llegaste al tope: S1 42.5×6 · S2 42.5×6 · S3 40×8',
     );
   });
 });

@@ -50,11 +50,44 @@ describe('calculateProgression', () => {
     expect(result.sets.map((s) => s.targetReps)).toEqual([6, 6, 6]);
   });
 
-  it('mantiene el peso y suma reps si no llegó al tope', () => {
-    const result = calculateProgression(prescription, [set(1, 40, 8), set(2, 40, 7), set(3, 40, 6)]);
+  it('mantiene el peso y suma reps si ninguna serie llegó al tope', () => {
+    const result = calculateProgression(prescription, [set(1, 40, 7), set(2, 40, 7), set(3, 40, 6)]);
     expect(result.action).toBe('increase_reps');
     expect(result.suggestedWeightKg).toBe(40);
     expect(result.sets.map((s) => s.targetReps)).toEqual([8, 8, 7]);
+  });
+
+  it('serie por serie: solo sube el peso de las series que llegaron al tope', () => {
+    const result = calculateProgression(prescription, [set(1, 40, 8), set(2, 40, 8), set(3, 40, 7)]);
+    expect(result.action).toBe('increase_weight');
+    expect(result.sets.map((s) => [s.weightKg, s.targetReps])).toEqual([
+      [42.5, 6],
+      [42.5, 6],
+      [40, 8],
+    ]);
+  });
+
+  it('respeta series con pesos distintos (top set + bajada)', () => {
+    const result = calculateProgression(prescription, [set(1, 45, 6), set(2, 40, 8), set(3, 40, 8)]);
+    expect(result.sets.map((s) => [s.weightKg, s.targetReps])).toEqual([
+      [45, 7],
+      [42.5, 6],
+      [42.5, 6],
+    ]);
+  });
+
+  it('cuando todas llegan al tope suben juntas: 3×10 con 42,5 kg en 8-10 → 45 kg × 8', () => {
+    const result = calculateProgression({ ...prescription, repRangeMin: 8, repRangeMax: 10 }, [
+      set(1, 42.5, 10),
+      set(2, 42.5, 10),
+      set(3, 42.5, 10),
+    ]);
+    expect(result.sets.map((s) => [s.weightKg, s.targetReps])).toEqual([
+      [45, 8],
+      [45, 8],
+      [45, 8],
+    ]);
+    expect(result.message).toContain('Subí a 45 kg (+2.5)');
   });
 
   it('sugiere +2 cuando está lejos del tope y completa series faltantes', () => {
@@ -89,9 +122,9 @@ describe('salto doble cuando sobró margen', () => {
     expect(result.suggestedWeightKg).toBe(62.5);
   });
 
-  it('la peor serie manda: si una quedó justa, no salta doble', () => {
+  it('cada serie decide su salto: la que quedó justa sube uno solo', () => {
     const result = calculateProgression(barra, [set(1, 60, 13), set(2, 60, 12), set(3, 60, 10)]);
-    expect(result.suggestedWeightKg).toBe(62.5);
+    expect(result.sets.map((s) => s.weightKg)).toEqual([65, 65, 62.5]);
   });
 
   it('se puede desactivar', () => {
