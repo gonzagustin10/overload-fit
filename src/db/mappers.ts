@@ -4,11 +4,13 @@ import {
   type Exercise,
   type MuscleGroup,
   type RoutineExercise,
+  type SetLog,
   type SplitConfig,
   type SplitDay,
   type SplitTemplateKey,
   type SyncMeta,
   type SyncStatus,
+  type WorkoutLog,
 } from '../types/types';
 
 /** Filas tal como las devuelve SQLite: snake_case, booleanos 0/1, arrays en JSON. */
@@ -59,8 +61,49 @@ export interface RoutineExerciseRow extends SyncMetaRow {
   notes: string | null;
 }
 
+export interface WorkoutLogRow extends SyncMetaRow {
+  id: string;
+  user_id: string;
+  split_day_id: string | null;
+  split_day_name: string;
+  started_at: string;
+  finished_at: string | null;
+  notes: string | null;
+}
+
+export interface SetLogRow extends SyncMetaRow {
+  id: string;
+  workout_log_id: string;
+  exercise_id: string;
+  routine_exercise_id: string | null;
+  set_number: number;
+  weight_kg: number;
+  reps: number;
+  is_completed: 0 | 1;
+  is_warmup: 0 | 1;
+  rpe: number | null;
+  completed_at: string | null;
+}
+
 /** Columnas de exercises con prefijo `ex_`, para JOINs sin colisión de nombres. */
 export type PrefixedExerciseRow = { [K in keyof ExerciseRow as `ex_${K}`]: ExerciseRow[K] };
+
+const EXERCISE_COLUMNS = [
+  'id',
+  'user_id',
+  'name',
+  'muscle_group',
+  'secondary_muscle_groups',
+  'equipment',
+  'is_custom',
+  'created_at',
+  'updated_at',
+  'deleted_at',
+  'sync_status',
+] as const satisfies readonly (keyof ExerciseRow)[];
+
+/** Fragmento SELECT para un JOIN con `exercises e` que produce un PrefixedExerciseRow. */
+export const PREFIXED_EXERCISE_SELECT = EXERCISE_COLUMNS.map((c) => `e.${c} AS ex_${c}`).join(', ');
 
 export const toBit = (value: boolean): 0 | 1 => (value ? 1 : 0);
 
@@ -140,5 +183,31 @@ export const mapRoutineExercise = (row: RoutineExerciseRow): RoutineExercise => 
   restSeconds: row.rest_seconds,
   weightIncrementKg: row.weight_increment_kg,
   notes: row.notes,
+  ...mapSyncMeta(row),
+});
+
+export const mapWorkoutLog = (row: WorkoutLogRow): WorkoutLog => ({
+  id: row.id,
+  userId: row.user_id,
+  splitDayId: row.split_day_id,
+  splitDayName: row.split_day_name,
+  startedAt: row.started_at,
+  finishedAt: row.finished_at,
+  notes: row.notes,
+  ...mapSyncMeta(row),
+});
+
+export const mapSetLog = (row: SetLogRow): SetLog => ({
+  id: row.id,
+  workoutLogId: row.workout_log_id,
+  exerciseId: row.exercise_id,
+  routineExerciseId: row.routine_exercise_id,
+  setNumber: row.set_number,
+  weightKg: row.weight_kg,
+  reps: row.reps,
+  isCompleted: row.is_completed === 1,
+  isWarmup: row.is_warmup === 1,
+  rpe: row.rpe,
+  completedAt: row.completed_at,
   ...mapSyncMeta(row),
 });

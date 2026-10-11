@@ -223,6 +223,74 @@ export interface SetLog extends SyncMeta {
   completedAt: ISODateString | null;
 }
 
+export interface WorkoutWithSets extends WorkoutLog {
+  /** Ordenadas por ejercicio (orden de la rutina) y número de serie. */
+  sets: SetLog[];
+}
+
+/** Series de un ejercicio dentro de una sesión. */
+export interface WorkoutExerciseGroup {
+  exercise: Exercise;
+  sets: SetLog[];
+}
+
+/** Sesión con sus series agrupadas por ejercicio, para Historial / Calendario. */
+export interface WorkoutDetail extends WorkoutLog {
+  exercises: WorkoutExerciseGroup[];
+}
+
+/** Última sesión finalizada donde se hizo un ejercicio: insumo de la sobrecarga progresiva. */
+export interface LastExerciseSession {
+  workoutLog: WorkoutLog;
+  /** Solo las series de ese ejercicio, ordenadas por set_number. */
+  sets: SetLog[];
+}
+
+/** Métricas calculadas sobre las series efectivas (completadas y sin calentamiento). */
+export interface ExerciseSessionMetrics {
+  workingSets: number;
+  totalReps: number;
+  /** Σ peso × reps. */
+  totalVolumeKg: number;
+  topWeightKg: number | null;
+  /** Mejor 1RM estimado de la sesión (fórmula de Epley). */
+  estimatedOneRepMaxKg: number | null;
+}
+
+export interface ExerciseHistoryEntry extends ExerciseSessionMetrics {
+  workoutLogId: UUID;
+  splitDayName: string;
+  startedAt: ISODateString;
+  finishedAt: ISODateString;
+  sets: SetLog[];
+}
+
+/** `id` presente → actualiza esa sesión; ausente → crea una nueva. */
+export interface NewWorkoutDraft {
+  id?: UUID;
+  splitDayId: UUID | null;
+  splitDayName: string;
+  startedAt: ISODateString;
+  /** null → sesión activa; con valor → finalizada. */
+  finishedAt: ISODateString | null;
+  notes?: string | null;
+}
+
+/** `id` presente → actualiza esa serie; ausente → crea una nueva. */
+export interface NewSetLogDraft {
+  id?: UUID;
+  exerciseId: UUID;
+  routineExerciseId?: UUID | null;
+  setNumber: number;
+  weightKg: number;
+  reps: number;
+  isCompleted: boolean;
+  isWarmup?: boolean;
+  rpe?: number | null;
+  /** Si se omite y la serie está completada, se usa el momento del guardado. */
+  completedAt?: ISODateString | null;
+}
+
 // ---------------------------------------------------------------------------
 // Sobrecarga progresiva
 // ---------------------------------------------------------------------------

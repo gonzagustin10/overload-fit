@@ -14,6 +14,7 @@ import {
   mapRoutineExercise,
   mapSplitConfig,
   mapSplitDay,
+  PREFIXED_EXERCISE_SELECT,
   toBit,
   type PrefixedExerciseRow,
   type RoutineExerciseRow,
@@ -23,22 +24,6 @@ import {
 
 const MAX_DAYS = 7;
 const MAX_SETS = 20;
-
-const EXERCISE_COLUMNS = [
-  'id',
-  'user_id',
-  'name',
-  'muscle_group',
-  'secondary_muscle_groups',
-  'equipment',
-  'is_custom',
-  'created_at',
-  'updated_at',
-  'deleted_at',
-  'sync_status',
-] as const;
-
-const PREFIXED_EXERCISE_SELECT = EXERCISE_COLUMNS.map((c) => `e.${c} AS ex_${c}`).join(', ');
 
 /** Filtros fijos para cargar rutinas (nunca se interpolan datos del usuario). */
 const SPLIT_FILTERS = {
