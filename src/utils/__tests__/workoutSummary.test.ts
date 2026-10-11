@@ -73,7 +73,7 @@ describe('formatSuggestion', () => {
 
   it('describe cada tipo de sugerencia', () => {
     expect(formatSuggestion({ ...base, action: 'increase_weight', sets: sets([6, 6]) }, range)).toBe(
-      'Subí a 42.5 kg × 6-8 reps',
+      'Subí a 42.5 kg (+2.5) × 6-8 reps',
     );
     expect(
       formatSuggestion({ ...base, action: 'increase_reps', suggestedWeightKg: 50, sets: sets([8, 8, 7]) }, range),

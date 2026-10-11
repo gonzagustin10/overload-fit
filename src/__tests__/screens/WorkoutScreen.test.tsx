@@ -95,7 +95,7 @@ it('muestra cabecera, cronómetro y las insignias de progresión', () => {
 
   expect(screen.getAllByText('Torso A').length).toBeGreaterThan(0);
   expect(screen.getByText('00:00:00')).toBeOnTheScreen();
-  expect(screen.getByText('Subí a 42.5 kg × 6-8 reps')).toBeOnTheScreen();
+  expect(screen.getByText('Subí a 42.5 kg (+2.5) × 6-8 reps')).toBeOnTheScreen();
   expect(screen.getByText('Mantené 50 kg e intentá 11/11/10 reps')).toBeOnTheScreen();
   expect(screen.getByText('Primera vez: elegí un peso para 12-15 reps')).toBeOnTheScreen();
 

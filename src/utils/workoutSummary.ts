@@ -50,8 +50,11 @@ export function formatSuggestion(
   switch (suggestion.action) {
     case 'start':
       return `Primera vez: elegí un peso para ${reps}`;
-    case 'increase_weight':
-      return `Subí a ${formatWeight(suggestion.suggestedWeightKg ?? 0)} kg × ${reps}`;
+    case 'increase_weight': {
+      const jump = (suggestion.suggestedWeightKg ?? 0) - (suggestion.previousWeightKg ?? 0);
+      const delta = suggestion.previousWeightKg !== null && jump > 0 ? ` (+${formatWeight(jump)})` : '';
+      return `Subí a ${formatWeight(suggestion.suggestedWeightKg ?? 0)} kg${delta} × ${reps}`;
+    }
     case 'increase_reps': {
       const targets = [...new Set(suggestion.sets.map((s) => s.targetReps))];
       const target = targets.length === 1 ? `${targets[0]} reps` : `${suggestion.sets.map((s) => s.targetReps).join('/')} reps`;

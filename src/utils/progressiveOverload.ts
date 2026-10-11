@@ -12,6 +12,7 @@ import type {
  * 1. Se trabaja dentro de un rango de reps (ej. 6-8) con un peso fijo.
  * 2. Cuando TODAS las series objetivo llegan al tope del rango, se sube el peso
  *    y se vuelve al piso del rango.
+ *    Si sobró margen, el salto puede ser doble (ver `getIncrementSteps`).
  * 3. Si no, se mantiene el peso y se intenta sumar +1/+2 reps por serie.
  *
  * Funciones puras: sin acceso a DB ni estado, fáciles de testear.
@@ -38,6 +39,8 @@ export interface ProgressionOptions {
   defaultIncrementKg?: number;
   /** A partir de cuántas reps de distancia al tope se sugiere +2 en vez de +1. */
   bigGapThreshold?: number;
+  /** Permite saltar el doble del incremento cuando sobró margen (ver `getIncrementSteps`). Default: true. */
+  allowDoubleJump?: boolean;
 }
 
 type Prescription = Pick<
@@ -86,6 +89,35 @@ function repStep(previousReps: number, repRangeMax: number, bigGapThreshold: num
   return repRangeMax - previousReps >= bigGapThreshold ? 2 : 1;
 }
 
+/** 1RM estimado con la fórmula de Epley: peso × (1 + reps / 30). */
+export function estimateOneRepMax(weightKg: number, reps: number): number {
+  return weightKg * (1 + reps / 30);
+}
+
+/** Reps que se pueden hacer con `weightKg` según un 1RM estimado (Epley invertida). */
+export function estimateRepsAt(oneRepMaxKg: number, weightKg: number): number {
+  return weightKg > 0 ? 30 * (oneRepMaxKg / weightKg - 1) : 0;
+}
+
+/**
+ * Cuántos incrementos subir (1 o 2) al llegar al tope del rango.
+ * Se salta el doble (p. ej. +5 kg en barra en vez de +2,5) si, según el 1RM estimado con la
+ * PEOR serie de la sesión anterior, con ese peso todavía se llegaría al piso del rango con
+ * 1 rep de margen. En la práctica pasa cuando sobraron reps por encima del tope, o con
+ * rangos amplios y pesos altos; en mancuernas livianas o máquinas (+10 kg) casi nunca.
+ */
+export function getIncrementSteps(
+  workingWeightKg: number,
+  worstReps: number,
+  incrementKg: number,
+  repRangeMin: number,
+): 1 | 2 {
+  if (workingWeightKg <= 0) return 1; // peso corporal: el lastre sube de a un incremento
+  const oneRepMax = estimateOneRepMax(workingWeightKg, worstReps);
+  const repsWithDoubleJump = estimateRepsAt(oneRepMax, workingWeightKg + 2 * incrementKg);
+  return repsWithDoubleJump >= repRangeMin + 1 ? 2 : 1;
+}
+
 /**
  * Calcula la sugerencia para un ejercicio a partir de las series de la sesión anterior
  * de ese mismo ejercicio (en el mismo día de rutina).
@@ -123,14 +155,21 @@ export function calculateProgression(
     topWeightSets.slice(0, targetSets).every((s) => s.reps >= repRangeMax);
 
   if (reachedTopOfRange) {
-    const newWeight = roundKg(workingWeight + increment);
+    const worstReps = Math.min(...topWeightSets.slice(0, targetSets).map((s) => s.reps));
+    const steps =
+      options.allowDoubleJump === false ? 1 : getIncrementSteps(workingWeight, worstReps, increment, repRangeMin);
+    const jump = roundKg(increment * steps);
+    const newWeight = roundKg(workingWeight + jump);
     return {
       exerciseId,
       action: 'increase_weight',
       previousWeightKg: workingWeight,
       suggestedWeightKg: newWeight,
       sets: buildSets(targetSets, () => ({ weightKg: newWeight, targetReps: repRangeMin })),
-      message: `¡Tope alcanzado! Subí a ${newWeight} kg (+${increment}) y apuntá a ${repRangeMin} reps.`,
+      message:
+        steps === 2
+          ? `¡Te sobró margen! Subí a ${newWeight} kg (+${jump}) y apuntá a ${repRangeMin} reps.`
+          : `¡Tope alcanzado! Subí a ${newWeight} kg (+${jump}) y apuntá a ${repRangeMin} reps.`,
     };
   }
 

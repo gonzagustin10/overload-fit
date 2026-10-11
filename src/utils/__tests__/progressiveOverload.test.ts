@@ -1,4 +1,4 @@
-import { calculateProgression, getWeightIncrementKg } from '../progressiveOverload';
+import { calculateProgression, getIncrementSteps, getWeightIncrementKg } from '../progressiveOverload';
 
 describe('getWeightIncrementKg', () => {
   it('máquinas y poleas suben de a 5 kg; mancuernas, barra y el resto de a 2,5 kg', () => {
@@ -72,5 +72,38 @@ describe('calculateProgression', () => {
       set(3, 22.5, 9),
     ]);
     expect(result.suggestedWeightKg).toBe(27.5);
+  });
+});
+
+describe('salto doble cuando sobró margen', () => {
+  const barra = { exerciseId: 'sentadilla', targetSets: 3, repRangeMin: 6, repRangeMax: 10, weightIncrementKg: 2.5 };
+
+  it('en barra pesada con reps de sobra sube 5 kg en vez de 2,5', () => {
+    const result = calculateProgression(barra, [set(1, 60, 12), set(2, 60, 12), set(3, 60, 12)]);
+    expect(result.suggestedWeightKg).toBe(65);
+    expect(result.message).toContain('+5');
+  });
+
+  it('justo en el tope sube un solo incremento', () => {
+    const result = calculateProgression(barra, [set(1, 60, 10), set(2, 60, 10), set(3, 60, 10)]);
+    expect(result.suggestedWeightKg).toBe(62.5);
+  });
+
+  it('la peor serie manda: si una quedó justa, no salta doble', () => {
+    const result = calculateProgression(barra, [set(1, 60, 13), set(2, 60, 12), set(3, 60, 10)]);
+    expect(result.suggestedWeightKg).toBe(62.5);
+  });
+
+  it('se puede desactivar', () => {
+    const result = calculateProgression(barra, [set(1, 60, 12), set(2, 60, 12), set(3, 60, 12)], {
+      allowDoubleJump: false,
+    });
+    expect(result.suggestedWeightKg).toBe(62.5);
+  });
+
+  it('en mancuernas livianas, máquinas (+10) o peso corporal no salta doble', () => {
+    expect(getIncrementSteps(20, 12, 2.5, 6)).toBe(1);
+    expect(getIncrementSteps(50, 12, 5, 6)).toBe(1);
+    expect(getIncrementSteps(0, 15, 2.5, 6)).toBe(1);
   });
 });
