@@ -7,3 +7,17 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 
 // Los íconos cargan su fuente de forma asíncrona (warnings de act() en los tests); no aportan al test.
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
+
+// Notificaciones del descanso: un notifier espía único. Los tests que prueban el
+// notifier real usan jest.requireActual.
+jest.mock('./src/services/restNotifications', () => {
+  const notifier = { schedule: jest.fn(() => Promise.resolve()), cancel: jest.fn(() => Promise.resolve()) };
+  return {
+    getRestNotifier: () => notifier,
+    prepareRestNotifications: jest.fn(() => Promise.resolve(true)),
+  };
+});
+
+jest.mock('@react-native-community/netinfo', () =>
+  require('@react-native-community/netinfo/jest/netinfo-mock.js'),
+);

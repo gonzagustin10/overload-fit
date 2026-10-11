@@ -42,6 +42,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="workout" options={{ title: 'Sesión en curso', headerBackTitle: 'Inicio' }} />
+        <Stack.Screen name="account" options={{ title: 'Cuenta', presentation: 'modal' }} />
       </Stack>
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </>

@@ -2,12 +2,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { getLocalSyncDao } from '../db/sync/LocalSyncDao';
+import { getAuthService, type RemoteUser } from '../services/authService';
+import { getRemoteStore, getSyncService } from '../services/syncService';
 import type { UUID } from '../types/types';
+import { generateId } from '../utils/uuid';
+import { toErrorMessage } from './storeUtils';
 
 export interface AuthUser {
   id: UUID;
   email: string | null;
   displayName: string | null;
+  /** true → perfil local sin cuenta (UUID generado en el dispositivo, sin sync). */
+  isLocal: boolean;
 }
 
 interface AuthState {
@@ -16,30 +23,135 @@ interface AuthState {
   currentUserId: UUID | null;
   /** false hasta que se restauró la sesión desde AsyncStorage. */
   hasHydrated: boolean;
+  isAuthenticating: boolean;
+  authError: string | null;
+  /** Email registrado que todavía tiene que confirmarse. */
+  pendingConfirmationEmail: string | null;
 
   setUser: (user: AuthUser) => void;
   clearSession: () => void;
+  /** Crea un perfil local si no hay usuario (la app funciona sin cuenta). */
+  ensureLocalUser: () => AuthUser;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string) => Promise<'signed_in' | 'confirmation_required'>;
+  /** Intenta sincronizar, cierra la sesión y deja un perfil local nuevo y vacío. */
+  signOut: () => Promise<void>;
+  /** Al abrir la app: si Supabase tiene una sesión guardada, la adopta. */
+  restoreRemoteSession: () => Promise<void>;
+}
+
+const newLocalUser = (): AuthUser => ({ id: generateId(), email: null, displayName: null, isLocal: true });
+
+function requireAuthService() {
+  const service = getAuthService();
+  if (!service) throw new Error('La sincronización no está configurada en esta versión de la app.');
+  return service;
 }
 
 /**
  * Sesión del usuario actual. Se persiste en AsyncStorage para que, al reabrir la app
  * sin conexión, se sepa de quién son los datos locales (y se pueda retomar una sesión).
- * Cuando se integre Supabase Auth, `setUser` se llamará desde el listener de sesión.
  */
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
-      user: null,
-      currentUserId: null,
-      hasHydrated: false,
+    (set, get) => {
+      /**
+       * Adopta la cuenta real. Si venía usando un perfil local, sus datos pasan a la cuenta
+       * (migración anon → usuario) y quedan pendientes de subir.
+       */
+      const completeLogin = async (remote: RemoteUser): Promise<void> => {
+        const current = get().user;
+        if (current?.isLocal && current.id !== remote.id) {
+          // Si no se puede saber, se asume que sí hay rutina activa: es lo más seguro
+          // para no chocar con "una sola rutina activa por usuario" en Supabase.
+          const hasActiveSplit = await (getRemoteStore()?.hasActiveSplit(remote.id) ?? Promise.resolve(true)).catch(
+            () => true,
+          );
+          const dao = await getLocalSyncDao();
+          await dao.reassignOwner(current.id, remote.id, { deactivateSplits: hasActiveSplit });
+        }
+        set({
+          user: { id: remote.id, email: remote.email, displayName: null, isLocal: false },
+          currentUserId: remote.id,
+          pendingConfirmationEmail: null,
+        });
+      };
 
-      setUser: (user) => set({ user, currentUserId: user.id }),
-      clearSession: () => set({ user: null, currentUserId: null }),
-    }),
+      const withAuth = async <T>(task: () => Promise<T>): Promise<T> => {
+        set({ isAuthenticating: true, authError: null });
+        try {
+          return await task();
+        } catch (error) {
+          set({ authError: toErrorMessage(error) });
+          throw error;
+        } finally {
+          set({ isAuthenticating: false });
+        }
+      };
+
+      return {
+        user: null,
+        currentUserId: null,
+        hasHydrated: false,
+        isAuthenticating: false,
+        authError: null,
+        pendingConfirmationEmail: null,
+
+        setUser: (user) => set({ user, currentUserId: user.id }),
+        clearSession: () => set({ user: null, currentUserId: null }),
+
+        ensureLocalUser: () => {
+          const existing = get().user;
+          if (existing) return existing;
+          const user = newLocalUser();
+          set({ user, currentUserId: user.id });
+          return user;
+        },
+
+        signIn: (email, password) =>
+          withAuth(async () => {
+            await completeLogin(await requireAuthService().signIn(email, password));
+          }),
+
+        signUp: (email, password) =>
+          withAuth(async () => {
+            const result = await requireAuthService().signUp(email, password);
+            if (result.status === 'confirmation_required') {
+              set({ pendingConfirmationEmail: result.email });
+              return 'confirmation_required' as const;
+            }
+            await completeLogin(result.user);
+            return 'signed_in' as const;
+          }),
+
+        signOut: () =>
+          withAuth(async () => {
+            const user = get().user;
+            if (!user || user.isLocal) return;
+            // Último intento de subir lo pendiente; si falla, queda guardado y sube al volver a entrar.
+            await getSyncService()?.syncNow(user.id).catch(() => undefined);
+            await requireAuthService().signOut();
+            const local = newLocalUser();
+            set({ user: local, currentUserId: local.id });
+          }),
+
+        restoreRemoteSession: async () => {
+          const remote = await getAuthService()?.getCurrentUser().catch(() => null);
+          if (remote && get().user?.id !== remote.id) await completeLogin(remote);
+        },
+      };
+    },
     {
       name: 'overload-fit/auth',
+      version: 1,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ user, currentUserId }) => ({ user, currentUserId }),
+      // v0 no tenía cuentas: todo usuario guardado era un perfil local.
+      migrate: (persisted, version) => {
+        const state = persisted as { user: Omit<AuthUser, 'isLocal'> | null; currentUserId: UUID | null };
+        if (version === 0 && state.user) return { ...state, user: { ...state.user, isLocal: true } };
+        return state;
+      },
       onRehydrateStorage: () => () => useAuthStore.setState({ hasHydrated: true }),
     },
   ),

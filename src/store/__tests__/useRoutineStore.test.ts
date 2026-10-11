@@ -43,7 +43,7 @@ beforeEach(() => {
     workouts: new WorkoutRepository(db),
   };
   jest.mocked(getRepositories).mockResolvedValue(repos);
-  useAuthStore.setState({ user: { id: USER, email: null, displayName: null }, currentUserId: USER });
+  useAuthStore.setState({ user: { id: USER, email: null, displayName: null, isLocal: false }, currentUserId: USER });
   useRoutineStore.setState(useRoutineStore.getInitialState());
 });
 

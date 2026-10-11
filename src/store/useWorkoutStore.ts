@@ -16,6 +16,7 @@ import { calculateProgression } from '../utils/progressiveOverload';
 import { generateId } from '../utils/uuid';
 import { requireUserId } from './useAuthStore';
 import { DEFAULT_EXERCISE_CONFIG } from './useRoutineStore';
+import { getRestNotifier, prepareRestNotifications } from '../services/restNotifications';
 import { toErrorMessage } from './storeUtils';
 
 // ---------------------------------------------------------------------------
@@ -365,6 +366,18 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
     );
   };
 
+  // --- Notificación de fin de descanso (app minimizada / pantalla bloqueada) ---
+  const exerciseNameOf = (exerciseId: UUID | null): string | null =>
+    get().activeWorkout?.exercises.find((e) => e.exercise.id === exerciseId)?.exercise.name ?? null;
+
+  const scheduleRestNotification = (seconds: number): void => {
+    void getRestNotifier().schedule(seconds, exerciseNameOf(get().restTimer.exerciseId));
+  };
+
+  const cancelRestNotification = (): void => {
+    void getRestNotifier().cancel();
+  };
+
   const startRestTimer = (exerciseId: UUID, seconds: number): void => {
     set({
       restTimer:
@@ -378,10 +391,13 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
             }
           : IDLE_REST_TIMER,
     });
+    if (seconds > 0) scheduleRestNotification(seconds);
+    else cancelRestNotification();
   };
 
   const resetSession = (): void => {
     stopTicker();
+    cancelRestNotification();
     set({ ...INITIAL_STATE });
   };
 
@@ -399,6 +415,8 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
         if (!day) throw new Error('El día de rutina no existe.');
 
         const suggestions = await computeSuggestions(repos, day.exercises, userId);
+        // Pide el permiso al empezar, no en medio del primer descanso.
+        void prepareRestNotifications();
 
         const exercises: ActiveExercise[] = day.exercises.map((re) => {
           const suggestion = suggestions[re.exerciseId];
@@ -515,6 +533,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
       finishing = true;
       stopTicker();
       set({ restTimer: IDLE_REST_TIMER, isSaving: true });
+      cancelRestNotification();
       try {
         await saveLoop; // que termine cualquier autoguardado en curso
         const saved = await persist(get().activeWorkout ?? workout, nowISO());
@@ -597,6 +616,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
           endsAt: null,
         },
       });
+      cancelRestNotification();
     },
 
     resumeRestTimer: () => {
@@ -609,22 +629,29 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
           endsAt: Date.now() + restTimer.remainingSeconds * 1000,
         },
       });
+      scheduleRestNotification(restTimer.remainingSeconds);
     },
 
-    skipRestTimer: () => set({ restTimer: IDLE_REST_TIMER }),
+    skipRestTimer: () => {
+      set({ restTimer: IDLE_REST_TIMER });
+      cancelRestNotification();
+    },
 
     addRestTime: (seconds) => {
       const { restTimer } = get();
       if (restTimer.status === 'idle') return;
       const remainingSeconds = Math.max(0, restTimer.remainingSeconds + seconds);
+      const endsAt = restTimer.endsAt === null ? null : restTimer.endsAt + seconds * 1000;
       set({
         restTimer: {
           ...restTimer,
           totalSeconds: Math.max(0, restTimer.totalSeconds + seconds),
           remainingSeconds,
-          endsAt: restTimer.endsAt === null ? null : restTimer.endsAt + seconds * 1000,
+          endsAt,
         },
       });
+      // Pausado no hay notificación programada; corriendo, se reprograma al nuevo fin.
+      if (endsAt !== null) scheduleRestNotification((endsAt - Date.now()) / 1000);
     },
 
     tick: () => {

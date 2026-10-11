@@ -3,6 +3,7 @@ import { ExerciseRepository } from '../../db/repositories/ExerciseRepository';
 import { RoutineRepository } from '../../db/repositories/RoutineRepository';
 import { WorkoutRepository } from '../../db/repositories/WorkoutRepository';
 import { createTestDatabase } from '../../db/testing/createTestDatabase';
+import { getRestNotifier } from '../../services/restNotifications';
 import { useAuthStore } from '../useAuthStore';
 import { useWorkoutStore, type ActiveWorkout } from '../useWorkoutStore';
 
@@ -49,7 +50,7 @@ beforeEach(async () => {
   };
   jest.mocked(getRepositories).mockResolvedValue(repos);
 
-  useAuthStore.setState({ user: { id: USER, email: null, displayName: null }, currentUserId: USER });
+  useAuthStore.setState({ user: { id: USER, email: null, displayName: null, isLocal: false }, currentUserId: USER });
   useWorkoutStore.setState(useWorkoutStore.getInitialState());
 
   const routine = await repos.routines.save(
@@ -297,6 +298,49 @@ describe('restCompletedAt', () => {
     jest.advanceTimersByTime(90_000);
     expect(store().restTimer.status).toBe('idle');
     expect(store().restCompletedAt).toBe(Date.now());
+  });
+});
+
+describe('notificación de fin de descanso', () => {
+  // Mock global de jest.setup.ts: un notifier espía.
+  const notifier = getRestNotifier();
+
+  beforeEach(() => {
+    jest.mocked(notifier.schedule).mockClear();
+    jest.mocked(notifier.cancel).mockClear();
+  });
+
+  it('se programa al completar una serie con los segundos del ejercicio', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    await store().completeSet(firstSetId(PRESS_INCLINADO));
+    expect(notifier.schedule).toHaveBeenCalledWith(120, 'Press inclinado con mancuernas');
+  });
+
+  it('se cancela al omitir o pausar, y se reprograma al reanudar o sumar tiempo', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    await store().completeSet(firstSetId(JALON)); // 90 s
+
+    jest.advanceTimersByTime(30_000);
+    store().addRestTime(30);
+    expect(notifier.schedule).toHaveBeenLastCalledWith(90, 'Jalón al pecho'); // 60 restantes + 30
+
+    store().pauseRestTimer();
+    expect(notifier.cancel).toHaveBeenCalledTimes(1);
+
+    store().resumeRestTimer();
+    expect(notifier.schedule).toHaveBeenLastCalledWith(90, 'Jalón al pecho');
+
+    store().skipRestTimer();
+    expect(notifier.cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it('se cancela al finalizar la sesión', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    await store().completeSet(firstSetId(JALON));
+    jest.mocked(notifier.cancel).mockClear();
+
+    await store().finishWorkout();
+    expect(notifier.cancel).toHaveBeenCalled();
   });
 });
 

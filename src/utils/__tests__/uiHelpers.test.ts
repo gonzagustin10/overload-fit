@@ -1,4 +1,18 @@
+import { normalizeTimestamp } from '../dates';
 import { formatDuration, minutesBetween, normalizeSearch } from '../format';
+
+describe('normalizeTimestamp', () => {
+  it('convierte formatos de Postgres al ISO canónico con milisegundos', () => {
+    expect(normalizeTimestamp('2026-10-11T10:00:00.123456+00:00')).toBe('2026-10-11T10:00:00.123Z');
+    expect(normalizeTimestamp('2026-10-11 10:00:00+00')).toBe('2026-10-11T10:00:00.000Z');
+    expect(normalizeTimestamp('2026-10-11T07:00:00.5-03:00')).toBe('2026-10-11T10:00:00.500Z');
+    expect(normalizeTimestamp('2026-10-11T10:00:00.123Z')).toBe('2026-10-11T10:00:00.123Z');
+  });
+
+  it('rechaza valores que no son fechas', () => {
+    expect(() => normalizeTimestamp('ayer')).toThrow('Timestamp inválido');
+  });
+});
 import { getNextSplitDay } from '../nextSplitDay';
 
 describe('getNextSplitDay', () => {

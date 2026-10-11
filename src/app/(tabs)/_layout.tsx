@@ -1,9 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
+import { Pressable, type ColorValue } from 'react-native';
 
-import { useTheme } from '../../theme/theme';
+import { useAuthStore } from '../../store/useAuthStore';
+import { useSyncStore } from '../../store/useSyncStore';
+import { spacing, useTheme } from '../../theme/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -12,6 +15,26 @@ const tabIcon =
   ({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) => (
     <Ionicons name={focused ? active : inactive} size={size} color={color} />
   );
+
+/** Acceso a la cuenta; el ícono muestra si hay sesión y el estado del sync. */
+function AccountButton() {
+  const { colors } = useTheme();
+  const isLocal = useAuthStore((s) => s.user?.isLocal ?? true);
+  const syncStatus = useSyncStore((s) => s.status);
+  const icon: IconName = isLocal ? 'person-circle-outline' : syncStatus === 'error' ? 'cloud-offline-outline' : 'cloud-done-outline';
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Cuenta y sincronización"
+      onPress={() => router.push('/account')}
+      hitSlop={10}
+      style={{ marginRight: spacing.lg }}
+    >
+      <Ionicons name={icon} size={26} color={syncStatus === 'error' && !isLocal ? colors.danger : colors.text} />
+    </Pressable>
+  );
+}
 
 export default function TabsLayout() {
   const { colors } = useTheme();
@@ -29,7 +52,11 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Entrenar', tabBarIcon: tabIcon('barbell', 'barbell-outline') }}
+        options={{
+          title: 'Entrenar',
+          tabBarIcon: tabIcon('barbell', 'barbell-outline'),
+          headerRight: () => <AccountButton />,
+        }}
       />
       {/* Las pestañas con carpeta tienen su propio Stack (y header) para pantallas anidadas. */}
       <Tabs.Screen
