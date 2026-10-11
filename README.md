@@ -1,0 +1,90 @@
+﻿# Overload Fit
+
+App móvil de gimnasio (iOS/Android): constructor de rutinas por Splits, registro de sesiones y
+sobrecarga progresiva automática (doble progresión). Offline-first con Expo SQLite y backup en Supabase.
+
+**Stack:** React Native + Expo + TypeScript (strict) · Expo SQLite · Supabase (Auth + Postgres) · Zustand.
+
+## Arquitectura
+
+MVVM + Clean Architecture simplificada + Repository Pattern:
+
+```
+Screen (View)  →  hook/store Zustand (ViewModel)  →  Repository  →  SQLite (fuente de verdad)
+                                                                   ↘  SyncService  ↔  Supabase
+```
+
+- **La UI solo lee/escribe SQLite**, así funciona igual con o sin conexión.
+- Toda escritura marca la fila `sync_status = 'pending'`. El `SyncService` sube las pendientes
+  (push) y baja cambios remotos por `updated_at` (pull) cuando hay red.
+- La lógica de negocio pura (progresión, plantillas) vive en `utils/` sin dependencias de React ni DB.
+
+## Estructura de carpetas
+
+```
+overload-fit/
+├── src/
+│   ├── app/                     # ✅ Rutas (expo-router): solo componen screens
+│   ├── components/              # UI reutilizable y "tonta"
+│   │   ├── common/              # Button, Card, NumberStepper, EmptyState
+│   │   ├── routine/             # SplitTemplateCard, DayCard, RoutineExerciseRow
+│   │   └── workout/             # ExerciseCard, SetRow (checkbox), RestTimer, SuggestionBadge
+│   ├── screens/                 # Views (MVVM): sin lógica de negocio
+│   │   ├── auth/                # LoginScreen
+│   │   ├── home/                # HomeScreen (próximo día del split activo)
+│   │   ├── routineBuilder/      # Paso 1: SelectTemplateScreen · Paso 2: EditDayScreen
+│   │   ├── exercises/           # ExerciseCatalogScreen (filtro por grupo), CreateExerciseScreen
+│   │   ├── workout/             # ActiveWorkoutScreen, WorkoutSummaryScreen
+│   │   └── history/             # HistoryScreen, ExerciseProgressScreen
+│   ├── store/                   # ViewModels con Zustand
+│   │   ├── useAuthStore.ts
+│   │   ├── useRoutineBuilderStore.ts
+│   │   ├── useActiveWorkoutStore.ts
+│   │   └── useSyncStore.ts
+│   ├── db/                      # Capa de datos local
+│   │   ├── database.ts          # ✅ apertura, migraciones (PRAGMA user_version), seed
+│   │   ├── schema.ts            # ✅ DDL SQLite
+│   │   ├── seedExercises.ts     # ✅ catálogo base (IDs fijos compartidos con Supabase)
+│   │   ├── mappers.ts           # fila snake_case ↔ modelo camelCase
+│   │   └── repositories/        # ExerciseRepository, SplitRepository, WorkoutRepository
+│   ├── services/                # Integraciones externas
+│   │   ├── supabaseClient.ts
+│   │   ├── authService.ts
+│   │   ├── syncService.ts       # push pending / pull incremental / resolución de conflictos
+│   │   └── networkService.ts    # @react-native-community/netinfo → dispara sync
+│   ├── types/
+│   │   └── types.ts             # ✅ modelos de dominio
+│   └── utils/
+│       ├── progressiveOverload.ts  # ✅ doble progresión (funciones puras)
+│       ├── splitTemplates.ts       # ✅ plantillas del Paso 1
+│       ├── uuid.ts
+│       └── dates.ts
+├── supabase/
+│   ├── migrations/0001_init.sql # ✅ esquema remoto + RLS
+│   └── seed.sql                 # ✅ catálogo base (generado desde seedExercises.ts)
+└── docs/ROADMAP.md              # ✅ plan por iteraciones
+```
+
+✅ = ya incluido en este paso.
+
+## Decisiones clave
+
+| Decisión | Motivo |
+|---|---|
+| UUID generados en el cliente | Crear registros offline sin colisiones al sincronizar |
+| Soft delete (`deleted_at`) | Un borrado tiene que llegar a los demás dispositivos |
+| `updated_at` por trigger en Postgres | Cursor confiable para el pull incremental |
+| Catálogo base con IDs fijos | El mismo ejercicio tiene el mismo ID local y remoto: no hay duplicados |
+| `split_day_name` duplicado en `workout_logs` | El historial sobrevive si el usuario renombra o borra el día |
+| `weight_increment_kg` por ejercicio | +2.5 kg en press, pero +5 kg en prensa o sentadilla |
+| Series de calentamiento (`is_warmup`) | No cuentan para decidir la progresión |
+
+## Doble progresión (`src/utils/progressiveOverload.ts`)
+
+1. Toma las series **completadas y sin calentamiento** de la última sesión de ese día.
+2. Peso de trabajo = el mayor peso usado (los back-off sets no cuentan).
+3. Si todas las series objetivo a ese peso llegaron al **tope** del rango → `+incremento` y se vuelve al **piso**.
+4. Si no → se mantiene el peso y cada serie apunta a `+1` rep (o `+2` si está a 3 o más reps del tope), con techo en el tope del rango.
+5. Sin historial → `start`: el usuario elige el peso inicial.
+
+Ejemplo con 3×6-8: `8/8/8 @ 40 kg` → **42.5 kg × 6/6/6** · `8/7/6 @ 40 kg` → **40 kg × 8/8/7**.

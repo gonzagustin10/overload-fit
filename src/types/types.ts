@@ -1,0 +1,207 @@
+/**
+ * Modelos de dominio de Overload Fit.
+ *
+ * Convenciones:
+ * - IDs son UUID v4 (string) generados en el cliente → permiten crear registros offline
+ *   sin colisiones al sincronizar con Supabase.
+ * - Fechas en ISO-8601 UTC (string). SQLite no tiene tipo fecha nativo.
+ * - Los modelos usan camelCase; los repositorios mapean desde/hacia snake_case de la DB.
+ */
+
+export type UUID = string;
+export type ISODateString = string;
+
+// ---------------------------------------------------------------------------
+// Sincronización
+// ---------------------------------------------------------------------------
+
+/** Estado local de sincronización de una fila (solo existe en SQLite). */
+export type SyncStatus = 'synced' | 'pending' | 'conflict';
+
+/** Metadatos compartidos por todas las entidades sincronizables. */
+export interface SyncMeta {
+  createdAt: ISODateString;
+  updatedAt: ISODateString;
+  /** Soft delete: necesario para propagar borrados entre dispositivos. */
+  deletedAt: ISODateString | null;
+}
+
+/** Metadatos que solo viven en el dispositivo. */
+export interface LocalSyncMeta extends SyncMeta {
+  syncStatus: SyncStatus;
+}
+
+// ---------------------------------------------------------------------------
+// Catálogo de ejercicios
+// ---------------------------------------------------------------------------
+
+export const MUSCLE_GROUPS = [
+  'chest',
+  'back',
+  'shoulders',
+  'biceps',
+  'triceps',
+  'forearms',
+  'quads',
+  'hamstrings',
+  'glutes',
+  'calves',
+  'core',
+  'full_body',
+] as const;
+
+export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
+
+export const EQUIPMENT_TYPES = [
+  'barbell',
+  'dumbbell',
+  'machine',
+  'cable',
+  'bodyweight',
+  'kettlebell',
+  'band',
+  'other',
+] as const;
+
+export type Equipment = (typeof EQUIPMENT_TYPES)[number];
+
+export interface Exercise extends SyncMeta {
+  id: UUID;
+  /** null → ejercicio del catálogo base (global). Con valor → ejercicio custom del usuario. */
+  userId: UUID | null;
+  name: string;
+  muscleGroup: MuscleGroup;
+  /** Grupos secundarios, útiles para filtros y volumen semanal. */
+  secondaryMuscleGroups: MuscleGroup[];
+  equipment: Equipment;
+  isCustom: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Constructor de rutinas por Splits
+// ---------------------------------------------------------------------------
+
+export type SplitTemplateKey =
+  | 'upper_lower_4'
+  | 'push_pull_legs_3'
+  | 'push_pull_legs_6'
+  | 'full_body_3'
+  | 'custom';
+
+/** Plantilla estática (no persistida) usada en el Paso 1 del asistente. */
+export interface SplitTemplate {
+  key: SplitTemplateKey;
+  name: string;
+  description: string;
+  daysPerWeek: number;
+  /** Nombres de los días que se generan automáticamente, en orden. */
+  dayNames: readonly string[];
+}
+
+/** Una rutina completa del usuario (instancia de una plantilla). */
+export interface SplitConfig extends SyncMeta {
+  id: UUID;
+  userId: UUID;
+  name: string;
+  template: SplitTemplateKey;
+  daysPerWeek: number;
+  /** Solo un split activo por usuario: es el que se ofrece al iniciar entrenamiento. */
+  isActive: boolean;
+}
+
+export interface SplitDay extends SyncMeta {
+  id: UUID;
+  splitId: UUID;
+  /** Ej: "Torso A", "Pierna B". */
+  name: string;
+  /** Orden dentro del split, base 0. */
+  dayOrder: number;
+}
+
+/**
+ * Tabla intermedia SplitDay ↔ Exercise con la prescripción del ejercicio en ese día.
+ */
+export interface RoutineExercise extends SyncMeta {
+  id: UUID;
+  splitDayId: UUID;
+  exerciseId: UUID;
+  /** Orden del ejercicio dentro del día, base 0. */
+  position: number;
+  targetSets: number;
+  repRangeMin: number;
+  repRangeMax: number;
+  restSeconds: number;
+  /** Incremento de carga al progresar. null → usa el default global (2.5 kg). */
+  weightIncrementKg: number | null;
+  notes: string | null;
+}
+
+/** RoutineExercise con su Exercise resuelto, para la UI. */
+export interface RoutineExerciseWithExercise extends RoutineExercise {
+  exercise: Exercise;
+}
+
+// ---------------------------------------------------------------------------
+// Registro de entrenamientos
+// ---------------------------------------------------------------------------
+
+export interface WorkoutLog extends SyncMeta {
+  id: UUID;
+  userId: UUID;
+  /** Nullable: el día puede borrarse después sin perder el historial. */
+  splitDayId: UUID | null;
+  /** Snapshot del nombre del día al momento de entrenar ("Torso A"). */
+  splitDayName: string;
+  startedAt: ISODateString;
+  /** null mientras la sesión está activa. */
+  finishedAt: ISODateString | null;
+  notes: string | null;
+}
+
+export interface SetLog extends SyncMeta {
+  id: UUID;
+  workoutLogId: UUID;
+  exerciseId: UUID;
+  /** Nullable: permite ejercicios agregados "al vuelo" que no están en la rutina. */
+  routineExerciseId: UUID | null;
+  /** Número de serie dentro del ejercicio, base 1. */
+  setNumber: number;
+  weightKg: number;
+  reps: number;
+  isCompleted: boolean;
+  /** Las series de calentamiento no cuentan para la sobrecarga progresiva. */
+  isWarmup: boolean;
+  /** Esfuerzo percibido opcional (1-10). */
+  rpe: number | null;
+  completedAt: ISODateString | null;
+}
+
+// ---------------------------------------------------------------------------
+// Sobrecarga progresiva
+// ---------------------------------------------------------------------------
+
+export type ProgressionAction =
+  /** Sin historial: el usuario elige el peso inicial. */
+  | 'start'
+  /** Tope del rango alcanzado en todas las series: subir peso y volver al piso. */
+  | 'increase_weight'
+  /** Mantener peso e intentar sumar repeticiones. */
+  | 'increase_reps';
+
+export interface SetSuggestion {
+  setNumber: number;
+  /** null cuando no hay historial y no se puede sugerir un peso. */
+  weightKg: number | null;
+  targetReps: number;
+}
+
+export interface ProgressionSuggestion {
+  exerciseId: UUID;
+  action: ProgressionAction;
+  /** Peso de trabajo de la sesión anterior (null si no hay historial). */
+  previousWeightKg: number | null;
+  suggestedWeightKg: number | null;
+  sets: SetSuggestion[];
+  /** Mensaje listo para mostrar en la UI. */
+  message: string;
+}
