@@ -141,6 +141,53 @@ export interface RoutineExerciseWithExercise extends RoutineExercise {
   exercise: Exercise;
 }
 
+export interface SplitDayWithExercises extends SplitDay {
+  exercises: RoutineExerciseWithExercise[];
+}
+
+/** Rutina completa: split + días + ejercicios asignados. */
+export interface SplitWithDays extends SplitConfig {
+  days: SplitDayWithExercises[];
+}
+
+// ---------------------------------------------------------------------------
+// Inputs de escritura (lo que produce la UI; IDs y metadatos los pone el repositorio)
+// ---------------------------------------------------------------------------
+
+export interface NewCustomExercise {
+  name: string;
+  muscleGroup: MuscleGroup;
+  secondaryMuscleGroups?: MuscleGroup[];
+  equipment: Equipment;
+}
+
+/** `id` presente → actualiza esa fila; ausente → crea una nueva. */
+export interface RoutineExerciseDraft {
+  id?: UUID;
+  exerciseId: UUID;
+  targetSets: number;
+  repRangeMin: number;
+  repRangeMax: number;
+  restSeconds: number;
+  weightIncrementKg?: number | null;
+  notes?: string | null;
+}
+
+/** El orden de los días y de los ejercicios lo define la posición en el array. */
+export interface SplitDayDraft {
+  id?: UUID;
+  name: string;
+  exercises: RoutineExerciseDraft[];
+}
+
+export interface SplitDraft {
+  id?: UUID;
+  name: string;
+  template: SplitTemplateKey;
+  isActive: boolean;
+  days: SplitDayDraft[];
+}
+
 // ---------------------------------------------------------------------------
 // Registro de entrenamientos
 // ---------------------------------------------------------------------------
