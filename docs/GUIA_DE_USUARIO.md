@@ -155,11 +155,22 @@ Si iniciaste una sesión por error, tocá el ícono **⋯** arriba a la derecha 
 
 ## 5. Cómo te ayuda a progresar
 
-Overload Fit usa un método llamado **doble progresión**, que es simple y muy efectivo:
+Overload Fit usa un método llamado **doble progresión**, aplicado **serie por serie**:
 
-1. Entrenás cada ejercicio **dentro de un rango de repeticiones** (por ejemplo, 6 a 8).
-2. Mientras no llegues al **máximo del rango en todas las series**, mantenés el peso y tratás de sumar repeticiones.
-3. Cuando llegás al máximo en todas las series, **subís el peso** y volvés al **mínimo del rango**.
+1. Entrenás cada ejercicio **dentro de un rango de repeticiones fijo** (por ejemplo, 6 a 8).
+2. Cada serie se compara con **la misma serie de la vez anterior** (la 1 con la 1, la 2 con la 2…).
+3. Si esa serie llegó al **máximo del rango**, **sube su peso** y vuelve al **mínimo del rango**.
+4. Si no llegó, **mantiene su peso** y tratás de sumar repeticiones.
+
+Por eso las series pueden quedar con **pesos distintos**: es normal que la primera serie suba antes que la última, porque llegás más descansado. Cuando todas llegan al máximo, suben juntas. Ejemplo con 3 × 6-8 en barra:
+
+| Semana | Lo que hiciste | Te sugiere |
+|---|---|---|
+| 1 | 40 × 8, 8, 7 | 42,5 × 6, 42,5 × 6, 40 × 8 |
+| 2 | 42,5 × 7, 42,5 × 6, 40 × 8 | 42,5 × 8, 42,5 × 7, 42,5 × 6 |
+| 3 | 42,5 × 8, 42,5 × 8, 42,5 × 8 | 45 × 6 en las tres |
+
+También funciona si vos elegís hacer una serie más pesada y otras más livianas (por ejemplo 45 × 6, 40 × 8, 40 × 8): cada una progresa desde su propio peso.
 
 Cuánto sube el peso depende del equipamiento del ejercicio:
 
@@ -168,7 +179,7 @@ Cuánto sube el peso depende del equipamiento del ejercicio:
 | **Máquinas y poleas** | **5 kg** (una placa del stack) |
 | **Mancuernas**, barra, peso corporal y el resto | **2,5 kg** |
 
-**A veces sube el doble.** Si la vez anterior te sobró margen, la app sugiere subir dos incrementos de una (por ejemplo **+5 kg en barra** en vez de +2,5). Lo calcula estimando tu fuerza con la **peor** de tus series: si con el peso doble igual llegarías al mínimo del rango con una repetición de margen, salta el doble. Pasa sobre todo cuando hiciste más repeticiones que el máximo, o en ejercicios pesados con rangos amplios. En mancuernas livianas o máquinas casi nunca, porque el salto sería demasiado grande. La sugerencia siempre muestra cuánto sube, por ejemplo **"Subí a 65 kg (+5)"**.
+**A veces sube el doble.** Si la vez anterior te sobró margen, la app sugiere subir dos incrementos de una (por ejemplo **+5 kg en barra** en vez de +2,5). Lo calcula serie por serie, estimando tu fuerza con lo que hiciste en esa serie: si con el peso doble igual llegarías al mínimo del rango con una repetición de margen, salta el doble. Pasa sobre todo cuando hiciste más repeticiones que el máximo, o en ejercicios pesados con rangos amplios. En mancuernas livianas o máquinas casi nunca, porque el salto sería demasiado grande. La sugerencia siempre muestra cuánto sube, por ejemplo **"Subí a 65 kg (+5)"**.
 
 Al iniciar cada entrenamiento, la app mira la **última vez que hiciste ese ejercicio** y te sugiere qué hacer.
 
@@ -176,15 +187,15 @@ Al iniciar cada entrenamiento, la app mira la **última vez que hiciste ese ejer
 
 | Sugerencia | Cuándo aparece | Ejemplo con rango 6-8 |
 |---|---|---|
-| 📈 **Subí de peso** | La vez anterior llegaste al máximo del rango en todas las series. | Press con mancuernas: 40 kg × 8, 8, 8 → **"Subí a 42.5 kg (+2.5) × 6-8 reps"**, y las series vienen cargadas con 42,5 kg y 6 reps. En un jalón en polea: 50 kg × 8, 8, 8 → **"Subí a 55 kg (+5) × 6-8 reps"**. |
-| ➕ **Sumá repeticiones** | Todavía no llegaste al máximo en todas. | Hiciste 40 kg × 8, 7, 6 → **"Mantené 40 kg e intentá 8/8/7 reps"**. |
+| 📈 **Subí de peso** | La vez anterior llegaste al máximo del rango en al menos una serie. Si fueron todas, sube todo junto; si no, la sugerencia detalla cada serie (por ejemplo **"S1 42.5×6 · S2 42.5×6 · S3 40×8"**). | Press con mancuernas: 40 kg × 8, 8, 8 → **"Subí a 42.5 kg (+2.5) × 6-8 reps"**, y las series vienen cargadas con 42,5 kg y 6 reps. En un jalón en polea: 50 kg × 8, 8, 8 → **"Subí a 55 kg (+5) × 6-8 reps"**. |
+| ➕ **Sumá repeticiones** | Ninguna serie llegó al máximo todavía. | Hiciste 40 kg × 8, 7, 6 → **"Mantené 40 kg e intentá 8/8/7 reps"**. |
 | 🏁 **Primera vez** | Nunca hiciste ese ejercicio. | **"Primera vez: elegí un peso para 6-8 reps"**. Elegí un peso con el que llegues al rango. |
 
 **Detalles útiles:**
 
 - Si estás lejos del máximo (3 repeticiones o más), la app te sugiere **+2 repeticiones** en esa serie; si estás cerca, **+1**.
 - Solo cuentan las series **marcadas como completadas** y que **no son de calentamiento**.
-- Si usaste distintos pesos en un mismo ejercicio, la app toma como referencia **el más pesado**.
+- Si hacés más series que la vez anterior, las nuevas toman como referencia la última serie que hiciste.
 - Si cambiás el rango de repeticiones de un ejercicio, la próxima sugerencia usa el rango nuevo con lo que hiciste la última vez.
 - En ejercicios con peso corporal (dominadas, fondos), cuando llegás al máximo la sugerencia es sumar **2,5 kg de lastre**.
 
@@ -306,7 +317,7 @@ En **Cuenta → Cerrar sesión**:
 No. Podés crear rutinas, entrenar y ver tu historial sin conexión. Internet solo hace falta para crear la cuenta, iniciar sesión y sincronizar.
 
 **¿Cada cuánto me sugiere subir de peso?**
-Cuando llegás al máximo de tu rango de repeticiones en todas las series de un ejercicio. Puede pasar en una semana o en varias; depende de vos.
+Cada vez que una serie llega al máximo de tu rango de repeticiones: sube esa serie. Cuando llegan todas, sube todo el ejercicio. Puede pasar en una semana o en varias; depende de vos.
 
 **¿Por qué a veces me sugiere subir 5 kg en barra y no 2,5?**
 Porque la vez anterior te sobró margen (hiciste más repeticiones de las necesarias). Ver [sección 5](#5-cómo-te-ayuda-a-progresar). Si te parece mucho, cargá el peso que quieras: la sugerencia es una guía.

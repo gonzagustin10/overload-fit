@@ -28,7 +28,7 @@ la app funciona 100% offline y la nube es un respaldo.
 
 ## Iteración 4 — Sesión activa + sobrecarga progresiva ✅
 - ✅ Entrenar sugiere el próximo día del split activo.
-- ✅ Doble progresión con incremento por equipamiento y salto doble cuando sobra margen.
+- ✅ Doble progresión serie por serie (admite pesos distintos por serie), incremento por equipamiento y salto doble cuando sobra margen.
 - ✅ Series precargadas, autoguardado, series extra y de calentamiento.
 - ✅ Temporizador de descanso con notificación en segundo plano.
 - ✅ Recuperar una sesión sin terminar.
@@ -61,7 +61,6 @@ la app funciona 100% offline y la nube es un respaldo.
 - ⬜ Onboarding y reporte de errores (Sentry).
 
 ## Después (backlog)
-- Progresión con top set + back-off (series con distintos pesos).
 - Deload automático tras varias sesiones sin progresar.
 - Progresión basada en RPE.
 - Supersets, plantillas con ejercicios precargados, exportar a CSV.

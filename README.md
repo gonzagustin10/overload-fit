@@ -150,16 +150,21 @@ overload-fit/
 | `split_day_name` duplicado en `workout_logs` | El historial sobrevive si el usuario renombra o borra el día |
 | Incremento según equipamiento | Máquinas y poleas +5 kg (una placa); barra, mancuernas y resto +2,5 kg. `weight_increment_kg` permite pisarlo por ejercicio |
 | Series de calentamiento (`is_warmup`) | No cuentan para decidir la progresión |
+| Progresión por serie | Cada serie progresa desde su propio peso: permite top set + bajada sin configurar rangos extra |
 
-## Doble progresión (`src/utils/progressiveOverload.ts`)
+## Doble progresión serie por serie (`src/utils/progressiveOverload.ts`)
 
-1. Toma las series **completadas y sin calentamiento** de la última sesión de ese día.
-2. Peso de trabajo = el mayor peso usado (los back-off sets no cuentan).
-3. Si todas las series objetivo a ese peso llegaron al **tope** del rango → `+incremento` y se vuelve al **piso**.
-   Si sobró margen, sube **dos incrementos** (p. ej. +5 kg en barra): con el 1RM estimado (Epley) de la
-   peor serie, si con el peso doble se llegaría al piso del rango + 1 rep, salta doble (`getIncrementSteps`).
-4. Si no → se mantiene el peso y cada serie apunta a `+1` rep (o `+2` si está a 3 o más reps del tope), con techo en el tope del rango.
+1. Toma las series **completadas y sin calentamiento** de la última sesión de ese ejercicio en ese día.
+2. Cada serie objetivo se compara con la serie de la misma posición (si faltan, usa la última hecha).
+3. Si esa serie llegó al **tope** del rango → su peso `+incremento` y apunta al **piso**.
+   Si sobró margen, sube **dos incrementos** (p. ej. +5 kg en barra): con el 1RM estimado (Epley) de esa
+   serie, si con el peso doble se llegaría al piso del rango + 1 rep, salta doble (`getIncrementSteps`).
+4. Si no → mantiene su peso y apunta a `+1` rep (o `+2` si está a 3 o más reps del tope), con techo en el tope.
 5. Sin historial → `start`: el usuario elige el peso inicial.
 
-Ejemplo con 3×6-8: `8/8/8 @ 40 kg` → **42.5 kg × 6/6/6** · `8/7/6 @ 40 kg` → **40 kg × 8/8/7**.
+Las series pueden quedar con pesos distintos (top set + bajada) sin configurar nada; cuando todas
+llegan al tope, suben juntas.
+
+Ejemplos con 3×6-8: `8/8/8 @ 40 kg` → **42.5 × 6/6/6** · `8/8/7 @ 40 kg` → **42.5×6, 42.5×6, 40×8** ·
+`45×6, 40×8, 40×8` → **45×7, 42.5×6, 42.5×6**.
 Con 3×6-10 en barra: `10/10/10 @ 60 kg` → **62.5 kg** · `12/12/12 @ 60 kg` → **65 kg** (salto doble).
