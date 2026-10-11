@@ -23,6 +23,11 @@ export interface AuthService {
   /** Usuario de la sesión guardada (refresca el token si hace falta), o null. */
   getCurrentUser: () => Promise<RemoteUser | null>;
   /**
+   * 'missing': no hay sesión (se cerró o venció y no se pudo renovar).
+   * 'unknown': no se pudo saber (p. ej. sin conexión); no hay que tratarlo como sesión vencida.
+   */
+  getSessionState: () => Promise<'valid' | 'missing' | 'unknown'>;
+  /**
    * Inicia sesión con el link de confirmación del email (deep link a la app).
    * Devuelve null si la URL no trae tokens de Supabase.
    */
@@ -56,6 +61,23 @@ export function parseAuthLinkParams(url: string): AuthLinkParams {
   };
 }
 
+/** Lee `sub` y `exp` del JWT sin verificarlo (solo para decidir si vale la pena usarlo). */
+export function decodeJwtClaims(token: string): { sub: string | null; exp: number | null } {
+  try {
+    const payload = token.split('.')[1] ?? '';
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(payload.length / 4) * 4, '='));
+    const claims = JSON.parse(json) as { sub?: unknown; exp?: unknown };
+    return {
+      sub: typeof claims.sub === 'string' ? claims.sub : null,
+      exp: typeof claims.exp === 'number' ? claims.exp : null,
+    };
+  } catch {
+    return { sub: null, exp: null };
+  }
+}
+
+export const EXPIRED_LINK_MESSAGE = 'El link expiró o ya se usó. Si ya confirmaste tu email, iniciá sesión.';
+
 /** Traduce los errores más comunes de Supabase Auth a mensajes para la UI. */
 export function toAuthErrorMessage(message: string): string {
   const m = message.toLowerCase();
@@ -66,7 +88,7 @@ export function toAuthErrorMessage(message: string): string {
   }
   if (m.includes('password') && m.includes('at least')) return 'La contraseña es demasiado corta.';
   if (m.includes('otp_expired') || m.includes('invalid or has expired')) {
-    return 'El link expiró o ya se usó. Si ya confirmaste tu email, iniciá sesión.';
+    return EXPIRED_LINK_MESSAGE;
   }
   if (m.includes('rate limit')) return 'Se enviaron demasiados emails. Esperá unos minutos y probá de nuevo.';
   if (m.includes('network') || m.includes('fetch')) return 'Sin conexión. Probá de nuevo cuando tengas internet.';
@@ -120,10 +142,28 @@ export function createSupabaseAuthService(client: SupabaseClient, options: AuthS
       return { id: data.session.user.id, email: data.session.user.email ?? null };
     },
 
+    getSessionState: async () => {
+      const { data, error } = await client.auth.getSession();
+      if (data.session) return 'valid';
+      return error ? 'unknown' : 'missing';
+    },
+
     createSessionFromUrl: async (url) => {
       const { accessToken, refreshToken, error: linkError } = parseAuthLinkParams(url);
       if (linkError) throw new Error(toAuthErrorMessage(linkError));
       if (!accessToken || !refreshToken) return null;
+
+      // Android puede volver a entregar el link con el que se abrió la app (p. ej. al reabrirla
+      // desde recientes). Ese link ya se usó: con su token vencido, setSession intenta renovarlo,
+      // falla y Supabase BORRA la sesión actual. Por eso un link vencido o de la sesión actual se ignora.
+      const { sub, exp } = decodeJwtClaims(accessToken);
+      const { data: current } = await client.auth.getSession();
+      if (current.session && (sub === null || current.session.user.id === sub)) return null;
+      if (exp !== null && exp * 1000 <= Date.now()) {
+        if (current.session) return null;
+        throw new Error(EXPIRED_LINK_MESSAGE);
+      }
+
       const { data, error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
       if (error) throw new Error(toAuthErrorMessage(error.message));
       if (!data.user) return null;

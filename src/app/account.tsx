@@ -168,9 +168,10 @@ function AuthForm() {
   const confirmationSentAt = useAuthStore((s) => s.confirmationSentAt);
   const resendConfirmation = useAuthStore((s) => s.resendConfirmation);
   const cooldown = useEmailCooldown(confirmationSentAt);
+  const expiredSessionEmail = useAuthStore((s) => s.expiredSessionEmail);
 
   const [mode, setMode] = useState<Mode>('signIn');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(expiredSessionEmail ?? '');
   const [password, setPassword] = useState('');
 
   const emailValid = /^\S+@\S+\.\S+$/.test(email.trim());
@@ -192,6 +193,16 @@ function AuthForm() {
           otros dispositivos. Lo que ya registraste se conserva y pasa a tu cuenta.
         </Text>
       </Card>
+
+      {expiredSessionEmail && (
+        <Card style={{ borderColor: colors.danger }}>
+          <Text style={[styles.subtitle, { color: colors.text }]}>Tu sesión venció</Text>
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            Iniciá sesión de nuevo con {expiredSessionEmail} para seguir sincronizando. Mientras tanto, todo lo que
+            registres se guarda en este teléfono y se sube cuando vuelvas a entrar.
+          </Text>
+        </Card>
+      )}
 
       <TextField
         label="Email"

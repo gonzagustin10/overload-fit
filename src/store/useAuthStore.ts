@@ -35,6 +35,8 @@ interface AuthState {
   /** Mensaje de éxito tras iniciar sesión (se muestra una vez en la pantalla Cuenta). */
   loginNotice: string | null;
   dismissLoginNotice: () => void;
+  /** Email de la cuenta cuya sesión venció: la pantalla Cuenta pide volver a entrar. */
+  expiredSessionEmail: string | null;
 
   setUser: (user: AuthUser) => void;
   clearSession: () => void;
@@ -48,8 +50,15 @@ interface AuthState {
   signOut: () => Promise<void>;
   /** Link de confirmación del email: si trae una sesión, inicia sesión. Devuelve si lo hizo. */
   signInWithEmailLink: (url: string) => Promise<boolean>;
-  /** Al abrir la app: si Supabase tiene una sesión guardada, la adopta. */
+  /** Al abrir la app: si Supabase tiene una sesión guardada, la adopta; si venció, lo avisa. */
   restoreRemoteSession: () => Promise<void>;
+  /**
+   * Supabase ya no tiene sesión (se cerró o venció) pero la app seguía como "con cuenta".
+   * Los datos quedan en el teléfono como perfil local con el mismo id: al volver a entrar con
+   * esa cuenta siguen sincronizando; si entra con otra, pasan a esa (como cualquier perfil local).
+   * Devuelve true si había sesión de cuenta que marcar como vencida.
+   */
+  handleSessionExpired: () => boolean;
 }
 
 const newLocalUser = (): AuthUser => ({ id: generateId(), email: null, displayName: null, isLocal: true });
@@ -93,6 +102,7 @@ export const useAuthStore = create<AuthState>()(
           pendingConfirmationEmail: null,
           confirmationSentAt: null,
           loginNotice: notice,
+          expiredSessionEmail: null,
         });
       };
 
@@ -118,6 +128,7 @@ export const useAuthStore = create<AuthState>()(
         pendingConfirmationEmail: null,
         confirmationSentAt: null,
         loginNotice: null,
+        expiredSessionEmail: null,
 
         dismissLoginNotice: () => set({ loginNotice: null }),
         setUser: (user) => set({ user, currentUserId: user.id }),
@@ -176,9 +187,23 @@ export const useAuthStore = create<AuthState>()(
           }),
 
         restoreRemoteSession: async () => {
-          const remote = await getAuthService()?.getCurrentUser().catch(() => null);
+          const service = getAuthService();
+          if (!service) return;
+          const remote = await service.getCurrentUser().catch(() => null);
           // Sesión restaurada al abrir la app: no hace falta avisar.
           if (remote && get().user?.id !== remote.id) await completeLogin(remote, null);
+          if (!remote && get().user?.isLocal === false) {
+            const state = await service.getSessionState().catch(() => 'unknown' as const);
+            if (state === 'missing') get().handleSessionExpired();
+          }
+        },
+
+        handleSessionExpired: () => {
+          const user = get().user;
+          if (!user || user.isLocal) return false;
+          log.warn(`La sesión de ${user.email ?? user.id} venció; queda como perfil local hasta volver a entrar`);
+          set({ user: { ...user, isLocal: true }, expiredSessionEmail: user.email, loginNotice: null });
+          return true;
         },
       };
     },

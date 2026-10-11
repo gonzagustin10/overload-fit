@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { getAuthService } from '../services/authService';
 import { countRows, getSyncService, type SyncResult } from '../services/syncService';
 import { useAuthStore } from './useAuthStore';
 import { useHistoryStore } from './useHistoryStore';
@@ -43,6 +44,14 @@ export const useSyncStore = create<SyncState>()((set) => ({
 
     set({ status: 'syncing', error: null });
     try {
+      // Sin sesión en Supabase, las subidas irían como anónimo y las rechaza RLS:
+      // se avisa que hay que volver a entrar en vez de mostrar ese error.
+      const sessionState = await getAuthService()?.getSessionState().catch(() => 'unknown' as const);
+      if (sessionState === 'missing' && useAuthStore.getState().handleSessionExpired()) {
+        set({ status: 'disabled', error: null });
+        return;
+      }
+
       const result = await service.syncNow(user.id);
       set({ status: 'idle', lastSyncedAt: Date.now(), lastResult: result });
 

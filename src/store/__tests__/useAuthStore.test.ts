@@ -45,6 +45,7 @@ beforeEach(() => {
     })),
     signOut: jest.fn(async () => undefined),
     getCurrentUser: jest.fn(async () => null),
+    getSessionState: jest.fn<Promise<'valid' | 'missing' | 'unknown'>, []>(async () => 'valid'),
     resendConfirmation: jest.fn<Promise<void>, [string]>(async () => undefined),
     createSessionFromUrl: jest.fn<Promise<RemoteUser | null>, [string]>(async () => null),
   };
@@ -216,5 +217,39 @@ describe('signInWithEmailLink', () => {
     await expect(store().signInWithEmailLink('overloadfit://account#error_code=otp_expired')).rejects.toThrow();
     expect(store().authError).toBe('El link expiró o ya se usó.');
     expect(store().user?.id).toBe(local.id);
+  });
+});
+
+describe('sesión vencida', () => {
+  const signedIn = async () => {
+    store().ensureLocalUser();
+    await store().signIn('yo@example.com', 'secreta123');
+  };
+
+  it('al abrir la app sin sesión en Supabase, pasa a perfil local con el mismo id y pide volver a entrar', async () => {
+    await signedIn();
+    auth.getSessionState.mockResolvedValueOnce('missing');
+
+    await store().restoreRemoteSession();
+    expect(store().user).toMatchObject({ id: REMOTE_ID, isLocal: true });
+    expect(store().expiredSessionEmail).toBe('yo@example.com');
+  });
+
+  it('sin conexión (no se sabe) no la da por vencida', async () => {
+    await signedIn();
+    auth.getSessionState.mockResolvedValueOnce('unknown');
+
+    await store().restoreRemoteSession();
+    expect(store().user?.isLocal).toBe(false);
+  });
+
+  it('al volver a entrar con la misma cuenta, sigue con sus datos', async () => {
+    await signedIn();
+    expect(store().handleSessionExpired()).toBe(true);
+    expect(store().handleSessionExpired()).toBe(false);
+
+    await store().signIn('yo@example.com', 'secreta123');
+    expect(store().user).toMatchObject({ id: REMOTE_ID, isLocal: false });
+    expect(store().expiredSessionEmail).toBeNull();
   });
 });

@@ -1,4 +1,6 @@
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 
@@ -7,24 +9,40 @@ interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   error?: string | null;
 }
 
-export function TextField({ label, error, ...inputProps }: TextFieldProps) {
+/** Campo de texto. Con `secureTextEntry` muestra un ojo para ver u ocultar lo escrito. */
+export function TextField({ label, error, secureTextEntry, ...inputProps }: TextFieldProps) {
   const { colors } = useTheme();
+  const [revealed, setRevealed] = useState(false);
+  const hidden = secureTextEntry === true && !revealed;
+
   return (
     <View style={styles.container}>
       {label && <Text style={[styles.label, { color: colors.textMuted }]}>{label}</Text>}
-      <TextInput
-        placeholderTextColor={colors.textMuted}
-        accessibilityLabel={label}
-        {...inputProps}
+      <View
         style={[
-          styles.input,
-          {
-            color: colors.text,
-            backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.border,
-          },
+          styles.inputRow,
+          { backgroundColor: colors.surface, borderColor: error ? colors.danger : colors.border },
         ]}
-      />
+      >
+        <TextInput
+          placeholderTextColor={colors.textMuted}
+          accessibilityLabel={label}
+          {...inputProps}
+          secureTextEntry={hidden}
+          style={[styles.input, { color: colors.text }]}
+        />
+        {secureTextEntry && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={revealed ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            hitSlop={8}
+            onPress={() => setRevealed((r) => !r)}
+            style={styles.toggle}
+          >
+            <Ionicons name={revealed ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.textMuted} />
+          </Pressable>
+        )}
+      </View>
       {error && <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>}
     </View>
   );
@@ -33,12 +51,18 @@ export function TextField({ label, error, ...inputProps }: TextFieldProps) {
 const styles = StyleSheet.create({
   container: { gap: spacing.xs },
   label: { fontSize: fontSize.sm, fontWeight: '600' },
-  input: {
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
     borderRadius: radius.md,
+  },
+  input: {
+    flex: 1,
     paddingHorizontal: spacing.md,
     minHeight: 44,
     fontSize: fontSize.md,
   },
+  toggle: { paddingHorizontal: spacing.md, minHeight: 44, justifyContent: 'center' },
   error: { fontSize: fontSize.xs },
 });
