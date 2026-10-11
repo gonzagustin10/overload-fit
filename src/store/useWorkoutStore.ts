@@ -75,6 +75,11 @@ interface WorkoutState {
   activeWorkout: ActiveWorkout | null;
   elapsedSeconds: number;
   restTimer: RestTimer;
+  /**
+   * Epoch ms de la última vez que un descanso llegó a 0 por sí solo (no al omitirlo).
+   * La UI lo observa para vibrar o avisar.
+   */
+  restCompletedAt: number | null;
   /** Sugerencia de sobrecarga progresiva por exerciseId. */
   suggestions: Record<UUID, ProgressionSuggestion>;
   isLoading: boolean;
@@ -86,6 +91,10 @@ interface WorkoutState {
   updateSet: (setLogId: UUID, fields: SetUpdate) => Promise<void>;
   /** Marca la serie completada e inicia el descanso configurado para su ejercicio. */
   completeSet: (setLogId: UUID) => Promise<void>;
+  /** Agrega una serie al ejercicio copiando peso y reps de la última. */
+  addSet: (exerciseId: UUID) => Promise<void>;
+  /** Elimina una serie y renumera las siguientes. */
+  removeSet: (setLogId: UUID) => Promise<void>;
   finishWorkout: () => Promise<WorkoutWithSets>;
   /** Descarta la sesión en curso (borrado lógico). */
   discardWorkout: () => Promise<void>;
@@ -114,6 +123,7 @@ const INITIAL_STATE = {
   activeWorkout: null,
   elapsedSeconds: 0,
   restTimer: IDLE_REST_TIMER,
+  restCompletedAt: null,
   suggestions: {},
   isLoading: false,
   isSaving: false,
@@ -311,33 +321,48 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
   };
 
   // --- Mutaciones inmutables --------------------------------------------------
-  const applySetUpdate = (setLogId: UUID, fields: SetUpdate): void => {
+  const requireMutableWorkout = (): ActiveWorkout => {
     const workout = get().activeWorkout;
     if (!workout) throw new Error('No hay una sesión en curso.');
     if (finishing) throw new Error('La sesión se está finalizando.');
-    validateSetUpdate(fields);
-    findSet(workout, setLogId); // valida que exista
+    return workout;
+  };
 
+  /**
+   * Reemplaza solo el ejercicio que cumple `match`; el resto conserva su referencia
+   * (las tarjetas memoizadas de los demás ejercicios no se vuelven a renderizar).
+   */
+  const mutateExercise = (
+    match: (exercise: ActiveExercise) => boolean,
+    recipe: (exercise: ActiveExercise) => ActiveExercise,
+  ): void => {
+    const workout = requireMutableWorkout();
     set({
       activeWorkout: {
         ...workout,
-        exercises: workout.exercises.map((ex) =>
-          ex.sets.some((s) => s.id === setLogId)
-            ? {
-                ...ex,
-                sets: ex.sets.map((s) => {
-                  if (s.id !== setLogId) return s;
-                  const next = { ...s, ...fields };
-                  if (fields.isCompleted !== undefined) {
-                    next.completedAt = fields.isCompleted ? (s.completedAt ?? nowISO()) : null;
-                  }
-                  return next;
-                }),
-              }
-            : ex,
-        ),
+        exercises: workout.exercises.map((ex) => (match(ex) ? recipe(ex) : ex)),
       },
     });
+  };
+
+  const applySetUpdate = (setLogId: UUID, fields: SetUpdate): void => {
+    validateSetUpdate(fields);
+    findSet(requireMutableWorkout(), setLogId); // valida que exista
+
+    mutateExercise(
+      (ex) => ex.sets.some((s) => s.id === setLogId),
+      (ex) => ({
+        ...ex,
+        sets: ex.sets.map((s) => {
+          if (s.id !== setLogId) return s;
+          const next = { ...s, ...fields };
+          if (fields.isCompleted !== undefined) {
+            next.completedAt = fields.isCompleted ? (s.completedAt ?? nowISO()) : null;
+          }
+          return next;
+        }),
+      }),
+    );
   };
 
   const startRestTimer = (exerciseId: UUID, seconds: number): void => {
@@ -433,6 +458,53 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
 
       applySetUpdate(setLogId, { isCompleted: true });
       startRestTimer(exercise.exercise.id, exercise.restSeconds);
+      return requestSave();
+    },
+
+    addSet: (exerciseId) => {
+      const workout = requireMutableWorkout();
+      if (!workout.exercises.some((ex) => ex.exercise.id === exerciseId)) {
+        throw new Error(`El ejercicio ${exerciseId} no está en la sesión.`);
+      }
+
+      mutateExercise(
+        (ex) => ex.exercise.id === exerciseId,
+        (ex) => {
+          const last = ex.sets[ex.sets.length - 1];
+          const suggestedWeight = get().suggestions[exerciseId]?.suggestedWeightKg ?? 0;
+          return {
+            ...ex,
+            sets: [
+              ...ex.sets,
+              {
+                id: generateId(),
+                setNumber: ex.sets.length + 1,
+                weightKg: last?.weightKg ?? suggestedWeight,
+                reps: last?.reps ?? ex.repRangeMin,
+                isCompleted: false,
+                isWarmup: false,
+                rpe: null,
+                completedAt: null,
+              },
+            ],
+          };
+        },
+      );
+      return requestSave();
+    },
+
+    removeSet: (setLogId) => {
+      findSet(requireMutableWorkout(), setLogId);
+      mutateExercise(
+        (ex) => ex.sets.some((s) => s.id === setLogId),
+        (ex) => ({
+          ...ex,
+          // Renumera para mantener 1..N sin huecos (set_number es único por ejercicio).
+          sets: ex.sets
+            .filter((s) => s.id !== setLogId)
+            .map((s, index) => (s.setNumber === index + 1 ? s : { ...s, setNumber: index + 1 })),
+        }),
+      );
       return requestSave();
     },
 
@@ -562,15 +634,22 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
       const now = Date.now();
       const nextElapsed = secondsSince(activeWorkout.startedAt, now);
       let nextRest = restTimer;
+      let restCompleted = false;
 
       if (restTimer.status === 'running' && restTimer.endsAt !== null) {
         const remainingSeconds = Math.max(0, Math.ceil((restTimer.endsAt - now) / 1000));
-        nextRest = remainingSeconds === 0 ? IDLE_REST_TIMER : { ...restTimer, remainingSeconds };
+        restCompleted = remainingSeconds === 0;
+        if (restCompleted) nextRest = IDLE_REST_TIMER;
+        else if (remainingSeconds !== restTimer.remainingSeconds) nextRest = { ...restTimer, remainingSeconds };
       }
 
       // Evita renders si nada cambió.
       if (nextElapsed !== elapsedSeconds || nextRest !== restTimer) {
-        set({ elapsedSeconds: nextElapsed, restTimer: nextRest });
+        set({
+          elapsedSeconds: nextElapsed,
+          restTimer: nextRest,
+          ...(restCompleted && { restCompletedAt: now }),
+        });
       }
     },
   };

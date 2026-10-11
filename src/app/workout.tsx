@@ -1,114 +1,254 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, Stack } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  Vibration,
+  View,
+} from 'react-native';
 
 import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { StateView } from '../components/ui/StateView';
-import { useWorkoutStore } from '../store/useWorkoutStore';
+import { ExerciseCard } from '../components/workout/ExerciseCard';
+import { RestTimerBanner } from '../components/workout/RestTimerBanner';
+import { WorkoutSummaryModal } from '../components/workout/WorkoutSummaryModal';
+import { useWorkoutStore, type ActiveExercise, type SetUpdate } from '../store/useWorkoutStore';
 import { fontSize, spacing, useTheme } from '../theme/theme';
-import { formatDuration } from '../utils/format';
+import type { UUID } from '../types/types';
+import { formatClock } from '../utils/format';
+import { countIncompleteSets, summarizeWorkout, type WorkoutSummary } from '../utils/workoutSummary';
 
-/**
- * Esqueleto de la sesión activa: resumen, cronómetro y acciones.
- * El registro de series (checkboxes, peso/reps, descanso) se arma en la próxima iteración.
- */
+type Dialog = 'finish' | 'discard' | null;
+
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : 'Ocurrió un error.');
+
 export default function WorkoutScreen() {
   const { colors } = useTheme();
   const activeWorkout = useWorkoutStore((s) => s.activeWorkout);
   const elapsedSeconds = useWorkoutStore((s) => s.elapsedSeconds);
   const suggestions = useWorkoutStore((s) => s.suggestions);
-  const error = useWorkoutStore((s) => s.error);
-  const finishWorkout = useWorkoutStore((s) => s.finishWorkout);
-  const discardWorkout = useWorkoutStore((s) => s.discardWorkout);
+  const isSaving = useWorkoutStore((s) => s.isSaving);
+  const storeError = useWorkoutStore((s) => s.error);
+  const isResting = useWorkoutStore((s) => s.restTimer.status !== 'idle');
+  const restCompletedAt = useWorkoutStore((s) => s.restCompletedAt);
 
-  const [busy, setBusy] = useState<'finish' | 'discard' | null>(null);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<{ dayName: string; data: WorkoutSummary } | null>(null);
 
-  if (!activeWorkout) {
-    return (
-      <StateView
-        icon="barbell-outline"
-        title="No hay una sesión en curso"
-        actionLabel="Volver al inicio"
-        onAction={() => router.replace('/')}
-      />
-    );
-  }
+  // Vibra cuando el descanso termina solo (no al omitirlo).
+  const lastRestCompletedAt = useRef(restCompletedAt);
+  useEffect(() => {
+    if (restCompletedAt !== null && restCompletedAt !== lastRestCompletedAt.current) {
+      Vibration.vibrate([0, 400, 200, 400]);
+    }
+    lastRestCompletedAt.current = restCompletedAt;
+  }, [restCompletedAt]);
 
-  const run = async (action: 'finish' | 'discard') => {
-    setBusy(action);
+  // Callbacks estables: las tarjetas y filas memoizadas no se re-renderizan por ellos.
+  const handleUpdateSet = useCallback((setId: UUID, fields: SetUpdate) => {
     try {
-      await (action === 'finish' ? finishWorkout() : discardWorkout());
-      router.replace(action === 'finish' ? '/history' : '/');
-    } catch {
-      // El error queda en el store y se muestra en pantalla.
+      void useWorkoutStore.getState().updateSet(setId, fields);
+    } catch (error) {
+      setActionError(errorMessage(error));
+    }
+  }, []);
+
+  const handleToggleSet = useCallback((setId: UUID, completed: boolean) => {
+    const store = useWorkoutStore.getState();
+    try {
+      void (completed ? store.completeSet(setId) : store.updateSet(setId, { isCompleted: false }));
+    } catch (error) {
+      setActionError(errorMessage(error));
+    }
+  }, []);
+
+  const handleRemoveSet = useCallback((setId: UUID) => {
+    try {
+      void useWorkoutStore.getState().removeSet(setId);
+    } catch (error) {
+      setActionError(errorMessage(error));
+    }
+  }, []);
+
+  const handleAddSet = useCallback((exerciseId: UUID) => {
+    try {
+      void useWorkoutStore.getState().addSet(exerciseId);
+    } catch (error) {
+      setActionError(errorMessage(error));
+    }
+  }, []);
+
+  const finish = async () => {
+    const dayName = activeWorkout?.splitDayName ?? '';
+    setBusy(true);
+    setActionError(null);
+    try {
+      const saved = await useWorkoutStore.getState().finishWorkout();
+      setDialog(null);
+      setSummary({ dayName, data: summarizeWorkout(saved) });
+    } catch (error) {
+      setDialog(null);
+      setActionError(errorMessage(error));
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
-  return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>{activeWorkout.splitDayName}</Text>
-        <Text style={[styles.timer, { color: colors.primary }]}>{formatDuration(elapsedSeconds)}</Text>
-      </View>
+  const discard = async () => {
+    setBusy(true);
+    try {
+      await useWorkoutStore.getState().discardWorkout();
+      setDialog(null);
+      router.replace('/');
+    } catch (error) {
+      setDialog(null);
+      setActionError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
 
-      {activeWorkout.exercises.map((ex) => {
-        const done = ex.sets.filter((s) => s.isCompleted).length;
-        return (
-          <Card key={ex.exercise.id}>
-            <Text style={[styles.exercise, { color: colors.text }]}>{ex.exercise.name}</Text>
-            <Text style={[styles.caption, { color: colors.textMuted }]}>
-              {done}/{ex.sets.length} series · {ex.repRangeMin}-{ex.repRangeMax} reps · {ex.restSeconds}s descanso
-            </Text>
-            {suggestions[ex.exercise.id] && (
-              <Text style={[styles.caption, { color: colors.primary }]}>{suggestions[ex.exercise.id]?.message}</Text>
-            )}
-          </Card>
-        );
-      })}
+  const incompleteSets = activeWorkout ? countIncompleteSets(activeWorkout.exercises) : 0;
 
-      {error && <Text style={[styles.caption, { color: colors.danger }]}>{error}</Text>}
+  const requestFinish = () => {
+    if (incompleteSets > 0) setDialog('finish');
+    else void finish();
+  };
 
-      <Button
-        title="Finalizar entrenamiento"
-        icon="checkmark-circle"
-        size="lg"
-        fullWidth
-        loading={busy === 'finish'}
-        disabled={busy !== null}
-        onPress={() => run('finish')}
+  const renderExercise = useCallback(
+    ({ item }: { item: ActiveExercise }) => (
+      <ExerciseCard
+        exercise={item}
+        suggestion={suggestions[item.exercise.id]}
+        onUpdateSet={handleUpdateSet}
+        onToggleSet={handleToggleSet}
+        onRemoveSet={handleRemoveSet}
+        onAddSet={handleAddSet}
       />
-      {confirmDiscard ? (
-        <View style={styles.confirm}>
-          <Text style={[styles.caption, { color: colors.text }]}>¿Descartar la sesión? Se pierde lo registrado.</Text>
-          <View style={styles.confirmActions}>
-            <Button title="Cancelar" variant="secondary" onPress={() => setConfirmDiscard(false)} />
-            <Button
-              title="Descartar"
-              variant="danger"
-              loading={busy === 'discard'}
-              disabled={busy !== null}
-              onPress={() => run('discard')}
-            />
+    ),
+    [suggestions, handleUpdateSet, handleToggleSet, handleRemoveSet, handleAddSet],
+  );
+
+  const summaryModal = (
+    <WorkoutSummaryModal
+      visible={summary !== null}
+      dayName={summary?.dayName ?? ''}
+      summary={summary?.data ?? null}
+      onClose={() => {
+        setSummary(null);
+        router.replace('/');
+      }}
+    />
+  );
+
+  if (!activeWorkout) {
+    return (
+      <>
+        <Stack.Screen options={{ title: 'Entrenamiento' }} />
+        {summary ? (
+          <View style={styles.flex} />
+        ) : (
+          <StateView
+            icon="barbell-outline"
+            title="No hay una sesión en curso"
+            actionLabel="Volver al inicio"
+            onAction={() => router.replace('/')}
+          />
+        )}
+        {summaryModal}
+      </>
+    );
+  }
+
+  const error = actionError ?? storeError;
+
+  return (
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Stack.Screen
+        options={{
+          title: activeWorkout.splitDayName,
+          headerRight: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Opciones del entrenamiento"
+              onPress={() => setDialog('discard')}
+              hitSlop={10}
+            >
+              <Ionicons name="ellipsis-horizontal-circle-outline" size={26} color={colors.text} />
+            </Pressable>
+          ),
+        }}
+      />
+
+      <FlatList
+        data={activeWorkout.exercises}
+        keyExtractor={(ex) => ex.exercise.id}
+        renderItem={renderExercise}
+        contentContainerStyle={[styles.list, isResting && styles.listWithTimer]}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <View style={styles.flex}>
+              <Text style={[styles.dayName, { color: colors.text }]}>{activeWorkout.splitDayName}</Text>
+              <Text style={[styles.caption, { color: colors.textMuted }]}>
+                {isSaving ? 'Guardando…' : 'Cambios guardados'}
+              </Text>
+            </View>
+            <Text style={[styles.clock, { color: colors.primary }]} accessibilityLabel="Tiempo de entrenamiento">
+              {formatClock(elapsedSeconds)}
+            </Text>
           </View>
-        </View>
-      ) : (
-        <Button title="Descartar sesión" variant="secondary" disabled={busy !== null} onPress={() => setConfirmDiscard(true)} />
-      )}
-    </ScrollView>
+        }
+        ListFooterComponent={
+          <View style={styles.footer}>
+            {error && <Text style={[styles.caption, { color: colors.danger }]}>{error}</Text>}
+            <Button title="Finalizar entrenamiento" icon="checkmark-circle" size="lg" fullWidth onPress={requestFinish} />
+          </View>
+        }
+      />
+
+      <RestTimerBanner />
+
+      <ConfirmDialog
+        visible={dialog === 'finish'}
+        title="¿Finalizar entrenamiento?"
+        message={`Tenés ${incompleteSets} ${incompleteSets === 1 ? 'serie' : 'series'} sin marcar. Se guardan como no completadas y no cuentan para tu progresión.`}
+        confirmLabel="Finalizar"
+        loading={busy}
+        onConfirm={() => void finish()}
+        onCancel={() => setDialog(null)}
+      />
+      <ConfirmDialog
+        visible={dialog === 'discard'}
+        title="¿Descartar entrenamiento?"
+        message="Se pierde todo lo registrado en esta sesión. Esta acción no se puede deshacer."
+        confirmLabel="Descartar"
+        confirmVariant="danger"
+        loading={busy}
+        onConfirm={() => void discard()}
+        onCancel={() => setDialog(null)}
+      />
+      {summaryModal}
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.md },
-  header: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  title: { fontSize: fontSize.xxl, fontWeight: '700' },
-  timer: { fontSize: fontSize.xl, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  exercise: { fontSize: fontSize.md, fontWeight: '600' },
+  flex: { flex: 1 },
+  list: { padding: spacing.lg, gap: spacing.md },
+  // Deja lugar para que el banner del descanso no tape la última tarjeta.
+  listWithTimer: { paddingBottom: 220 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  dayName: { fontSize: fontSize.xxl, fontWeight: '800' },
+  clock: { fontSize: fontSize.xl, fontWeight: '800', fontVariant: ['tabular-nums'] },
   caption: { fontSize: fontSize.sm },
-  confirm: { gap: spacing.sm },
-  confirmActions: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'flex-end' },
+  footer: { gap: spacing.sm, marginTop: spacing.sm },
 });

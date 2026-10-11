@@ -249,6 +249,57 @@ describe('completeSet y temporizador de descanso', () => {
   });
 });
 
+describe('addSet / removeSet', () => {
+  it('agrega una serie copiando peso y reps de la última y la persiste', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const jalonBefore = exerciseOf(JALON);
+    await store().updateSet(jalonBefore.sets[2]?.id ?? '', { weightKg: 55, reps: 9 });
+
+    await store().addSet(JALON);
+
+    const sets = exerciseOf(JALON).sets;
+    expect(sets).toHaveLength(4);
+    expect(sets[3]).toMatchObject({ setNumber: 4, weightKg: 55, reps: 9, isCompleted: false, isWarmup: false });
+    const persisted = await repos.workouts.getWorkoutById(requireWorkout().id, USER);
+    expect(persisted?.sets.filter((s) => s.exerciseId === JALON)).toHaveLength(4);
+  });
+
+  it('elimina una serie, renumera las siguientes y la borra lógicamente', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const [first, second, third] = exerciseOf(PRESS_INCLINADO).sets;
+    const pressBefore = exerciseOf(PRESS_INCLINADO);
+    const jalonBefore = exerciseOf(JALON);
+
+    await store().removeSet(second?.id ?? '');
+
+    const sets = exerciseOf(PRESS_INCLINADO).sets;
+    expect(sets.map((s) => [s.id, s.setNumber])).toEqual([
+      [first?.id, 1],
+      [third?.id, 2],
+    ]);
+    expect(sets[0]).toBe(pressBefore.sets[0]); // la serie sin cambios conserva la referencia
+    expect(exerciseOf(JALON)).toBe(jalonBefore);
+
+    const persisted = await repos.workouts.getWorkoutById(requireWorkout().id, USER);
+    expect(persisted?.sets.filter((s) => s.exerciseId === PRESS_INCLINADO).map((s) => s.setNumber)).toEqual([1, 2]);
+  });
+});
+
+describe('restCompletedAt', () => {
+  it('se marca cuando el descanso termina solo, no al omitirlo', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    await store().completeSet(firstSetId(JALON));
+    store().skipRestTimer();
+    jest.advanceTimersByTime(120_000);
+    expect(store().restCompletedAt).toBeNull();
+
+    await store().completeSet(exerciseOf(JALON).sets[1]?.id ?? '');
+    jest.advanceTimersByTime(90_000);
+    expect(store().restTimer.status).toBe('idle');
+    expect(store().restCompletedAt).toBe(Date.now());
+  });
+});
+
 describe('finishWorkout', () => {
   it('finaliza, guarda, limpia el estado y alimenta la próxima sugerencia', async () => {
     await store().startWorkoutFromRoutineDay(torsoDayId);

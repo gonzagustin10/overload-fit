@@ -1,4 +1,4 @@
-﻿# Overload Fit
+# Overload Fit
 
 App móvil de gimnasio (iOS/Android): constructor de rutinas por Splits, registro de sesiones y
 sobrecarga progresiva automática (doble progresión). Offline-first con Expo SQLite y backup en Supabase.
