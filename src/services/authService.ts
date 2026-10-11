@@ -17,6 +17,8 @@ export type SignUpResult =
 export interface AuthService {
   signIn: (email: string, password: string) => Promise<RemoteUser>;
   signUp: (email: string, password: string) => Promise<SignUpResult>;
+  /** Vuelve a mandar el email de confirmación de una cuenta sin confirmar. */
+  resendConfirmation: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   /** Usuario de la sesión guardada (refresca el token si hace falta), o null. */
   getCurrentUser: () => Promise<RemoteUser | null>;
@@ -95,6 +97,15 @@ export function createSupabaseAuthService(client: SupabaseClient, options: AuthS
       return data.session
         ? { status: 'signed_in', user: { id: data.user.id, email: data.user.email ?? null } }
         : { status: 'confirmation_required', email: email.trim() };
+    },
+
+    resendConfirmation: async (email) => {
+      const { error } = await client.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: options.emailRedirectTo ? { emailRedirectTo: options.emailRedirectTo } : undefined,
+      });
+      if (error) throw new Error(toAuthErrorMessage(error.message));
     },
 
     signOut: async () => {

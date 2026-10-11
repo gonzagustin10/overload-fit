@@ -45,6 +45,7 @@ beforeEach(() => {
     })),
     signOut: jest.fn(async () => undefined),
     getCurrentUser: jest.fn(async () => null),
+    resendConfirmation: jest.fn<Promise<void>, [string]>(async () => undefined),
     createSessionFromUrl: jest.fn<Promise<RemoteUser | null>, [string]>(async () => null),
   };
   syncNow.mockReset().mockResolvedValue({ pushed: {}, pulled: {} });
@@ -132,7 +133,19 @@ describe('signUp', () => {
 
     expect(await store().signUp('nuevo@example.com', 'secreta123')).toBe('confirmation_required');
     expect(store().pendingConfirmationEmail).toBe('nuevo@example.com');
+    expect(store().confirmationSentAt).not.toBeNull();
     expect(store().user?.id).toBe(local.id);
+  });
+
+  it('reenvía el email de confirmación al email pendiente', async () => {
+    store().ensureLocalUser();
+    auth.signUp.mockResolvedValueOnce({ status: 'confirmation_required', email: 'nuevo@example.com' });
+    await store().signUp('nuevo@example.com', 'secreta123');
+    useAuthStore.setState({ confirmationSentAt: 0 });
+
+    await store().resendConfirmation();
+    expect(auth.resendConfirmation).toHaveBeenCalledWith('nuevo@example.com');
+    expect(store().confirmationSentAt).toBeGreaterThan(0);
   });
 
   it('con sesión inmediata inicia sesión y migra', async () => {

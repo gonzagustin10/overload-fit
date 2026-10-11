@@ -34,6 +34,27 @@ describe('signUp', () => {
   });
 });
 
+describe('resendConfirmation', () => {
+  it('reenvía el email de registro con el link a la app', async () => {
+    const resend = jest.fn(async () => ({ data: {}, error: null }));
+    const service = createSupabaseAuthService(fakeClient({ resend }), { emailRedirectTo: 'overloadfit://account' });
+
+    await service.resendConfirmation(' yo@example.com ');
+    expect(resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'yo@example.com',
+      options: { emailRedirectTo: 'overloadfit://account' },
+    });
+  });
+
+  it('traduce el límite de emails', async () => {
+    const resend = jest.fn(async () => ({ data: {}, error: { message: 'email rate limit exceeded' } }));
+    const service = createSupabaseAuthService(fakeClient({ resend }));
+
+    await expect(service.resendConfirmation('yo@example.com')).rejects.toThrow(/demasiados emails/);
+  });
+});
+
 describe('parseAuthLinkParams', () => {
   it('lee los tokens del fragmento', () => {
     expect(parseAuthLinkParams('overloadfit://account#access_token=a&refresh_token=b&type=signup')).toEqual({

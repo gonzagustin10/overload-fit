@@ -30,6 +30,8 @@ interface AuthState {
   authError: string | null;
   /** Email registrado que todavía tiene que confirmarse. */
   pendingConfirmationEmail: string | null;
+  /** Cuándo se mandó el último email de confirmación (epoch ms), para el tiempo de espera. */
+  confirmationSentAt: number | null;
   /** Mensaje de éxito tras iniciar sesión (se muestra una vez en la pantalla Cuenta). */
   loginNotice: string | null;
   dismissLoginNotice: () => void;
@@ -40,6 +42,8 @@ interface AuthState {
   ensureLocalUser: () => AuthUser;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<'signed_in' | 'confirmation_required'>;
+  /** Reenvía el email de confirmación a `pendingConfirmationEmail`. */
+  resendConfirmation: () => Promise<void>;
   /** Intenta sincronizar, cierra la sesión y deja un perfil local nuevo y vacío. */
   signOut: () => Promise<void>;
   /** Link de confirmación del email: si trae una sesión, inicia sesión. Devuelve si lo hizo. */
@@ -87,6 +91,7 @@ export const useAuthStore = create<AuthState>()(
           user: { id: remote.id, email: remote.email, displayName: null, isLocal: false },
           currentUserId: remote.id,
           pendingConfirmationEmail: null,
+          confirmationSentAt: null,
           loginNotice: notice,
         });
       };
@@ -111,6 +116,7 @@ export const useAuthStore = create<AuthState>()(
         isAuthenticating: false,
         authError: null,
         pendingConfirmationEmail: null,
+        confirmationSentAt: null,
         loginNotice: null,
 
         dismissLoginNotice: () => set({ loginNotice: null }),
@@ -134,11 +140,19 @@ export const useAuthStore = create<AuthState>()(
           withAuth(async () => {
             const result = await requireAuthService().signUp(email, password);
             if (result.status === 'confirmation_required') {
-              set({ pendingConfirmationEmail: result.email });
+              set({ pendingConfirmationEmail: result.email, confirmationSentAt: Date.now() });
               return 'confirmation_required' as const;
             }
             await completeLogin(result.user, 'Cuenta creada. Sesión iniciada.');
             return 'signed_in' as const;
+          }),
+
+        resendConfirmation: () =>
+          withAuth(async () => {
+            const email = get().pendingConfirmationEmail;
+            if (!email) throw new Error('No hay un registro pendiente de confirmar.');
+            await requireAuthService().resendConfirmation(email);
+            set({ confirmationSentAt: Date.now() });
           }),
 
         signInWithEmailLink: (url) =>

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '../components/ui/Badge';
@@ -16,6 +16,27 @@ import { fontSize, spacing, useTheme } from '../theme/theme';
 type Mode = 'signIn' | 'signUp';
 
 const MIN_PASSWORD = 6;
+/** Espera entre emails de confirmación: el servidor de mail de Supabase manda muy pocos por hora. */
+const EMAIL_COOLDOWN_MS = 60_000;
+
+/** Segundos que faltan para poder mandar otro email (0 si ya se puede). Se actualiza cada segundo. */
+function useEmailCooldown(sentAt: number | null): number {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (sentAt === null) return;
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= sentAt + EMAIL_COOLDOWN_MS) clearInterval(id);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [sentAt]);
+
+  // Acotado: justo después de mandar, `now` puede ser de antes del envío.
+  const remainingMs = sentAt === null ? 0 : Math.min(EMAIL_COOLDOWN_MS, sentAt + EMAIL_COOLDOWN_MS - now);
+  return Math.max(0, Math.ceil(remainingMs / 1000));
+}
 
 /** Cierra el modal; si se abrió desde un link y no hay pantalla debajo, va al inicio. */
 function closeAccount() {
@@ -144,6 +165,9 @@ function AuthForm() {
   const isAuthenticating = useAuthStore((s) => s.isAuthenticating);
   const authError = useAuthStore((s) => s.authError);
   const pendingConfirmationEmail = useAuthStore((s) => s.pendingConfirmationEmail);
+  const confirmationSentAt = useAuthStore((s) => s.confirmationSentAt);
+  const resendConfirmation = useAuthStore((s) => s.resendConfirmation);
+  const cooldown = useEmailCooldown(confirmationSentAt);
 
   const [mode, setMode] = useState<Mode>('signIn');
   const [email, setEmail] = useState('');
@@ -191,18 +215,29 @@ function AuthForm() {
 
       {authError && <Text style={[styles.caption, { color: colors.danger }]}>{authError}</Text>}
       {pendingConfirmationEmail && (
-        <Text style={[styles.caption, { color: colors.success }]}>
-          Te enviamos un email a {pendingConfirmationEmail}. Abrí el link desde este teléfono y la sesión se
-          inicia sola (o confirmalo y después iniciá sesión).
-        </Text>
+        <Card>
+          <Text style={[styles.caption, { color: colors.success }]}>
+            Te enviamos un email a {pendingConfirmationEmail}. Abrí el link desde este teléfono y la sesión se
+            inicia sola (o confirmalo y después iniciá sesión). Si no llega, revisá spam.
+          </Text>
+          <Button
+            title={cooldown > 0 ? `Reenviar email (${cooldown} s)` : 'Reenviar email'}
+            icon="mail-outline"
+            variant="secondary"
+            disabled={cooldown > 0 || isAuthenticating}
+            onPress={() => void resendConfirmation().catch(() => undefined)}
+          />
+        </Card>
       )}
 
       <Button
-        title={mode === 'signIn' ? 'Iniciar sesión' : 'Crear cuenta'}
+        title={
+          mode === 'signUp' && cooldown > 0 ? `Crear cuenta (esperá ${cooldown} s)` : mode === 'signIn' ? 'Iniciar sesión' : 'Crear cuenta'
+        }
         size="lg"
         fullWidth
         loading={isAuthenticating}
-        disabled={!emailValid || !passwordValid}
+        disabled={!emailValid || !passwordValid || (mode === 'signUp' && cooldown > 0)}
         onPress={submit}
       />
       <Button
