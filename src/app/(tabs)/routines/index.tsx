@@ -54,14 +54,23 @@ export default function RoutinesScreen() {
         <Text style={[styles.meta, { color: colors.textMuted }]} numberOfLines={2}>
           {item.days.map((d) => d.name).join(' · ')}
         </Text>
-        {!item.isActive && (
+        <View style={styles.actions}>
           <Button
-            title="Usar esta rutina"
+            title="Editar"
+            icon="create-outline"
             variant="secondary"
-            loading={activatingId === item.id}
-            onPress={() => handleActivate(item.id)}
+            onPress={() => router.push(`/routines/${item.id}/edit`)}
           />
-        )}
+          {!item.isActive && (
+            <Button
+              title="Usar esta rutina"
+              variant="secondary"
+              loading={activatingId === item.id}
+              onPress={() => handleActivate(item.id)}
+              style={styles.flex}
+            />
+          )}
+        </View>
       </Card>
     );
   };
@@ -98,4 +107,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { flex: 1, fontSize: fontSize.lg, fontWeight: '700' },
   meta: { fontSize: fontSize.sm },
+  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  flex: { flex: 1 },
 });

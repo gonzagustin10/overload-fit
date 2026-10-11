@@ -1,35 +1,27 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useMemo, useState } from 'react';
-import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { ExerciseFilterBar, useFilteredExercises } from '../../../components/exercises/ExerciseFilterBar';
 import { Badge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
-import { Chip } from '../../../components/ui/Chip';
 import { StateView } from '../../../components/ui/StateView';
 import { useExerciseStore } from '../../../store/useExerciseStore';
-import { fontSize, radius, spacing, useTheme } from '../../../theme/theme';
-import { MUSCLE_GROUPS, type Exercise } from '../../../types/types';
-import { normalizeSearch } from '../../../utils/format';
+import { fontSize, spacing, useTheme } from '../../../theme/theme';
+import type { Exercise } from '../../../types/types';
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS } from '../../../utils/labels';
 
 export default function ExercisesScreen() {
   const { colors } = useTheme();
-  const exercises = useExerciseStore((s) => s.exercises);
-  const selectedMuscleGroup = useExerciseStore((s) => s.selectedMuscleGroup);
   const isLoading = useExerciseStore((s) => s.isLoading);
   const error = useExerciseStore((s) => s.error);
   const loadExercises = useExerciseStore((s) => s.loadExercises);
 
   const [query, setQuery] = useState('');
+  const filtered = useFilteredExercises(query);
 
   useEffect(() => {
     void loadExercises();
   }, [loadExercises]);
-
-  const filtered = useMemo(() => {
-    const q = normalizeSearch(query);
-    return q ? exercises.filter((e) => normalizeSearch(e.name).includes(q)) : exercises;
-  }, [exercises, query]);
 
   const renderExercise = ({ item }: { item: Exercise }) => (
     <Card style={styles.card}>
@@ -47,33 +39,7 @@ export default function ExercisesScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.filters}>
-        <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Ionicons name="search" size={18} color={colors.textMuted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Buscar ejercicio"
-            placeholderTextColor={colors.textMuted}
-            style={[styles.searchInput, { color: colors.text }]}
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-            returnKeyType="search"
-          />
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          <Chip label="Todos" selected={selectedMuscleGroup === null} onPress={() => loadExercises(null)} />
-          {MUSCLE_GROUPS.map((group) => (
-            <Chip
-              key={group}
-              label={MUSCLE_GROUP_LABELS[group]}
-              selected={selectedMuscleGroup === group}
-              onPress={() => loadExercises(group)}
-            />
-          ))}
-        </ScrollView>
-      </View>
-
+      <ExerciseFilterBar query={query} onQueryChange={setQuery} />
       <FlatList
         data={filtered}
         keyExtractor={(exercise) => exercise.id}
@@ -101,19 +67,6 @@ export default function ExercisesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  filters: { paddingTop: spacing.md, gap: spacing.sm },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginHorizontal: spacing.lg,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    minHeight: 44,
-  },
-  searchInput: { flex: 1, fontSize: fontSize.md, paddingVertical: spacing.sm },
-  chips: { paddingHorizontal: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xs },
   list: { padding: spacing.lg, gap: spacing.sm, flexGrow: 1 },
   card: { paddingVertical: spacing.md, gap: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

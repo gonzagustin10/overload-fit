@@ -77,6 +77,16 @@ interface RoutineState {
     config: Partial<RoutineExerciseConfig>,
   ) => void;
   removeExerciseFromDraft: (dayId: UUID, exerciseId: UUID) => void;
+  /** Mueve el ejercicio una posición arriba (-1) o abajo (+1). En los extremos no hace nada. */
+  moveExerciseInDraft: (dayId: UUID, exerciseId: UUID, direction: -1 | 1) => void;
+
+  /**
+   * Agrega o quita días. Cambiar la cantidad de días convierte la rutina en 'custom',
+   * porque deja de corresponder a la plantilla original.
+   * @returns el id del día creado.
+   */
+  addDayToDraft: (name?: string) => UUID;
+  removeDayFromDraft: (dayId: UUID) => void;
 
   /** Persiste el borrador en una transacción, refresca las rutinas y limpia el borrador. */
   saveCurrentDraft: () => Promise<SplitWithDays>;
@@ -85,6 +95,25 @@ interface RoutineState {
 
 const pickActive = (splits: SplitWithDays[]): SplitWithDays | null =>
   splits.find((s) => s.isActive) ?? null;
+
+export const MAX_DRAFT_DAYS = 7;
+
+/**
+ * Primer problema que impide guardar el borrador, o null si está listo.
+ * La UI lo usa para explicar por qué no se puede guardar; `saveCurrentDraft` lo aplica.
+ */
+export function getDraftValidationError(draft: RoutineDraft): string | null {
+  if (draft.name.trim().length === 0) return 'Ponele un nombre a la rutina.';
+  if (draft.days.length === 0) return 'La rutina necesita al menos un día.';
+  if (draft.days.length > MAX_DRAFT_DAYS) return `La rutina puede tener hasta ${MAX_DRAFT_DAYS} días.`;
+  if (draft.days.some((d) => d.name.trim().length === 0)) return 'Todos los días necesitan un nombre.';
+  if (!draft.days.some((d) => d.exercises.length > 0)) {
+    return 'Agregá al menos un ejercicio a algún día.';
+  }
+  const invalid = draft.days.find((d) => d.exercises.some((e) => e.repRangeMin > e.repRangeMax));
+  if (invalid) return `Revisá los rangos de repeticiones de "${invalid.name}".`;
+  return null;
+}
 
 export const useRoutineStore = create<RoutineState>()((set, get) => {
   /** Aplica una transformación inmutable al borrador (falla si no hay uno abierto). */
@@ -213,10 +242,46 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
         exercises: day.exercises.filter((e) => e.exerciseId !== exerciseId),
       })),
 
+    moveExerciseInDraft: (dayId, exerciseId, direction) =>
+      updateDay(dayId, (day) => {
+        const from = day.exercises.findIndex((e) => e.exerciseId === exerciseId);
+        const to = from + direction;
+        if (from === -1 || to < 0 || to >= day.exercises.length) return day;
+        const exercises = [...day.exercises];
+        const [moved] = exercises.splice(from, 1);
+        if (moved) exercises.splice(to, 0, moved);
+        return { ...day, exercises };
+      }),
+
+    addDayToDraft: (name) => {
+      const id = generateId();
+      updateDraft((draft) => {
+        if (draft.days.length >= MAX_DRAFT_DAYS) {
+          throw new Error(`La rutina puede tener hasta ${MAX_DRAFT_DAYS} días.`);
+        }
+        const dayName = name?.trim() || `Día ${draft.days.length + 1}`;
+        return {
+          ...draft,
+          template: 'custom',
+          days: [...draft.days, { id, name: dayName, exercises: [] }],
+        };
+      });
+      return id;
+    },
+
+    removeDayFromDraft: (dayId) =>
+      updateDraft((draft) => {
+        if (!draft.days.some((d) => d.id === dayId)) throw new Error(`El día ${dayId} no existe.`);
+        if (draft.days.length <= 1) throw new Error('La rutina necesita al menos un día.');
+        return { ...draft, template: 'custom', days: draft.days.filter((d) => d.id !== dayId) };
+      }),
+
     saveCurrentDraft: () =>
       withLoading(async () => {
         const draft = get().routineDraft;
         if (!draft) throw new Error('No hay una rutina en edición.');
+        const validationError = getDraftValidationError(draft);
+        if (validationError) throw new Error(validationError);
 
         const { routines } = await getRepositories();
         const saved = await routines.save(draft, requireUserId());

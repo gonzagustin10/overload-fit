@@ -7,6 +7,7 @@ export default function RoutinesLayout() {
     <Stack screenOptions={useStackScreenOptions()}>
       <Stack.Screen name="index" options={{ title: 'Mis rutinas' }} />
       <Stack.Screen name="new" options={{ title: 'Nueva rutina' }} />
+      <Stack.Screen name="[id]/edit" options={{ title: 'Editar rutina' }} />
     </Stack>
   );
 }
