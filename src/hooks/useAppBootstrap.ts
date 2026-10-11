@@ -5,6 +5,9 @@ import { startSyncTriggers } from '../services/syncTriggers';
 import { toErrorMessage } from '../store/storeUtils';
 import { useAuthStore } from '../store/useAuthStore';
 import { useWorkoutStore } from '../store/useWorkoutStore';
+import { createLogger } from '../utils/logger';
+
+const log = createLogger('app');
 
 export type BootstrapState =
   | { status: 'loading' }
@@ -30,11 +33,13 @@ export function useAppBootstrap(): BootstrapState & { retry: () => void } {
 
     (async () => {
       try {
-        useAuthStore.getState().ensureLocalUser();
+        const user = useAuthStore.getState().ensureLocalUser();
+        log.info(`Usuario: ${user.isLocal ? `perfil local ${user.id}` : (user.email ?? user.id)}`);
         await getDatabase();
         await useWorkoutStore.getState().resumeWorkoutIfActive();
         if (!cancelled) setState({ status: 'ready' });
       } catch (error) {
+        log.error('Falló el arranque:', error);
         if (!cancelled) setState({ status: 'error', message: toErrorMessage(error) });
       }
     })();

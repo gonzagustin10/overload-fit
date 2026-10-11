@@ -3,7 +3,10 @@ import { getLocalSyncDao, type LocalSyncDao } from '../db/sync/LocalSyncDao';
 import { TABLE_SPECS, toLocalRow, toRemoteRow } from '../db/sync/tableSpecs';
 import type { UUID } from '../types/types';
 import { createSupabaseRemoteStore, type RemoteStore } from './remoteStore';
+import { createLogger } from '../utils/logger';
 import { getSupabase } from './supabase';
+
+const log = createLogger('sync');
 
 const PUSH_BATCH = 200;
 const PULL_PAGE = 500;
@@ -101,11 +104,20 @@ export function createSyncService(deps: {
 
   const syncNow = (userId: UUID): Promise<SyncResult> => {
     inFlight ??= (async () => {
+      const startedAt = Date.now();
+      log.debug('Sincronizando…');
       try {
         // Primero push: así lo local pendiente no queda "pisado" por versiones remotas viejas.
         const pushed = await pushLocalChanges(userId);
         const pulled = await pullRemoteChanges(userId);
+        log.info(
+          `OK en ${Date.now() - startedAt} ms · subidas ${countRows(pushed)} ${JSON.stringify(pushed)}` +
+            ` · bajadas ${countRows(pulled)} ${JSON.stringify(pulled)}`,
+        );
         return { pushed, pulled };
+      } catch (error) {
+        log.warn(`Falló tras ${Date.now() - startedAt} ms:`, error instanceof Error ? error.message : error);
+        throw error;
       } finally {
         inFlight = null;
       }

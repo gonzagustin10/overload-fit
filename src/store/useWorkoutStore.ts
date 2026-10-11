@@ -17,7 +17,10 @@ import { generateId } from '../utils/uuid';
 import { requireUserId } from './useAuthStore';
 import { DEFAULT_EXERCISE_CONFIG } from './useRoutineStore';
 import { getRestNotifier, prepareRestNotifications } from '../services/restNotifications';
+import { createLogger } from '../utils/logger';
 import { toErrorMessage } from './storeUtils';
+
+const log = createLogger('workout');
 
 // ---------------------------------------------------------------------------
 // Tipos de la sesión activa (ViewModel)
@@ -312,6 +315,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
         }
         set({ error: null });
       } catch (error) {
+        log.warn('Autoguardado falló:', toErrorMessage(error));
         set({ error: `No se pudo guardar: ${toErrorMessage(error)}` });
       } finally {
         set({ isSaving: false });
@@ -457,7 +461,13 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
           isLoading: false,
         });
         startTicker();
+        log.info(`Sesión iniciada: ${day.name} (${saved.id})`);
+        log.debug(
+          'Sugerencias:',
+          Object.values(suggestions).map((s) => `${s.action} ${s.suggestedWeightKg ?? '-'} kg`),
+        );
       } catch (error) {
+        log.warn('No se pudo iniciar la sesión:', toErrorMessage(error));
         set({ isLoading: false, error: toErrorMessage(error) });
         throw error;
       }
@@ -537,9 +547,11 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
       try {
         await saveLoop; // que termine cualquier autoguardado en curso
         const saved = await persist(get().activeWorkout ?? workout, nowISO());
+        log.info(`Sesión finalizada: ${saved.splitDayName} · ${saved.sets.filter((s) => s.isCompleted).length} series`);
         resetSession();
         return saved;
       } catch (error) {
+        log.warn('No se pudo finalizar:', toErrorMessage(error));
         set({ isSaving: false, error: `No se pudo finalizar: ${toErrorMessage(error)}` });
         startTicker();
         throw error;
@@ -584,6 +596,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
           ? await repos.routines.getDayById(workout.splitDayId, userId)
           : null;
         const activeWorkout = await rebuildActiveWorkout(repos, workout, day);
+        log.info(`Sesión en curso retomada: ${activeWorkout.splitDayName} (${activeWorkout.id})`);
         const suggestions = await computeSuggestions(
           repos,
           activeWorkout.exercises.map((ex) => ({ ...ex, exerciseId: ex.exercise.id })),

@@ -1,4 +1,5 @@
 import 'react-native-url-polyfill/auto';
+import '../devtools';
 
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';

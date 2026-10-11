@@ -4,7 +4,10 @@ import { countRows, getSyncService, type SyncResult } from '../services/syncServ
 import { useAuthStore } from './useAuthStore';
 import { useHistoryStore } from './useHistoryStore';
 import { useRoutineStore } from './useRoutineStore';
+import { createLogger } from '../utils/logger';
 import { toErrorMessage } from './storeUtils';
+
+const log = createLogger('sync');
 
 export type SyncStatus =
   /** Sin Supabase configurado o con perfil local: no hay nada que sincronizar. */
@@ -33,6 +36,7 @@ export const useSyncStore = create<SyncState>()((set) => ({
     const service = getSyncService();
     const user = useAuthStore.getState().user;
     if (!service || !user || user.isLocal) {
+      log.debug(!service ? 'Sync deshabilitado: Supabase no configurado' : 'Sync deshabilitado: perfil local sin cuenta');
       set({ status: 'disabled', error: null });
       return;
     }

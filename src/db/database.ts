@@ -1,29 +1,41 @@
 import * as SQLite from 'expo-sqlite';
 
+import { createLogger } from '../utils/logger';
 import { MIGRATIONS } from './schema';
 import { SEED_EXERCISES } from './seedExercises';
 
 const DB_NAME = 'overload-fit.db';
+const log = createLogger('db');
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 /** Devuelve la instancia única de la DB, ya migrada y con el catálogo base cargado. */
 export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
-  dbPromise ??= initDatabase();
+  dbPromise ??= initDatabase().catch((error: unknown) => {
+    // Si falla, no se cachea el error: "Reintentar" vuelve a intentar abrirla.
+    dbPromise = null;
+    log.error('No se pudo abrir la base de datos:', error);
+    throw error;
+  });
   return dbPromise;
 }
 
 async function initDatabase(): Promise<SQLite.SQLiteDatabase> {
+  const startedAt = Date.now();
   const db = await SQLite.openDatabaseAsync(DB_NAME);
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   await runMigrations(db);
   await seedExercises(db);
+  log.info(`Base lista (${DB_NAME}, esquema v${MIGRATIONS.length}) en ${Date.now() - startedAt} ms`);
   return db;
 }
 
 async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const currentVersion = row?.user_version ?? 0;
+  if (currentVersion < MIGRATIONS.length) {
+    log.info(`Migrando esquema v${currentVersion} → v${MIGRATIONS.length}`);
+  }
 
   for (let version = currentVersion; version < MIGRATIONS.length; version++) {
     const migration = MIGRATIONS[version];

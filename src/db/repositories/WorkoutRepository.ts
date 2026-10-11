@@ -24,6 +24,7 @@ import {
   type SetLogRow,
   type WorkoutLogRow,
 } from '../mappers';
+import { runInTransaction } from '../transaction';
 
 const MAX_PAGE_SIZE = 100;
 
@@ -208,7 +209,7 @@ export class WorkoutRepository {
     const workoutId = draft.id ?? generateId();
     const now = nowISO();
 
-    await this.db.withExclusiveTransactionAsync(async (txn) => {
+    await runInTransaction(this.db, async (txn) => {
       if (draft.id) {
         const existing = await txn.getFirstAsync<{ id: string }>(
           `SELECT id FROM workout_logs
@@ -321,7 +322,7 @@ export class WorkoutRepository {
     const now = nowISO();
     let deleted = false;
 
-    await this.db.withExclusiveTransactionAsync(async (txn) => {
+    await runInTransaction(this.db, async (txn) => {
       const result = await txn.runAsync(
         `UPDATE workout_logs
          SET deleted_at = $now, updated_at = $now, sync_status = 'pending'

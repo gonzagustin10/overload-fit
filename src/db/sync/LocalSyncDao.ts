@@ -4,6 +4,7 @@ import type { UUID } from '../../types/types';
 import { nowISO } from '../../utils/dates';
 import { getDatabase } from '../database';
 import type { SyncedTable } from '../schema';
+import { runInTransaction } from '../transaction';
 import { TABLE_SPECS, type LocalRow, type TableSpec } from './tableSpecs';
 
 export interface PushedRowVersion {
@@ -70,7 +71,7 @@ export class LocalSyncDao {
       WHERE ${table}.sync_status != 'pending'`;
 
     let applied = 0;
-    await this.db.withExclusiveTransactionAsync(async (txn) => {
+    await runInTransaction(this.db, async (txn) => {
       for (const row of rows) {
         const params = Object.fromEntries(columns.map((c) => [`$${c}`, row[c] ?? null]));
         const result = await txn.runAsync(sql, params);
@@ -108,7 +109,7 @@ export class LocalSyncDao {
     const params = { $from: fromUserId, $to: toUserId, $now: nowISO() };
     const touch = `updated_at = $now, sync_status = 'pending'`;
 
-    await this.db.withExclusiveTransactionAsync(async (txn) => {
+    await runInTransaction(this.db, async (txn) => {
       await txn.runAsync(
         `UPDATE routine_exercises SET ${touch}
          WHERE split_day_id IN (

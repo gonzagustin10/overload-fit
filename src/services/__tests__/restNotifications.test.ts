@@ -1,10 +1,4 @@
-import type * as NotificationsModule from 'expo-notifications';
-
-jest.mock('expo-notifications', () => ({
-  AndroidImportance: { HIGH: 4 },
-  AndroidNotificationPriority: { HIGH: 'high' },
-  SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
-}));
+import type { NotificationsApi } from '../restNotifications';
 
 // jest.setup.ts mockea este módulo para el resto de los tests; acá se prueba el real.
 const { createRestNotifier } = jest.requireActual<typeof import('../restNotifications')>('../restNotifications');
@@ -12,16 +6,22 @@ const { createRestNotifier } = jest.requireActual<typeof import('../restNotifica
 function createFakeApi() {
   let next = 1;
   const api = {
+    AndroidImportance: { HIGH: 4 },
+    AndroidNotificationPriority: { HIGH: 'high' },
+    SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
     scheduleNotificationAsync: jest.fn(async () => `notif-${next++}`),
     cancelScheduledNotificationAsync: jest.fn(async () => undefined),
   };
-  return { api, typed: api as unknown as typeof NotificationsModule };
+  const typed = api as unknown as NotificationsApi;
+  return { api, load: async () => typed };
 }
+
+const granted = async () => true;
 
 describe('createRestNotifier', () => {
   it('programa el aviso para el fin del descanso', async () => {
-    const { api, typed } = createFakeApi();
-    const notifier = createRestNotifier(typed, async () => true);
+    const { api, load } = createFakeApi();
+    const notifier = createRestNotifier(load, granted);
 
     await notifier.schedule(89.6, 'Press inclinado con mancuernas');
 
@@ -35,8 +35,8 @@ describe('createRestNotifier', () => {
   });
 
   it('reprogramar cancela el aviso anterior', async () => {
-    const { api, typed } = createFakeApi();
-    const notifier = createRestNotifier(typed, async () => true);
+    const { api, load } = createFakeApi();
+    const notifier = createRestNotifier(load, granted);
 
     await notifier.schedule(90, null);
     await notifier.schedule(120, null);
@@ -46,8 +46,8 @@ describe('createRestNotifier', () => {
   });
 
   it('una cancelación inmediata espera a que termine la programación y la cancela', async () => {
-    const { api, typed } = createFakeApi();
-    const notifier = createRestNotifier(typed, async () => true);
+    const { api, load } = createFakeApi();
+    const notifier = createRestNotifier(load, granted);
 
     void notifier.schedule(90, null); // sin await: el usuario omite el descanso al instante
     await notifier.cancel();
@@ -56,21 +56,27 @@ describe('createRestNotifier', () => {
   });
 
   it('cancelar sin aviso programado no hace nada', async () => {
-    const { api, typed } = createFakeApi();
-    await createRestNotifier(typed, async () => true).cancel();
+    const { api, load } = createFakeApi();
+    await createRestNotifier(load, granted).cancel();
     expect(api.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
   });
 
   it('sin permiso no programa nada', async () => {
-    const { api, typed } = createFakeApi();
-    await createRestNotifier(typed, async () => false).schedule(90, null);
+    const { api, load } = createFakeApi();
+    await createRestNotifier(load, async () => false).schedule(90, null);
     expect(api.scheduleNotificationAsync).not.toHaveBeenCalled();
   });
 
+  it('sin módulo de notificaciones (Expo Go / web) no hace nada ni falla', async () => {
+    const notifier = createRestNotifier(async () => null, granted);
+    await expect(notifier.schedule(90, null)).resolves.toBeUndefined();
+    await expect(notifier.cancel()).resolves.toBeUndefined();
+  });
+
   it('los errores del sistema de notificaciones no se propagan', async () => {
-    const { api, typed } = createFakeApi();
+    const { api, load } = createFakeApi();
     api.scheduleNotificationAsync.mockRejectedValueOnce(new Error('sin permisos'));
-    const notifier = createRestNotifier(typed, async () => true);
+    const notifier = createRestNotifier(load, granted);
 
     await expect(notifier.schedule(90, null)).resolves.toBeUndefined();
     await notifier.schedule(60, null);

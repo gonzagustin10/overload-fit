@@ -6,8 +6,11 @@ import { getLocalSyncDao } from '../db/sync/LocalSyncDao';
 import { getAuthService, type RemoteUser } from '../services/authService';
 import { getRemoteStore, getSyncService } from '../services/syncService';
 import type { UUID } from '../types/types';
+import { createLogger } from '../utils/logger';
 import { generateId } from '../utils/uuid';
 import { toErrorMessage } from './storeUtils';
+
+const log = createLogger('auth');
 
 export interface AuthUser {
   id: UUID;
@@ -67,9 +70,14 @@ export const useAuthStore = create<AuthState>()(
           const hasActiveSplit = await (getRemoteStore()?.hasActiveSplit(remote.id) ?? Promise.resolve(true)).catch(
             () => true,
           );
+          log.info(
+            `Migrando datos del perfil local ${current.id} → cuenta ${remote.id}` +
+              (hasActiveSplit ? ' (rutinas migradas quedan inactivas)' : ''),
+          );
           const dao = await getLocalSyncDao();
           await dao.reassignOwner(current.id, remote.id, { deactivateSplits: hasActiveSplit });
         }
+        log.info(`Sesión iniciada: ${remote.email ?? remote.id}`);
         set({
           user: { id: remote.id, email: remote.email, displayName: null, isLocal: false },
           currentUserId: remote.id,
@@ -82,6 +90,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           return await task();
         } catch (error) {
+          log.warn('Error de autenticación:', toErrorMessage(error));
           set({ authError: toErrorMessage(error) });
           throw error;
         } finally {
@@ -133,6 +142,7 @@ export const useAuthStore = create<AuthState>()(
             await requireAuthService().signOut();
             const local = newLocalUser();
             set({ user: local, currentUserId: local.id });
+            log.info('Sesión cerrada; nuevo perfil local', local.id);
           }),
 
         restoreRemoteSession: async () => {

@@ -21,6 +21,7 @@ import {
   type SplitConfigRow,
   type SplitDayRow,
 } from '../mappers';
+import { runInTransaction } from '../transaction';
 
 const MAX_DAYS = 7;
 const MAX_SETS = 20;
@@ -157,7 +158,7 @@ export class RoutineRepository {
     const splitId = draft.id ?? generateId();
     const now = nowISO();
 
-    await this.db.withExclusiveTransactionAsync(async (txn) => {
+    await runInTransaction(this.db, async (txn) => {
       if (draft.id) {
         const existing = await txn.getFirstAsync<{ id: string }>(
           `SELECT id FROM split_configs
@@ -303,7 +304,7 @@ export class RoutineRepository {
     const now = nowISO();
     let updated = false;
 
-    await this.db.withExclusiveTransactionAsync(async (txn) => {
+    await runInTransaction(this.db, async (txn) => {
       const exists = await txn.getFirstAsync<{ id: string }>(
         `SELECT id FROM split_configs
          WHERE id = $splitId AND user_id = $userId AND deleted_at IS NULL`,
@@ -335,7 +336,7 @@ export class RoutineRepository {
     const now = nowISO();
     let deleted = false;
 
-    await this.db.withExclusiveTransactionAsync(async (txn) => {
+    await runInTransaction(this.db, async (txn) => {
       const result = await txn.runAsync(
         `UPDATE split_configs
          SET deleted_at = $now, updated_at = $now, is_active = 0, sync_status = 'pending'
