@@ -273,4 +273,27 @@ describe('WorkoutRepository', () => {
       expect(await repo.getLastSessionForExercise(PRESS_INCLINADO, USER)).toBeNull();
     });
   });
+
+  describe('softDeleteAllWorkouts', () => {
+    it('borra todo el historial del usuario pero no la sesión en curso ni datos de otros', async () => {
+      await repo.saveWorkout(workout(1), sets(PRESS_INCLINADO, 40, [8, 8]), USER);
+      await repo.saveWorkout(workout(2), sets(PRESS_INCLINADO, 42.5, [6]), USER);
+      const active = await repo.saveWorkout(workout(3, false), sets(PRESS_INCLINADO, 42.5, [7]), USER);
+      await repo.saveWorkout(workout(4), sets(PRESS_INCLINADO, 30, [10]), OTHER_USER);
+
+      expect(await repo.softDeleteAllWorkouts(USER)).toBe(2);
+
+      expect(await repo.getWorkoutLogs(USER)).toEqual([]);
+      expect(await repo.getLastSessionForExercise(PRESS_INCLINADO, USER)).toBeNull();
+      expect((await repo.getActiveWorkout(USER))?.id).toBe(active.id);
+      expect(await repo.getWorkoutLogs(OTHER_USER)).toHaveLength(1);
+
+      const pending = await db.getAllAsync<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM set_logs WHERE deleted_at IS NOT NULL AND sync_status = 'pending'`,
+        {},
+      );
+      expect(pending[0]?.n).toBe(3);
+      expect(await repo.softDeleteAllWorkouts(USER)).toBe(0);
+    });
+  });
 });

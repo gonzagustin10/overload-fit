@@ -342,6 +342,35 @@ export class WorkoutRepository {
 
     return deleted;
   }
+
+  /**
+   * Borra lógicamente todo el historial (sesiones finalizadas y sus series) del usuario.
+   * La sesión en curso, si hay, no se toca. Devuelve cuántas sesiones se borraron.
+   */
+  async softDeleteAllWorkouts(userId: UUID): Promise<number> {
+    const now = nowISO();
+    let deletedCount = 0;
+
+    await runInTransaction(this.db, async (txn) => {
+      // Primero las series: después ya no se podrían identificar por su sesión no borrada.
+      await txn.runAsync(
+        `UPDATE set_logs
+         SET deleted_at = $now, updated_at = $now, sync_status = 'pending'
+         WHERE deleted_at IS NULL
+           AND workout_log_id IN (SELECT w.id FROM workout_logs w WHERE ${FINISHED_WORKOUT})`,
+        { $userId: userId, $now: now },
+      );
+      const result = await txn.runAsync(
+        `UPDATE workout_logs AS w
+         SET deleted_at = $now, updated_at = $now, sync_status = 'pending'
+         WHERE ${FINISHED_WORKOUT}`,
+        { $userId: userId, $now: now },
+      );
+      deletedCount = result.changes;
+    });
+
+    return deletedCount;
+  }
 }
 
 // ---------------------------------------------------------------------------

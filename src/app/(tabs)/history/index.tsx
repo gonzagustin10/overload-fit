@@ -1,8 +1,11 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { StateView } from '../../../components/ui/StateView';
 import { useHistoryStore } from '../../../store/useHistoryStore';
 import { fontSize, spacing, useTheme } from '../../../theme/theme';
@@ -33,6 +36,25 @@ export default function HistoryScreen() {
   const error = useHistoryStore((s) => s.error);
   const refresh = useHistoryStore((s) => s.refresh);
   const loadMore = useHistoryStore((s) => s.loadMore);
+  const deleteWorkout = useHistoryStore((s) => s.deleteWorkout);
+  const deleteAllWorkouts = useHistoryStore((s) => s.deleteAllWorkouts);
+
+  /** Sesión a borrar, o 'all' para borrar todo el historial. */
+  const [toDelete, setToDelete] = useState<WorkoutDetail | 'all' | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    if (!toDelete) return;
+    setIsDeleting(true);
+    try {
+      await (toDelete === 'all' ? deleteAllWorkouts() : deleteWorkout(toDelete.id));
+    } catch {
+      // El error queda en el store y se muestra arriba de la lista.
+    } finally {
+      setIsDeleting(false);
+      setToDelete(null);
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -49,6 +71,14 @@ export default function HistoryScreen() {
             {item.splitDayName}
           </Text>
           <Text style={[styles.date, { color: colors.textMuted }]}>{formatShortDate(item.startedAt)}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Borrar sesión ${item.splitDayName}`}
+            hitSlop={8}
+            onPress={() => setToDelete(item)}
+          >
+            <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
+          </Pressable>
         </View>
         <View style={styles.stats}>
           <Stat label="Duración" value={`${minutes} min`} />
@@ -63,38 +93,63 @@ export default function HistoryScreen() {
   };
 
   return (
-    <FlatList
-      data={workouts}
-      keyExtractor={(w) => w.id}
-      renderItem={renderWorkout}
-      contentContainerStyle={styles.list}
-      refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} />}
-      onEndReached={() => void loadMore()}
-      onEndReachedThreshold={0.5}
-      ListHeaderComponent={
-        error && workouts.length > 0 ? (
-          <Text style={[styles.exercises, { color: colors.danger }]}>{error}</Text>
-        ) : null
-      }
-      ListFooterComponent={isLoadingMore ? <ActivityIndicator color={colors.primary} /> : null}
-      ListEmptyComponent={
-        isLoading ? null : error ? (
-          <StateView
-            icon="alert-circle-outline"
-            title="No se pudo cargar el historial"
-            message={error}
-            actionLabel="Reintentar"
-            onAction={refresh}
-          />
-        ) : (
-          <StateView
-            icon="time-outline"
-            title="Todavía no hay entrenamientos"
-            message="Cuando finalices tu primera sesión la vas a ver acá."
-          />
-        )
-      }
-    />
+    <>
+      <FlatList
+        data={workouts}
+        keyExtractor={(w) => w.id}
+        renderItem={renderWorkout}
+        contentContainerStyle={styles.list}
+        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} />}
+        onEndReached={() => void loadMore()}
+        onEndReachedThreshold={0.5}
+        ListHeaderComponent={
+          workouts.length > 0 ? (
+            <View style={styles.listHeader}>
+              {error && <Text style={[styles.exercises, { color: colors.danger }]}>{error}</Text>}
+              <Button
+                title="Borrar historial"
+                icon="trash-outline"
+                variant="secondary"
+                onPress={() => setToDelete('all')}
+                style={styles.clearAll}
+              />
+            </View>
+          ) : null
+        }
+        ListFooterComponent={isLoadingMore ? <ActivityIndicator color={colors.primary} /> : null}
+        ListEmptyComponent={
+          isLoading ? null : error ? (
+            <StateView
+              icon="alert-circle-outline"
+              title="No se pudo cargar el historial"
+              message={error}
+              actionLabel="Reintentar"
+              onAction={refresh}
+            />
+          ) : (
+            <StateView
+              icon="time-outline"
+              title="Todavía no hay entrenamientos"
+              message="Cuando finalices tu primera sesión la vas a ver acá."
+            />
+          )
+        }
+      />
+      <ConfirmDialog
+        visible={toDelete !== null}
+        title={toDelete === 'all' ? '¿Borrar todo el historial?' : '¿Borrar esta sesión?'}
+        message={
+          toDelete === 'all'
+            ? 'Se borran todas tus sesiones registradas, también de la nube si tenés cuenta. Las sugerencias de peso vuelven a empezar de cero. No se puede deshacer.'
+            : `${toDelete?.splitDayName ?? ''} del ${toDelete ? formatShortDate(toDelete.startedAt) : ''}. Las sugerencias de peso pasan a basarse en la sesión anterior. No se puede deshacer.`
+        }
+        confirmLabel="Borrar"
+        confirmVariant="danger"
+        loading={isDeleting}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setToDelete(null)}
+      />
+    </>
   );
 }
 
@@ -110,7 +165,9 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   list: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
-  header: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  listHeader: { gap: spacing.sm },
+  clearAll: { alignSelf: 'flex-end' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { flex: 1, fontSize: fontSize.lg, fontWeight: '700' },
   date: { fontSize: fontSize.sm, textTransform: 'capitalize' },
   stats: { flexDirection: 'row', gap: spacing.lg },
