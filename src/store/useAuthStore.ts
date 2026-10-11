@@ -30,6 +30,9 @@ interface AuthState {
   authError: string | null;
   /** Email registrado que todavía tiene que confirmarse. */
   pendingConfirmationEmail: string | null;
+  /** Mensaje de éxito tras iniciar sesión (se muestra una vez en la pantalla Cuenta). */
+  loginNotice: string | null;
+  dismissLoginNotice: () => void;
 
   setUser: (user: AuthUser) => void;
   clearSession: () => void;
@@ -39,6 +42,8 @@ interface AuthState {
   signUp: (email: string, password: string) => Promise<'signed_in' | 'confirmation_required'>;
   /** Intenta sincronizar, cierra la sesión y deja un perfil local nuevo y vacío. */
   signOut: () => Promise<void>;
+  /** Link de confirmación del email: si trae una sesión, inicia sesión. Devuelve si lo hizo. */
+  signInWithEmailLink: (url: string) => Promise<boolean>;
   /** Al abrir la app: si Supabase tiene una sesión guardada, la adopta. */
   restoreRemoteSession: () => Promise<void>;
 }
@@ -62,7 +67,7 @@ export const useAuthStore = create<AuthState>()(
        * Adopta la cuenta real. Si venía usando un perfil local, sus datos pasan a la cuenta
        * (migración anon → usuario) y quedan pendientes de subir.
        */
-      const completeLogin = async (remote: RemoteUser): Promise<void> => {
+      const completeLogin = async (remote: RemoteUser, notice: string | null): Promise<void> => {
         const current = get().user;
         if (current?.isLocal && current.id !== remote.id) {
           // Si no se puede saber, se asume que sí hay rutina activa: es lo más seguro
@@ -82,6 +87,7 @@ export const useAuthStore = create<AuthState>()(
           user: { id: remote.id, email: remote.email, displayName: null, isLocal: false },
           currentUserId: remote.id,
           pendingConfirmationEmail: null,
+          loginNotice: notice,
         });
       };
 
@@ -105,7 +111,9 @@ export const useAuthStore = create<AuthState>()(
         isAuthenticating: false,
         authError: null,
         pendingConfirmationEmail: null,
+        loginNotice: null,
 
+        dismissLoginNotice: () => set({ loginNotice: null }),
         setUser: (user) => set({ user, currentUserId: user.id }),
         clearSession: () => set({ user: null, currentUserId: null }),
 
@@ -119,7 +127,7 @@ export const useAuthStore = create<AuthState>()(
 
         signIn: (email, password) =>
           withAuth(async () => {
-            await completeLogin(await requireAuthService().signIn(email, password));
+            await completeLogin(await requireAuthService().signIn(email, password), 'Sesión iniciada.');
           }),
 
         signUp: (email, password) =>
@@ -129,8 +137,16 @@ export const useAuthStore = create<AuthState>()(
               set({ pendingConfirmationEmail: result.email });
               return 'confirmation_required' as const;
             }
-            await completeLogin(result.user);
+            await completeLogin(result.user, 'Cuenta creada. Sesión iniciada.');
             return 'signed_in' as const;
+          }),
+
+        signInWithEmailLink: (url) =>
+          withAuth(async () => {
+            const remote = await requireAuthService().createSessionFromUrl(url);
+            if (!remote) return false;
+            await completeLogin(remote, 'Email confirmado. Sesión iniciada.');
+            return true;
           }),
 
         signOut: () =>
@@ -141,13 +157,14 @@ export const useAuthStore = create<AuthState>()(
             await getSyncService()?.syncNow(user.id).catch(() => undefined);
             await requireAuthService().signOut();
             const local = newLocalUser();
-            set({ user: local, currentUserId: local.id });
+            set({ user: local, currentUserId: local.id, loginNotice: null });
             log.info('Sesión cerrada; nuevo perfil local', local.id);
           }),
 
         restoreRemoteSession: async () => {
           const remote = await getAuthService()?.getCurrentUser().catch(() => null);
-          if (remote && get().user?.id !== remote.id) await completeLogin(remote);
+          // Sesión restaurada al abrir la app: no hace falta avisar.
+          if (remote && get().user?.id !== remote.id) await completeLogin(remote, null);
         },
       };
     },

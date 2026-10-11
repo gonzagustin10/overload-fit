@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import * as Linking from 'expo-linking';
+
 import { getSupabase } from './supabase';
 
 export interface RemoteUser {
@@ -18,6 +20,38 @@ export interface AuthService {
   signOut: () => Promise<void>;
   /** Usuario de la sesión guardada (refresca el token si hace falta), o null. */
   getCurrentUser: () => Promise<RemoteUser | null>;
+  /**
+   * Inicia sesión con el link de confirmación del email (deep link a la app).
+   * Devuelve null si la URL no trae tokens de Supabase.
+   */
+  createSessionFromUrl: (url: string) => Promise<RemoteUser | null>;
+}
+
+export interface AuthServiceOptions {
+  /** A dónde vuelve el link del email de confirmación (p. ej. `overloadfit://account`). */
+  emailRedirectTo?: string;
+}
+
+export interface AuthLinkParams {
+  accessToken: string | null;
+  refreshToken: string | null;
+  error: string | null;
+}
+
+/**
+ * Lee los parámetros que Supabase agrega al redirigir: con el flujo implícito vienen en el
+ * fragmento (`#access_token=...`); los errores pueden venir en el fragmento o en la query.
+ */
+export function parseAuthLinkParams(url: string): AuthLinkParams {
+  const [beforeHash = '', fragment = ''] = url.split('#', 2);
+  const query = beforeHash.includes('?') ? beforeHash.slice(beforeHash.indexOf('?') + 1) : '';
+  const params = new URLSearchParams(query);
+  new URLSearchParams(fragment).forEach((value, key) => params.set(key, value));
+  return {
+    accessToken: params.get('access_token'),
+    refreshToken: params.get('refresh_token'),
+    error: params.get('error_code') ?? params.get('error'),
+  };
 }
 
 /** Traduce los errores más comunes de Supabase Auth a mensajes para la UI. */
@@ -29,11 +63,17 @@ export function toAuthErrorMessage(message: string): string {
     return 'Ya existe una cuenta con ese email.';
   }
   if (m.includes('password') && m.includes('at least')) return 'La contraseña es demasiado corta.';
+  if (m.includes('otp_expired') || m.includes('invalid or has expired')) {
+    return 'El link expiró o ya se usó. Si ya confirmaste tu email, iniciá sesión.';
+  }
+  if (m.includes('rate limit')) return 'Se enviaron demasiados emails. Esperá unos minutos y probá de nuevo.';
   if (m.includes('network') || m.includes('fetch')) return 'Sin conexión. Probá de nuevo cuando tengas internet.';
   return message;
 }
 
-export function createSupabaseAuthService(client: SupabaseClient): AuthService {
+export const ALREADY_REGISTERED_MESSAGE = 'Ya existe una cuenta con ese email. Iniciá sesión.';
+
+export function createSupabaseAuthService(client: SupabaseClient, options: AuthServiceOptions = {}): AuthService {
   return {
     signIn: async (email, password) => {
       const { data, error } = await client.auth.signInWithPassword({ email: email.trim(), password });
@@ -42,9 +82,16 @@ export function createSupabaseAuthService(client: SupabaseClient): AuthService {
     },
 
     signUp: async (email, password) => {
-      const { data, error } = await client.auth.signUp({ email: email.trim(), password });
+      const { data, error } = await client.auth.signUp({
+        email: email.trim(),
+        password,
+        options: options.emailRedirectTo ? { emailRedirectTo: options.emailRedirectTo } : undefined,
+      });
       if (error) throw new Error(toAuthErrorMessage(error.message));
       if (!data.user) throw new Error('No se pudo crear la cuenta.');
+      // Con confirmación de email activa, Supabase no da error si el email ya existe (para no
+      // revelar qué emails están registrados): devuelve un usuario sin identidades y no manda mail.
+      if (!data.session && data.user.identities?.length === 0) throw new Error(ALREADY_REGISTERED_MESSAGE);
       return data.session
         ? { status: 'signed_in', user: { id: data.user.id, email: data.user.email ?? null } }
         : { status: 'confirmation_required', email: email.trim() };
@@ -61,6 +108,16 @@ export function createSupabaseAuthService(client: SupabaseClient): AuthService {
       if (error || !data.session) return null;
       return { id: data.session.user.id, email: data.session.user.email ?? null };
     },
+
+    createSessionFromUrl: async (url) => {
+      const { accessToken, refreshToken, error: linkError } = parseAuthLinkParams(url);
+      if (linkError) throw new Error(toAuthErrorMessage(linkError));
+      if (!accessToken || !refreshToken) return null;
+      const { data, error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+      if (error) throw new Error(toAuthErrorMessage(error.message));
+      if (!data.user) return null;
+      return { id: data.user.id, email: data.user.email ?? null };
+    },
   };
 }
 
@@ -70,7 +127,8 @@ let defaultService: AuthService | null | undefined;
 export function getAuthService(): AuthService | null {
   if (defaultService === undefined) {
     const client = getSupabase();
-    defaultService = client ? createSupabaseAuthService(client) : null;
+    // En un development/production build: `overloadfit://account` (el scheme de app.json).
+    defaultService = client ? createSupabaseAuthService(client, { emailRedirectTo: Linking.createURL('account') }) : null;
   }
   return defaultService;
 }

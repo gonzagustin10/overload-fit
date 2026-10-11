@@ -7,11 +7,19 @@ import { View } from 'react-native';
 
 import { LoadingView, StateView } from '../components/ui/StateView';
 import { useAppBootstrap } from '../hooks/useAppBootstrap';
+import { useAuthDeepLink } from '../hooks/useAuthDeepLink';
 import { useTheme } from '../theme/theme';
+
+export const unstable_settings = {
+  // Al entrar por un deep link (p. ej. el link del email → Cuenta), las pestañas quedan debajo
+  // y el modal se puede cerrar.
+  anchor: '(tabs)',
+};
 
 export default function RootLayout() {
   const bootstrap = useAppBootstrap();
   const { colors, isDark } = useTheme();
+  useAuthDeepLink(bootstrap.status === 'ready');
 
   if (bootstrap.status !== 'ready') {
     return (

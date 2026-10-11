@@ -45,6 +45,7 @@ beforeEach(() => {
     })),
     signOut: jest.fn(async () => undefined),
     getCurrentUser: jest.fn(async () => null),
+    createSessionFromUrl: jest.fn<Promise<RemoteUser | null>, [string]>(async () => null),
   };
   syncNow.mockReset().mockResolvedValue({ pushed: {}, pulled: {} });
 
@@ -179,6 +180,28 @@ describe('restoreRemoteSession', () => {
   it('sin sesión remota no cambia nada', async () => {
     const local = store().ensureLocalUser();
     await store().restoreRemoteSession();
+    expect(store().user?.id).toBe(local.id);
+  });
+});
+
+describe('signInWithEmailLink', () => {
+  it('con un link válido inicia sesión y migra los datos locales', async () => {
+    const local = store().ensureLocalUser();
+    await createLocalDataFor(local.id);
+    auth.createSessionFromUrl.mockResolvedValueOnce({ id: REMOTE_ID, email: 'nuevo@example.com' });
+
+    expect(await store().signInWithEmailLink('overloadfit://account#access_token=a&refresh_token=b')).toBe(true);
+    expect(store().user).toMatchObject({ id: REMOTE_ID, isLocal: false });
+    expect(store().loginNotice).toBe('Email confirmado. Sesión iniciada.');
+    expect(await new RoutineRepository(db).getAll(REMOTE_ID)).toHaveLength(1);
+  });
+
+  it('un link vencido deja el error visible y conserva el perfil local', async () => {
+    const local = store().ensureLocalUser();
+    auth.createSessionFromUrl.mockRejectedValueOnce(new Error('El link expiró o ya se usó.'));
+
+    await expect(store().signInWithEmailLink('overloadfit://account#error_code=otp_expired')).rejects.toThrow();
+    expect(store().authError).toBe('El link expiró o ya se usó.');
     expect(store().user?.id).toBe(local.id);
   });
 });

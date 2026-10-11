@@ -1,5 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -15,21 +17,46 @@ type Mode = 'signIn' | 'signUp';
 
 const MIN_PASSWORD = 6;
 
+/** Cierra el modal; si se abrió desde un link y no hay pantalla debajo, va al inicio. */
+function closeAccount() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
 export default function AccountScreen() {
   const user = useAuthStore((s) => s.user);
+  const { colors } = useTheme();
+  const header = (
+    <Stack.Screen
+      options={{
+        headerRight: () => (
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={closeAccount}>
+            <Text style={[styles.subtitle, { color: colors.primary }]}>Cerrar</Text>
+          </Pressable>
+        ),
+      }}
+    />
+  );
 
   if (!isSupabaseConfigured) {
     return (
-      <StateView
-        icon="cloud-offline-outline"
-        title="Sincronización no disponible"
-        message="Esta versión de la app no tiene Supabase configurado. Tus datos se guardan solo en este teléfono."
-      />
+      <>
+        {header}
+        <StateView
+          icon="cloud-offline-outline"
+          title="Sincronización no disponible"
+          message="Esta versión de la app no tiene Supabase configurado. Tus datos se guardan solo en este teléfono."
+        />
+      </>
     );
   }
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={[styles.flex, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      {header}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {user && !user.isLocal ? <SignedInView email={user.email} /> : <AuthForm />}
       </ScrollView>
@@ -45,12 +72,32 @@ function SignedInView({ email }: { email: string | null }) {
   const syncNow = useSyncStore((s) => s.syncNow);
   const signOut = useAuthStore((s) => s.signOut);
   const isAuthenticating = useAuthStore((s) => s.isAuthenticating);
+  const loginNotice = useAuthStore((s) => s.loginNotice);
+  const dismissLoginNotice = useAuthStore((s) => s.dismissLoginNotice);
+
+  const goHome = () => {
+    dismissLoginNotice();
+    closeAccount();
+  };
 
   const statusLabel =
     status === 'syncing' ? 'Sincronizando…' : status === 'error' ? 'Error al sincronizar' : 'Sincronizado';
 
   return (
     <>
+      {loginNotice && (
+        <Card style={{ backgroundColor: colors.successMuted, borderColor: colors.success }}>
+          <View style={styles.row}>
+            <Ionicons name="checkmark-circle" size={24} color={colors.success} />
+            <Text style={[styles.subtitle, styles.flex, { color: colors.text }]}>{loginNotice}</Text>
+          </View>
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            Tus datos de este teléfono ya pasaron a tu cuenta y se van a respaldar en la nube.
+          </Text>
+          <Button title="Ir al inicio" icon="home-outline" onPress={goHome} fullWidth />
+        </Card>
+      )}
+
       <Card>
         <Text style={[styles.overline, { color: colors.textMuted }]}>Sesión iniciada</Text>
         <Text style={[styles.title, { color: colors.text }]}>{email ?? 'Cuenta'}</Text>
@@ -145,7 +192,8 @@ function AuthForm() {
       {authError && <Text style={[styles.caption, { color: colors.danger }]}>{authError}</Text>}
       {pendingConfirmationEmail && (
         <Text style={[styles.caption, { color: colors.success }]}>
-          Te enviamos un email a {pendingConfirmationEmail}. Confirmalo y después iniciá sesión.
+          Te enviamos un email a {pendingConfirmationEmail}. Abrí el link desde este teléfono y la sesión se
+          inicia sola (o confirmalo y después iniciá sesión).
         </Text>
       )}
 
