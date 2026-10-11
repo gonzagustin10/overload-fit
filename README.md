@@ -7,6 +7,58 @@ sobrecarga progresiva automática (doble progresión). Offline-first con Expo SQ
 
 📖 **Guía para usuarios:** [docs/GUIA_DE_USUARIO.md](docs/GUIA_DE_USUARIO.md) · 🗺️ [Roadmap](docs/ROADMAP.md)
 
+## Comandos
+
+Requisitos: Node 22+, un `.env` (copiá `.env.example`) y una cuenta en [expo.dev](https://expo.dev) para los builds.
+
+### Probar en el teléfono
+
+| Comando | Qué hace |
+|---|---|
+| `npm start` | Servidor de desarrollo para el **development build** (logs en vivo, Fast Refresh). Escaneá el QR desde la app "Overload Fit". |
+| `npm run start:clear` | Igual, limpiando la caché de Metro (usalo si algo se ve desactualizado o tras cambiar `metro.config.js`). |
+| `npm run start:tunnel` | Igual, por túnel: cuando el teléfono no ve la PC en la red WiFi. |
+| `npm run start:go` | Para abrir en **Expo Go** (sin notificaciones del descanso). |
+| `npm run web` | Versión web, solo para revisar pantallas (SQLite en web es alpha). |
+| `npm run logs:apk` | Logs de un APK `preview`/`production` instalado, vía USB (requiere `adb`). |
+
+En la terminal de `npm start`: **`r`** recarga · **`j`** abre React Native DevTools (Console, Network, Components) · **`m`** menú de desarrollo · **`?`** todos los atajos.
+
+### Calidad
+
+| Comando | Qué hace |
+|---|---|
+| `npm run check` | **Todo junto**: typecheck + lint + tests + expo-doctor. Correrlo antes de commitear o buildear. |
+| `npm run typecheck` | TypeScript estricto. |
+| `npm run lint` / `npm run lint:fix` | ESLint (config de Expo) / con arreglos automáticos. |
+| `npm test` / `npm run test:watch` | Tests con Jest / en modo watch. |
+| `npm run doctor` | Diagnóstico de dependencias y configuración de Expo. |
+
+### Builds (EAS)
+
+| Comando | Qué hace |
+|---|---|
+| `npm run eas:login` | Inicia sesión en EAS (una sola vez por PC). |
+| `npm run build:dev` | APK de **desarrollo**. Instalarlo una vez; recompilar solo si cambian dependencias nativas, plugins o permisos de `app.json`. |
+| `npm run build:preview` | APK de **prueba** autónomo: corre `check`, sube el `.env` a EAS y compila. |
+| `npm run build:prod` | Build de **producción** (AAB para Play Store), con los mismos pasos previos. |
+| `npm run builds` | Lista los últimos builds con su link de descarga/QR. |
+| `npm run env:push:preview` | Sube las variables del `.env` al entorno `preview` de EAS (lo hace `build:preview` solo). |
+
+### Supabase
+
+| Comando | Qué hace |
+|---|---|
+| `npm run seed:generate` | Regenera `supabase/seed.sql` desde el catálogo de la app (`src/db/seedExercises.ts`). Después, aplicar el SQL en Supabase. |
+
+### Flujo típico
+
+```bash
+npm start                # día a día: probar cambios en el teléfono con el development build
+npm run check            # antes de commitear
+npm run build:preview    # APK para QA o para compartir
+```
+
 ## Arquitectura
 
 MVVM + Clean Architecture simplificada + Repository Pattern:
