@@ -1,0 +1,304 @@
+import { getRepositories, type Repositories } from '../../db/repositories';
+import { ExerciseRepository } from '../../db/repositories/ExerciseRepository';
+import { RoutineRepository } from '../../db/repositories/RoutineRepository';
+import { WorkoutRepository } from '../../db/repositories/WorkoutRepository';
+import { createTestDatabase } from '../../db/testing/createTestDatabase';
+import { useAuthStore } from '../useAuthStore';
+import { useWorkoutStore, type ActiveWorkout } from '../useWorkoutStore';
+
+// Repositorios reales sobre SQLite en memoria en lugar de expo-sqlite.
+jest.mock('../../db/repositories', () => ({ getRepositories: jest.fn() }));
+jest.mock('../../utils/uuid', () => ({
+  generateId: () => (require('node:crypto') as typeof import('node:crypto')).randomUUID(),
+}));
+
+const USER = '11111111-1111-4111-8111-111111111111';
+const PRESS_INCLINADO = '00000000-0000-4000-8000-000000000002';
+const JALON = '00000000-0000-4000-8000-000000000007';
+const VUELOS = '00000000-0000-4000-8000-00000000000f';
+
+const NOW = new Date('2026-10-11T10:00:00.000Z');
+
+let repos: Repositories;
+let torsoDayId: string;
+
+const store = () => useWorkoutStore.getState();
+
+function requireWorkout(): ActiveWorkout {
+  const workout = store().activeWorkout;
+  if (!workout) throw new Error('no hay sesión activa');
+  return workout;
+}
+
+const exerciseOf = (exerciseId: string) => {
+  const exercise = requireWorkout().exercises.find((e) => e.exercise.id === exerciseId);
+  if (!exercise) throw new Error(`falta ${exerciseId}`);
+  return exercise;
+};
+
+const firstSetId = (exerciseId: string): string => exerciseOf(exerciseId).sets[0]?.id ?? '';
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW });
+
+  const db = createTestDatabase();
+  repos = {
+    exercises: new ExerciseRepository(db),
+    routines: new RoutineRepository(db),
+    workouts: new WorkoutRepository(db),
+  };
+  jest.mocked(getRepositories).mockResolvedValue(repos);
+
+  useAuthStore.setState({ user: { id: USER, email: null, displayName: null }, currentUserId: USER });
+  useWorkoutStore.setState(useWorkoutStore.getInitialState());
+
+  const routine = await repos.routines.save(
+    {
+      name: 'Torso / Pierna',
+      template: 'upper_lower_4',
+      isActive: true,
+      days: [
+        {
+          name: 'Torso A',
+          exercises: [
+            { exerciseId: PRESS_INCLINADO, targetSets: 3, repRangeMin: 6, repRangeMax: 8, restSeconds: 120 },
+            { exerciseId: JALON, targetSets: 3, repRangeMin: 8, repRangeMax: 12, restSeconds: 90 },
+            { exerciseId: VUELOS, targetSets: 2, repRangeMin: 12, repRangeMax: 15, restSeconds: 60 },
+          ],
+        },
+      ],
+    },
+    USER,
+  );
+  torsoDayId = routine.days[0]?.id ?? '';
+
+  // Sesión anterior: press al tope del rango, jalón todavía no, vuelos nunca hechos.
+  const lastWeek = (exerciseId: string, weightKg: number, reps: number[]) =>
+    reps.map((r, i) => ({ exerciseId, setNumber: i + 1, weightKg, reps: r, isCompleted: true }));
+  await repos.workouts.saveWorkout(
+    {
+      splitDayId: torsoDayId,
+      splitDayName: 'Torso A',
+      startedAt: '2026-10-04T10:00:00.000Z',
+      finishedAt: '2026-10-04T11:00:00.000Z',
+    },
+    [...lastWeek(PRESS_INCLINADO, 40, [8, 8, 8]), ...lastWeek(JALON, 50, [10, 9, 8])],
+    USER,
+  );
+});
+
+afterEach(() => {
+  // Detiene el ticker si algún test dejó la sesión abierta.
+  useWorkoutStore.setState(useWorkoutStore.getInitialState());
+  jest.clearAllTimers();
+  jest.useRealTimers();
+});
+
+describe('startWorkoutFromRoutineDay', () => {
+  it('inicia la sesión con las series precargadas según la sobrecarga progresiva', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+
+    const workout = requireWorkout();
+    expect(workout.splitDayName).toBe('Torso A');
+    expect(workout.exercises.map((e) => e.exercise.id)).toEqual([PRESS_INCLINADO, JALON, VUELOS]);
+
+    const { suggestions } = store();
+    // Press: 8/8/8 en rango 6-8 → sube a 42.5 kg y vuelve a 6 reps.
+    expect(suggestions[PRESS_INCLINADO]).toMatchObject({ action: 'increase_weight', suggestedWeightKg: 42.5 });
+    expect(exerciseOf(PRESS_INCLINADO).sets.map((s) => [s.weightKg, s.reps])).toEqual([
+      [42.5, 6],
+      [42.5, 6],
+      [42.5, 6],
+    ]);
+    // Jalón: 10/9/8 en rango 8-12 → mantiene 50 kg y suma +1 (cerca del tope) o +2 (lejos).
+    expect(suggestions[JALON]?.action).toBe('increase_reps');
+    expect(exerciseOf(JALON).sets.map((s) => [s.weightKg, s.reps])).toEqual([
+      [50, 11],
+      [50, 11],
+      [50, 10],
+    ]);
+    // Vuelos: sin historial → peso a elegir, reps en el piso del rango.
+    expect(suggestions[VUELOS]?.action).toBe('start');
+    expect(exerciseOf(VUELOS).sets.map((s) => [s.weightKg, s.reps])).toEqual([
+      [0, 12],
+      [0, 12],
+    ]);
+
+    // Quedó persistida como sesión activa.
+    const persisted = await repos.workouts.getActiveWorkout(USER);
+    expect(persisted?.id).toBe(workout.id);
+    expect(persisted?.sets).toHaveLength(8);
+  });
+
+  it('no permite iniciar una segunda sesión en paralelo', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    await expect(store().startWorkoutFromRoutineDay(torsoDayId)).rejects.toThrow('Ya hay una sesión');
+  });
+
+  it('informa el error si el día no existe', async () => {
+    await expect(store().startWorkoutFromRoutineDay('no-existe')).rejects.toThrow('no existe');
+    expect(store().error).toMatch('no existe');
+    expect(store().activeWorkout).toBeNull();
+  });
+});
+
+describe('updateSet', () => {
+  it('actualiza de forma inmutable y autoguarda', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const before = requireWorkout();
+    const pressBefore = exerciseOf(PRESS_INCLINADO);
+    const jalonBefore = exerciseOf(JALON);
+    const setId = firstSetId(PRESS_INCLINADO);
+
+    await store().updateSet(setId, { weightKg: 45, reps: 5 });
+
+    const after = requireWorkout();
+    expect(after).not.toBe(before);
+    expect(exerciseOf(PRESS_INCLINADO)).not.toBe(pressBefore);
+    expect(exerciseOf(JALON)).toBe(jalonBefore); // lo no tocado conserva la referencia
+    expect(pressBefore.sets[0]).toMatchObject({ weightKg: 42.5, reps: 6 }); // el estado previo no mutó
+    expect(exerciseOf(PRESS_INCLINADO).sets[0]).toMatchObject({ weightKg: 45, reps: 5 });
+
+    const persisted = await repos.workouts.getWorkoutById(after.id, USER);
+    expect(persisted?.sets.find((s) => s.id === setId)).toMatchObject({ weightKg: 45, reps: 5 });
+  });
+
+  it('agrupa cambios rápidos en guardados secuenciales con el último estado', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const saveSpy = jest.spyOn(repos.workouts, 'saveWorkout');
+    const setId = firstSetId(JALON);
+
+    const saves = [50, 52.5, 55, 57.5].map((weightKg) => store().updateSet(setId, { weightKg }));
+    await Promise.all(saves);
+
+    expect(saveSpy.mock.calls.length).toBeLessThan(4);
+    const persisted = await repos.workouts.getWorkoutById(requireWorkout().id, USER);
+    expect(persisted?.sets.find((s) => s.id === setId)?.weightKg).toBe(57.5);
+  });
+
+  it('rechaza valores inválidos sin tocar el estado', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const before = requireWorkout();
+
+    expect(() => store().updateSet(firstSetId(JALON), { reps: -1 })).toThrow('repeticiones');
+    expect(requireWorkout()).toBe(before);
+  });
+});
+
+describe('completeSet y temporizador de descanso', () => {
+  it('marca la serie y arranca el descanso configurado para el ejercicio', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const setId = firstSetId(PRESS_INCLINADO);
+
+    await store().completeSet(setId);
+
+    expect(exerciseOf(PRESS_INCLINADO).sets[0]).toMatchObject({
+      isCompleted: true,
+      completedAt: NOW.toISOString(),
+    });
+    expect(store().restTimer).toMatchObject({
+      status: 'running',
+      exerciseId: PRESS_INCLINADO,
+      totalSeconds: 120,
+      remainingSeconds: 120,
+    });
+
+    const persisted = await repos.workouts.getWorkoutById(requireWorkout().id, USER);
+    expect(persisted?.sets.find((s) => s.id === setId)?.isCompleted).toBe(true);
+  });
+
+  it('descuenta el descanso con el ticker, se puede pausar y termina solo', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    await store().completeSet(firstSetId(JALON)); // 90 s
+
+    jest.advanceTimersByTime(30_000);
+    expect(store().restTimer.remainingSeconds).toBe(60);
+    expect(store().elapsedSeconds).toBe(30);
+
+    store().pauseRestTimer();
+    jest.advanceTimersByTime(20_000);
+    expect(store().restTimer).toMatchObject({ status: 'paused', remainingSeconds: 60 });
+    expect(store().elapsedSeconds).toBe(50); // el cronómetro de la sesión sigue
+
+    store().resumeRestTimer();
+    store().addRestTime(15);
+    jest.advanceTimersByTime(74_000);
+    expect(store().restTimer.remainingSeconds).toBe(1);
+
+    jest.advanceTimersByTime(1_000);
+    expect(store().restTimer.status).toBe('idle');
+  });
+
+  it('completar una serie ya completada no reinicia el descanso', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const setId = firstSetId(JALON);
+    await store().completeSet(setId);
+    jest.advanceTimersByTime(10_000);
+
+    await store().completeSet(setId);
+    expect(store().restTimer.remainingSeconds).toBe(80);
+  });
+
+  it('desmarcar una serie limpia completedAt', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const setId = firstSetId(JALON);
+    await store().completeSet(setId);
+    await store().updateSet(setId, { isCompleted: false });
+
+    expect(exerciseOf(JALON).sets[0]).toMatchObject({ isCompleted: false, completedAt: null });
+  });
+});
+
+describe('finishWorkout', () => {
+  it('finaliza, guarda, limpia el estado y alimenta la próxima sugerencia', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const workoutId = requireWorkout().id;
+    for (const set of exerciseOf(PRESS_INCLINADO).sets) {
+      await store().completeSet(set.id);
+    }
+    jest.advanceTimersByTime(45 * 60_000);
+
+    const saved = await store().finishWorkout();
+
+    expect(saved.id).toBe(workoutId);
+    expect(saved.finishedAt).toBe('2026-10-11T10:45:00.000Z');
+    expect(store().activeWorkout).toBeNull();
+    expect(store().restTimer.status).toBe('idle');
+    expect(jest.getTimerCount()).toBe(0); // ticker detenido
+
+    expect(await repos.workouts.getActiveWorkout(USER)).toBeNull();
+    const last = await repos.workouts.getLastSessionForExercise(PRESS_INCLINADO, USER);
+    expect(last?.workoutLog.id).toBe(workoutId);
+    expect(last?.sets.filter((s) => s.isCompleted)).toHaveLength(3);
+  });
+});
+
+describe('resumeWorkoutIfActive', () => {
+  it('recupera la sesión en curso tras un cierre inesperado', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const setId = firstSetId(PRESS_INCLINADO);
+    await store().updateSet(setId, { weightKg: 45 });
+    await store().completeSet(setId);
+    const original = requireWorkout();
+
+    // Simula que la app se cerró: se pierde el estado en memoria.
+    useWorkoutStore.setState(useWorkoutStore.getInitialState());
+    jest.clearAllTimers();
+    jest.advanceTimersByTime(10 * 60_000);
+
+    expect(await store().resumeWorkoutIfActive()).toBe(true);
+
+    const resumed = requireWorkout();
+    expect(resumed.id).toBe(original.id);
+    expect(resumed.exercises.map((e) => e.exercise.id)).toEqual([PRESS_INCLINADO, JALON, VUELOS]);
+    expect(exerciseOf(PRESS_INCLINADO)).toMatchObject({ restSeconds: 120, repRangeMin: 6, repRangeMax: 8 });
+    expect(exerciseOf(PRESS_INCLINADO).sets[0]).toMatchObject({ weightKg: 45, isCompleted: true });
+    expect(store().elapsedSeconds).toBe(600);
+    expect(store().suggestions[PRESS_INCLINADO]?.action).toBe('increase_weight');
+  });
+
+  it('devuelve false si no hay sesión en curso', async () => {
+    expect(await store().resumeWorkoutIfActive()).toBe(false);
+    expect(store().activeWorkout).toBeNull();
+  });
+});

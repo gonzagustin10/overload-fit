@@ -237,6 +237,21 @@ describe('WorkoutRepository', () => {
     });
   });
 
+  describe('getActiveWorkout', () => {
+    it('devuelve la sesión en curso del usuario con sus series', async () => {
+      await repo.saveWorkout(workout(1), sets(PRESS_INCLINADO, 40, [8]), USER); // finalizada
+      await repo.saveWorkout(workout(2, false), sets(JALON, 50, [10]), OTHER_USER); // ajena
+      const active = await repo.saveWorkout(workout(3, false), sets(PRESS_INCLINADO, 42.5, [6, 6]), USER);
+
+      const found = await repo.getActiveWorkout(USER);
+      expect(found?.id).toBe(active.id);
+      expect(found?.sets).toHaveLength(2);
+
+      await repo.softDeleteWorkout(active.id, USER);
+      expect(await repo.getActiveWorkout(USER)).toBeNull();
+    });
+  });
+
   describe('softDeleteWorkout', () => {
     it('borra lógicamente la sesión y sus series en cascada', async () => {
       const saved = await repo.saveWorkout(workout(1), sets(PRESS_INCLINADO, 40, [8, 8, 8]), USER);

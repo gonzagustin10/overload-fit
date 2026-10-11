@@ -145,6 +145,18 @@ export class WorkoutRepository {
     return { ...mapWorkoutLog(workout), sets: rows.map(mapSetLog) };
   }
 
+  /** La sesión en curso (sin finished_at) más reciente del usuario, para retomarla. */
+  async getActiveWorkout(userId: UUID): Promise<WorkoutWithSets | null> {
+    const workout = await this.db.getFirstAsync<{ id: string }>(
+      `SELECT w.id FROM workout_logs w
+       WHERE w.user_id = $userId AND w.deleted_at IS NULL AND w.finished_at IS NULL
+       ORDER BY w.started_at DESC
+       LIMIT 1`,
+      { $userId: userId },
+    );
+    return workout ? this.getWorkoutById(workout.id, userId) : null;
+  }
+
   /**
    * Series vigentes de varias sesiones, con su ejercicio.
    * Orden: sesión → ejercicio según la rutina (los agregados "al vuelo" al final,

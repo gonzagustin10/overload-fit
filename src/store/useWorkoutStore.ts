@@ -1,0 +1,577 @@
+import { create } from 'zustand';
+
+import { getRepositories, type Repositories } from '../db/repositories';
+import type {
+  Exercise,
+  ISODateString,
+  NewSetLogDraft,
+  ProgressionSuggestion,
+  RoutineExercise,
+  SplitDayWithExercises,
+  UUID,
+  WorkoutWithSets,
+} from '../types/types';
+import { nowISO } from '../utils/dates';
+import { calculateProgression } from '../utils/progressiveOverload';
+import { generateId } from '../utils/uuid';
+import { requireUserId } from './useAuthStore';
+import { DEFAULT_EXERCISE_CONFIG } from './useRoutineStore';
+import { toErrorMessage } from './storeUtils';
+
+// ---------------------------------------------------------------------------
+// Tipos de la sesión activa (ViewModel)
+// ---------------------------------------------------------------------------
+
+export interface ActiveSet {
+  id: UUID;
+  setNumber: number;
+  weightKg: number;
+  reps: number;
+  isCompleted: boolean;
+  isWarmup: boolean;
+  rpe: number | null;
+  completedAt: ISODateString | null;
+}
+
+export interface ActiveExercise {
+  exercise: Exercise;
+  /** null → ejercicio que ya no está en la rutina (o agregado fuera de ella). */
+  routineExerciseId: UUID | null;
+  targetSets: number;
+  repRangeMin: number;
+  repRangeMax: number;
+  restSeconds: number;
+  weightIncrementKg: number | null;
+  sets: ActiveSet[];
+}
+
+export interface ActiveWorkout {
+  id: UUID;
+  splitDayId: UUID | null;
+  splitDayName: string;
+  startedAt: ISODateString;
+  notes: string | null;
+  exercises: ActiveExercise[];
+}
+
+export type RestTimerStatus = 'idle' | 'running' | 'paused';
+
+export interface RestTimer {
+  status: RestTimerStatus;
+  /** Ejercicio que disparó el descanso. */
+  exerciseId: UUID | null;
+  totalSeconds: number;
+  remainingSeconds: number;
+  /**
+   * Epoch ms en que termina (solo con status 'running'). El tiempo restante se calcula
+   * contra el reloj, así no se desfasa si la app pasa a segundo plano.
+   */
+  endsAt: number | null;
+}
+
+export type SetUpdate = Partial<Pick<ActiveSet, 'weightKg' | 'reps' | 'isCompleted' | 'isWarmup' | 'rpe'>>;
+
+interface WorkoutState {
+  activeWorkout: ActiveWorkout | null;
+  elapsedSeconds: number;
+  restTimer: RestTimer;
+  /** Sugerencia de sobrecarga progresiva por exerciseId. */
+  suggestions: Record<UUID, ProgressionSuggestion>;
+  isLoading: boolean;
+  isSaving: boolean;
+  error: string | null;
+
+  startWorkoutFromRoutineDay: (routineDayId: UUID) => Promise<void>;
+  /** Actualiza la serie al instante y devuelve la promesa del autoguardado. */
+  updateSet: (setLogId: UUID, fields: SetUpdate) => Promise<void>;
+  /** Marca la serie completada e inicia el descanso configurado para su ejercicio. */
+  completeSet: (setLogId: UUID) => Promise<void>;
+  finishWorkout: () => Promise<WorkoutWithSets>;
+  /** Descarta la sesión en curso (borrado lógico). */
+  discardWorkout: () => Promise<void>;
+  /** @returns true si había una sesión en curso y se recuperó. */
+  resumeWorkoutIfActive: () => Promise<boolean>;
+
+  pauseRestTimer: () => void;
+  resumeRestTimer: () => void;
+  skipRestTimer: () => void;
+  addRestTime: (seconds: number) => void;
+  /** Recalcula cronómetro y descanso contra el reloj. Lo llama el ticker cada segundo. */
+  tick: () => void;
+}
+
+const TICK_MS = 1000;
+
+const IDLE_REST_TIMER: RestTimer = {
+  status: 'idle',
+  exerciseId: null,
+  totalSeconds: 0,
+  remainingSeconds: 0,
+  endsAt: null,
+};
+
+const INITIAL_STATE = {
+  activeWorkout: null,
+  elapsedSeconds: 0,
+  restTimer: IDLE_REST_TIMER,
+  suggestions: {},
+  isLoading: false,
+  isSaving: false,
+  error: null,
+} satisfies Partial<WorkoutState>;
+
+// ---------------------------------------------------------------------------
+// Helpers puros
+// ---------------------------------------------------------------------------
+
+type Prescription = Pick<
+  RoutineExercise,
+  'exerciseId' | 'targetSets' | 'repRangeMin' | 'repRangeMax' | 'weightIncrementKg'
+>;
+
+const secondsSince = (iso: ISODateString, now: number): number =>
+  Math.max(0, Math.floor((now - Date.parse(iso)) / 1000));
+
+/** Sugerencias en paralelo a partir de la última sesión finalizada de cada ejercicio. */
+async function computeSuggestions(
+  repos: Repositories,
+  prescriptions: readonly Prescription[],
+  userId: UUID,
+): Promise<Record<UUID, ProgressionSuggestion>> {
+  const entries = await Promise.all(
+    prescriptions.map(async (p) => {
+      const last = await repos.workouts.getLastSessionForExercise(p.exerciseId, userId);
+      return [p.exerciseId, calculateProgression(p, last?.sets ?? [])] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
+}
+
+/** Series iniciales precargadas con la sugerencia (peso 0 si no hay historial). */
+const setsFromSuggestion = (suggestion: ProgressionSuggestion): ActiveSet[] =>
+  suggestion.sets.map((s) => ({
+    id: generateId(),
+    setNumber: s.setNumber,
+    weightKg: s.weightKg ?? 0,
+    reps: s.targetReps,
+    isCompleted: false,
+    isWarmup: false,
+    rpe: null,
+    completedAt: null,
+  }));
+
+const toSetDrafts = (workout: ActiveWorkout): NewSetLogDraft[] =>
+  workout.exercises.flatMap((ex) =>
+    ex.sets.map((s) => ({
+      id: s.id,
+      exerciseId: ex.exercise.id,
+      routineExerciseId: ex.routineExerciseId,
+      setNumber: s.setNumber,
+      weightKg: s.weightKg,
+      reps: s.reps,
+      isCompleted: s.isCompleted,
+      isWarmup: s.isWarmup,
+      rpe: s.rpe,
+      completedAt: s.completedAt,
+    })),
+  );
+
+function findSet(workout: ActiveWorkout, setId: UUID): { exercise: ActiveExercise; set: ActiveSet } {
+  for (const exercise of workout.exercises) {
+    const set = exercise.sets.find((s) => s.id === setId);
+    if (set) return { exercise, set };
+  }
+  throw new Error(`La serie ${setId} no existe en la sesión activa.`);
+}
+
+function validateSetUpdate(fields: SetUpdate): void {
+  if (fields.weightKg !== undefined && (!Number.isFinite(fields.weightKg) || fields.weightKg < 0)) {
+    throw new Error('El peso no puede ser negativo.');
+  }
+  if (fields.reps !== undefined && (!Number.isInteger(fields.reps) || fields.reps < 0)) {
+    throw new Error('Las repeticiones deben ser un entero mayor o igual a 0.');
+  }
+  if (fields.rpe != null && (fields.rpe < 1 || fields.rpe > 10)) {
+    throw new Error('El RPE debe estar entre 1 y 10.');
+  }
+}
+
+/** Reconstruye la sesión activa desde la DB (para retomarla tras un cierre inesperado). */
+async function rebuildActiveWorkout(
+  repos: Repositories,
+  workout: WorkoutWithSets,
+  day: SplitDayWithExercises | null,
+): Promise<ActiveWorkout> {
+  const setsByExercise = new Map<UUID, WorkoutWithSets['sets']>();
+  for (const set of workout.sets) {
+    setsByExercise.set(set.exerciseId, [...(setsByExercise.get(set.exerciseId) ?? []), set]);
+  }
+
+  const exercises: ActiveExercise[] = [];
+  for (const [exerciseId, sets] of setsByExercise) {
+    const routineExercise =
+      day?.exercises.find((re) => re.id === sets[0]?.routineExerciseId) ??
+      day?.exercises.find((re) => re.exerciseId === exerciseId);
+    const exercise = routineExercise?.exercise ?? (await repos.exercises.getById(exerciseId));
+    if (!exercise) continue;
+
+    const config = routineExercise ?? DEFAULT_EXERCISE_CONFIG;
+    exercises.push({
+      exercise,
+      routineExerciseId: routineExercise?.id ?? null,
+      targetSets: config.targetSets,
+      repRangeMin: config.repRangeMin,
+      repRangeMax: config.repRangeMax,
+      restSeconds: config.restSeconds,
+      weightIncrementKg: config.weightIncrementKg ?? null,
+      sets: sets.map((s) => ({
+        id: s.id,
+        setNumber: s.setNumber,
+        weightKg: s.weightKg,
+        reps: s.reps,
+        isCompleted: s.isCompleted,
+        isWarmup: s.isWarmup,
+        rpe: s.rpe,
+        completedAt: s.completedAt,
+      })),
+    });
+  }
+
+  return {
+    id: workout.id,
+    splitDayId: workout.splitDayId,
+    splitDayName: workout.splitDayName,
+    startedAt: workout.startedAt,
+    notes: workout.notes,
+    exercises,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Store
+// ---------------------------------------------------------------------------
+
+export const useWorkoutStore = create<WorkoutState>()((set, get) => {
+  // --- Ticker (cronómetro + descanso) -------------------------------------
+  let ticker: ReturnType<typeof setInterval> | null = null;
+
+  const startTicker = (): void => {
+    stopTicker();
+    ticker = setInterval(() => get().tick(), TICK_MS);
+  };
+
+  const stopTicker = (): void => {
+    if (ticker !== null) clearInterval(ticker);
+    ticker = null;
+  };
+
+  // --- Autoguardado ---------------------------------------------------------
+  // Nunca hay dos transacciones en vuelo, y los cambios que llegan mientras se guarda
+  // se agrupan en un único guardado posterior con el estado más reciente.
+  let saveLoop: Promise<void> | null = null;
+  let saveRequested = false;
+  let finishing = false;
+
+  const persist = async (workout: ActiveWorkout, finishedAt: ISODateString | null) => {
+    const { workouts } = await getRepositories();
+    return workouts.saveWorkout(
+      {
+        id: workout.id,
+        splitDayId: workout.splitDayId,
+        splitDayName: workout.splitDayName,
+        startedAt: workout.startedAt,
+        finishedAt,
+        notes: workout.notes,
+      },
+      toSetDrafts(workout),
+      requireUserId(),
+    );
+  };
+
+  const requestSave = (): Promise<void> => {
+    saveRequested = true;
+    saveLoop ??= (async () => {
+      set({ isSaving: true });
+      try {
+        while (saveRequested) {
+          saveRequested = false;
+          const workout = get().activeWorkout;
+          if (!workout) break;
+          await persist(workout, null);
+        }
+        set({ error: null });
+      } catch (error) {
+        set({ error: `No se pudo guardar: ${toErrorMessage(error)}` });
+      } finally {
+        set({ isSaving: false });
+        saveLoop = null;
+      }
+    })();
+    return saveLoop;
+  };
+
+  // --- Mutaciones inmutables --------------------------------------------------
+  const applySetUpdate = (setLogId: UUID, fields: SetUpdate): void => {
+    const workout = get().activeWorkout;
+    if (!workout) throw new Error('No hay una sesión en curso.');
+    if (finishing) throw new Error('La sesión se está finalizando.');
+    validateSetUpdate(fields);
+    findSet(workout, setLogId); // valida que exista
+
+    set({
+      activeWorkout: {
+        ...workout,
+        exercises: workout.exercises.map((ex) =>
+          ex.sets.some((s) => s.id === setLogId)
+            ? {
+                ...ex,
+                sets: ex.sets.map((s) => {
+                  if (s.id !== setLogId) return s;
+                  const next = { ...s, ...fields };
+                  if (fields.isCompleted !== undefined) {
+                    next.completedAt = fields.isCompleted ? (s.completedAt ?? nowISO()) : null;
+                  }
+                  return next;
+                }),
+              }
+            : ex,
+        ),
+      },
+    });
+  };
+
+  const startRestTimer = (exerciseId: UUID, seconds: number): void => {
+    set({
+      restTimer:
+        seconds > 0
+          ? {
+              status: 'running',
+              exerciseId,
+              totalSeconds: seconds,
+              remainingSeconds: seconds,
+              endsAt: Date.now() + seconds * 1000,
+            }
+          : IDLE_REST_TIMER,
+    });
+  };
+
+  const resetSession = (): void => {
+    stopTicker();
+    set({ ...INITIAL_STATE });
+  };
+
+  return {
+    ...INITIAL_STATE,
+
+    startWorkoutFromRoutineDay: async (routineDayId) => {
+      if (get().activeWorkout) throw new Error('Ya hay una sesión en curso.');
+      set({ isLoading: true, error: null });
+
+      try {
+        const userId = requireUserId();
+        const repos = await getRepositories();
+        const day = await repos.routines.getDayById(routineDayId, userId);
+        if (!day) throw new Error('El día de rutina no existe.');
+
+        const suggestions = await computeSuggestions(repos, day.exercises, userId);
+
+        const exercises: ActiveExercise[] = day.exercises.map((re) => {
+          const suggestion = suggestions[re.exerciseId];
+          return {
+            exercise: re.exercise,
+            routineExerciseId: re.id,
+            targetSets: re.targetSets,
+            repRangeMin: re.repRangeMin,
+            repRangeMax: re.repRangeMax,
+            restSeconds: re.restSeconds,
+            weightIncrementKg: re.weightIncrementKg,
+            sets: suggestion ? setsFromSuggestion(suggestion) : [],
+          };
+        });
+
+        const startedAt = nowISO();
+        const draft: Omit<ActiveWorkout, 'id'> = {
+          splitDayId: day.id,
+          splitDayName: day.name,
+          startedAt,
+          notes: null,
+          exercises,
+        };
+
+        // Primer guardado sin id: el repositorio crea la sesión y devuelve su id.
+        const { workouts } = repos;
+        const saved = await workouts.saveWorkout(
+          { splitDayId: day.id, splitDayName: day.name, startedAt, finishedAt: null },
+          toSetDrafts({ ...draft, id: '' }),
+          userId,
+        );
+
+        set({
+          activeWorkout: { ...draft, id: saved.id },
+          suggestions,
+          elapsedSeconds: 0,
+          restTimer: IDLE_REST_TIMER,
+          isLoading: false,
+        });
+        startTicker();
+      } catch (error) {
+        set({ isLoading: false, error: toErrorMessage(error) });
+        throw error;
+      }
+    },
+
+    updateSet: (setLogId, fields) => {
+      applySetUpdate(setLogId, fields);
+      return requestSave();
+    },
+
+    completeSet: (setLogId) => {
+      const workout = get().activeWorkout;
+      if (!workout) throw new Error('No hay una sesión en curso.');
+      const { exercise, set: current } = findSet(workout, setLogId);
+      if (current.isCompleted) return Promise.resolve();
+
+      applySetUpdate(setLogId, { isCompleted: true });
+      startRestTimer(exercise.exercise.id, exercise.restSeconds);
+      return requestSave();
+    },
+
+    finishWorkout: async () => {
+      const workout = get().activeWorkout;
+      if (!workout) throw new Error('No hay una sesión en curso.');
+
+      finishing = true;
+      stopTicker();
+      set({ restTimer: IDLE_REST_TIMER, isSaving: true });
+      try {
+        await saveLoop; // que termine cualquier autoguardado en curso
+        const saved = await persist(get().activeWorkout ?? workout, nowISO());
+        resetSession();
+        return saved;
+      } catch (error) {
+        set({ isSaving: false, error: `No se pudo finalizar: ${toErrorMessage(error)}` });
+        startTicker();
+        throw error;
+      } finally {
+        finishing = false;
+      }
+    },
+
+    discardWorkout: async () => {
+      const workout = get().activeWorkout;
+      if (!workout) return;
+      finishing = true;
+      stopTicker();
+      try {
+        await saveLoop;
+        const { workouts } = await getRepositories();
+        await workouts.softDeleteWorkout(workout.id, requireUserId());
+        resetSession();
+      } catch (error) {
+        set({ error: toErrorMessage(error) });
+        startTicker();
+        throw error;
+      } finally {
+        finishing = false;
+      }
+    },
+
+    resumeWorkoutIfActive: async () => {
+      if (get().activeWorkout) return true;
+      set({ isLoading: true, error: null });
+
+      try {
+        const userId = requireUserId();
+        const repos = await getRepositories();
+        const workout = await repos.workouts.getActiveWorkout(userId);
+        if (!workout) {
+          set({ isLoading: false });
+          return false;
+        }
+
+        const day = workout.splitDayId
+          ? await repos.routines.getDayById(workout.splitDayId, userId)
+          : null;
+        const activeWorkout = await rebuildActiveWorkout(repos, workout, day);
+        const suggestions = await computeSuggestions(
+          repos,
+          activeWorkout.exercises.map((ex) => ({ ...ex, exerciseId: ex.exercise.id })),
+          userId,
+        );
+
+        set({
+          activeWorkout,
+          suggestions,
+          elapsedSeconds: secondsSince(activeWorkout.startedAt, Date.now()),
+          restTimer: IDLE_REST_TIMER,
+          isLoading: false,
+        });
+        startTicker();
+        return true;
+      } catch (error) {
+        set({ isLoading: false, error: toErrorMessage(error) });
+        return false;
+      }
+    },
+
+    pauseRestTimer: () => {
+      const { restTimer } = get();
+      if (restTimer.status !== 'running' || restTimer.endsAt === null) return;
+      set({
+        restTimer: {
+          ...restTimer,
+          status: 'paused',
+          remainingSeconds: Math.max(0, Math.ceil((restTimer.endsAt - Date.now()) / 1000)),
+          endsAt: null,
+        },
+      });
+    },
+
+    resumeRestTimer: () => {
+      const { restTimer } = get();
+      if (restTimer.status !== 'paused') return;
+      set({
+        restTimer: {
+          ...restTimer,
+          status: 'running',
+          endsAt: Date.now() + restTimer.remainingSeconds * 1000,
+        },
+      });
+    },
+
+    skipRestTimer: () => set({ restTimer: IDLE_REST_TIMER }),
+
+    addRestTime: (seconds) => {
+      const { restTimer } = get();
+      if (restTimer.status === 'idle') return;
+      const remainingSeconds = Math.max(0, restTimer.remainingSeconds + seconds);
+      set({
+        restTimer: {
+          ...restTimer,
+          totalSeconds: Math.max(0, restTimer.totalSeconds + seconds),
+          remainingSeconds,
+          endsAt: restTimer.endsAt === null ? null : restTimer.endsAt + seconds * 1000,
+        },
+      });
+    },
+
+    tick: () => {
+      const { activeWorkout, restTimer, elapsedSeconds } = get();
+      if (!activeWorkout) return;
+
+      const now = Date.now();
+      const nextElapsed = secondsSince(activeWorkout.startedAt, now);
+      let nextRest = restTimer;
+
+      if (restTimer.status === 'running' && restTimer.endsAt !== null) {
+        const remainingSeconds = Math.max(0, Math.ceil((restTimer.endsAt - now) / 1000));
+        nextRest = remainingSeconds === 0 ? IDLE_REST_TIMER : { ...restTimer, remainingSeconds };
+      }
+
+      // Evita renders si nada cambió.
+      if (nextElapsed !== elapsedSeconds || nextRest !== restTimer) {
+        set({ elapsedSeconds: nextElapsed, restTimer: nextRest });
+      }
+    },
+  };
+});

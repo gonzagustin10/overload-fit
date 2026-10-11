@@ -199,6 +199,35 @@ describe('RoutineRepository', () => {
     await expect(repo.save(draft, USER)).rejects.toThrow('máximo de repeticiones');
   });
 
+  it('getDayById devuelve el día con sus ejercicios, solo para su dueño', async () => {
+    const saved = await repo.save(upperLowerDraft(), USER);
+    const dayId = saved.days[0]?.id ?? '';
+
+    const day = await repo.getDayById(dayId, USER);
+    expect(day?.name).toBe('Torso A');
+    expect(day?.exercises.map((e) => e.exercise.name)).toEqual([
+      'Press inclinado con mancuernas',
+      'Jalón al pecho',
+    ]);
+    expect(await repo.getDayById(dayId, OTHER_USER)).toBeNull();
+
+    await repo.softDelete(saved.id, USER);
+    expect(await repo.getDayById(dayId, USER)).toBeNull();
+  });
+
+  it('setActive cambia la rutina activa', async () => {
+    const first = await repo.save(upperLowerDraft(), USER);
+    const second = await repo.save({ ...upperLowerDraft(), name: 'PPL' }, USER);
+
+    expect(await repo.setActive(first.id, USER)).toBe(true);
+    const all = await repo.getAll(USER);
+    expect(all.find((s) => s.isActive)?.id).toBe(first.id);
+    expect(all.filter((s) => s.isActive)).toHaveLength(1);
+
+    expect(await repo.setActive(second.id, OTHER_USER)).toBe(false);
+    expect(await repo.setActive('no-existe', USER)).toBe(false);
+  });
+
   it('borra lógicamente la rutina en cascada y queda pendiente de sync', async () => {
     const saved = await repo.save(upperLowerDraft(), USER);
 

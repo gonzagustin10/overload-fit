@@ -50,6 +50,36 @@ export class RoutineRepository {
     return split ?? null;
   }
 
+  /** Un día vigente (de una rutina vigente del usuario) con sus ejercicios, en orden. */
+  async getDayById(dayId: UUID, userId: UUID): Promise<SplitDayWithExercises | null> {
+    const params = { $dayId: dayId, $userId: userId };
+    const where = `d.id = $dayId AND s.user_id = $userId AND s.deleted_at IS NULL AND d.deleted_at IS NULL`;
+
+    const day = await this.db.getFirstAsync<SplitDayRow>(
+      `SELECT d.* FROM split_days d
+       JOIN split_configs s ON s.id = d.split_id
+       WHERE ${where}`,
+      params,
+    );
+    if (!day) return null;
+
+    const rows = await this.db.getAllAsync<RoutineExerciseRow & PrefixedExerciseRow>(
+      `SELECT re.*, ${PREFIXED_EXERCISE_SELECT}
+       FROM routine_exercises re
+       JOIN split_days d ON d.id = re.split_day_id
+       JOIN split_configs s ON s.id = d.split_id
+       JOIN exercises e ON e.id = re.exercise_id
+       WHERE ${where} AND re.deleted_at IS NULL
+       ORDER BY re.position`,
+      params,
+    );
+
+    return {
+      ...mapSplitDay(day),
+      exercises: rows.map((row) => ({ ...mapRoutineExercise(row), exercise: mapPrefixedExercise(row) })),
+    };
+  }
+
   /**
    * 3 consultas en total (splits, días, ejercicios) sin importar cuántas rutinas haya,
    * y se arma el árbol en memoria. Evita el problema N+1.
@@ -263,6 +293,35 @@ export class RoutineRepository {
     const saved = await this.getById(splitId, userId);
     if (!saved) throw new Error(`No se pudo leer la rutina guardada ${splitId}.`);
     return saved;
+  }
+
+  /**
+   * Marca una rutina como la activa y desactiva el resto del usuario.
+   * @returns false si la rutina no existe, no es del usuario o está borrada.
+   */
+  async setActive(splitId: UUID, userId: UUID): Promise<boolean> {
+    const now = nowISO();
+    let updated = false;
+
+    await this.db.withExclusiveTransactionAsync(async (txn) => {
+      const exists = await txn.getFirstAsync<{ id: string }>(
+        `SELECT id FROM split_configs
+         WHERE id = $splitId AND user_id = $userId AND deleted_at IS NULL`,
+        { $splitId: splitId, $userId: userId },
+      );
+      if (!exists) return;
+      updated = true;
+
+      // Solo se tocan las filas que realmente cambian (evita syncs innecesarios).
+      await txn.runAsync(
+        `UPDATE split_configs
+         SET is_active = (id = $splitId), updated_at = $now, sync_status = 'pending'
+         WHERE user_id = $userId AND deleted_at IS NULL AND is_active != (id = $splitId)`,
+        { $splitId: splitId, $userId: userId, $now: now },
+      );
+    });
+
+    return updated;
   }
 
   /**
