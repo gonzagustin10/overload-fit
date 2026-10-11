@@ -223,6 +223,13 @@ En **Historial** ves tus entrenamientos terminados, del más reciente al más an
 
 Deslizá hacia abajo para actualizar la lista. Al llegar al final se cargan los entrenamientos más viejos.
 
+### Borrar entrenamientos
+
+- **Una sesión:** tocá el ícono de la **papelera** en esa sesión y confirmá.
+- **Todo el historial:** tocá **Borrar historial**, arriba de la lista, y confirmá.
+
+Antes de borrar, la app siempre te pide confirmación. **No se puede deshacer**, y si tenés cuenta también se borra de la nube. Las sugerencias de peso se recalculan: si borrás todo, vuelven a empezar de cero. La sesión que tengas en curso no se borra.
+
 ---
 
 ## 8. Catálogo de ejercicios
@@ -250,8 +257,10 @@ Sin cuenta, tus datos viven **solo en tu teléfono**: si lo perdés o desinstal�
 
 1. En **Entrenar**, tocá el ícono de **Cuenta** (arriba a la derecha).
 2. Tocá **¿No tenés cuenta? Registrate**, ingresá tu email y una contraseña de al menos 6 caracteres, y tocá **Crear cuenta**.
-3. Te llega un **email de confirmación**. Abrilo y confirmá tu cuenta.
-4. Volvé a la app e **iniciá sesión** con tu email y contraseña.
+3. Te llega un **email de confirmación**. Abrí el link **desde el mismo teléfono**: se abre Overload Fit y la sesión se inicia sola ("Email confirmado. Sesión iniciada.").
+4. Si abriste el link en otro dispositivo, la cuenta igual queda confirmada: volvé a la app e **iniciá sesión** con tu email y contraseña.
+
+Si el email ya tiene una cuenta, la app te avisa para que inicies sesión en vez de registrarte.
 
 > **Lo que ya registraste pasa a tu cuenta.** Rutinas, entrenamientos e historial se conservan y se suben a la nube.
 
