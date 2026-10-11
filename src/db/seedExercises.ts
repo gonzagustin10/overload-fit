@@ -30,6 +30,7 @@ export const SEED_EXERCISES: readonly SeedExercise[] = [
   { id: id(9), name: 'Remo Gironda', muscleGroup: 'back', secondaryMuscleGroups: ['biceps'], equipment: 'cable' },
   { id: id(10), name: 'Remo con barra', muscleGroup: 'back', secondaryMuscleGroups: ['biceps', 'hamstrings'], equipment: 'barbell' },
   { id: id(11), name: 'Remo con mancuerna a una mano', muscleGroup: 'back', secondaryMuscleGroups: ['biceps'], equipment: 'dumbbell' },
+  { id: id(45), name: 'Remo en T', muscleGroup: 'back', secondaryMuscleGroups: ['biceps'], equipment: 'barbell' },
   { id: id(12), name: 'Pullover en polea', muscleGroup: 'back', secondaryMuscleGroups: [], equipment: 'cable' },
 
   // Hombros
@@ -40,6 +41,7 @@ export const SEED_EXERCISES: readonly SeedExercise[] = [
   { id: id(16), name: 'Vuelos laterales en polea', muscleGroup: 'shoulders', secondaryMuscleGroups: [], equipment: 'cable' },
   { id: id(17), name: 'Face pull', muscleGroup: 'shoulders', secondaryMuscleGroups: ['back'], equipment: 'cable' },
   { id: id(18), name: 'Pájaros (deltoides posterior)', muscleGroup: 'shoulders', secondaryMuscleGroups: ['back'], equipment: 'dumbbell' },
+  { id: id(46), name: 'Posterior en máquina (peck deck)', muscleGroup: 'shoulders', secondaryMuscleGroups: ['back'], equipment: 'machine' },
 
   // Bíceps
   { id: id(19), name: 'Curl de bíceps con mancuernas', muscleGroup: 'biceps', secondaryMuscleGroups: ['forearms'], equipment: 'dumbbell' },

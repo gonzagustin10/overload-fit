@@ -53,7 +53,7 @@ describe('ExerciseRepository', () => {
 
   it('devuelve el catálogo base completo', async () => {
     const all = await repo.getAll(USER);
-    expect(all).toHaveLength(44);
+    expect(all).toHaveLength(46);
     expect(all.every((e) => e.deletedAt === null)).toBe(true);
   });
 
@@ -70,11 +70,11 @@ describe('ExerciseRepository', () => {
 
   it('crea un ejercicio custom pendiente de sync, visible solo para su dueño', async () => {
     const created = await repo.createCustom(
-      { name: '  Remo en T  ', muscleGroup: 'back', secondaryMuscleGroups: ['biceps', 'back', 'biceps'], equipment: 'barbell' },
+      { name: '  Remo Pendlay  ', muscleGroup: 'back', secondaryMuscleGroups: ['biceps', 'back', 'biceps'], equipment: 'barbell' },
       USER,
     );
 
-    expect(created).toMatchObject({ name: 'Remo en T', isCustom: true, userId: USER });
+    expect(created).toMatchObject({ name: 'Remo Pendlay', isCustom: true, userId: USER });
     expect(created.secondaryMuscleGroups).toEqual(['biceps']);
 
     const row = await db.getFirstAsync<{ sync_status: string }>(
