@@ -15,7 +15,7 @@ Requisitos: Node 22+, un `.env` (copiá `.env.example`) y una cuenta en [expo.de
 
 | Comando | Qué hace |
 |---|---|
-| `npm start` | Servidor de desarrollo para el **development build** (logs en vivo, Fast Refresh). Escaneá el QR desde la app "Overload Fit". |
+| `npm start` | Servidor de desarrollo para el **development build** (logs en vivo, Fast Refresh). Abrilo desde la app **"Overload Fit (Dev)"**. |
 | `npm run start:clear` | Igual, limpiando la caché de Metro (usalo si algo se ve desactualizado o tras cambiar `metro.config.js`). |
 | `npm run start:tunnel` | Igual, por túnel: cuando el teléfono no ve la PC en la red WiFi. |
 | `npm run start:go` | Para abrir en **Expo Go** (sin notificaciones del descanso). |
@@ -39,7 +39,7 @@ En la terminal de `npm start`: **`r`** recarga · **`j`** abre React Native DevT
 | Comando | Qué hace |
 |---|---|
 | `npm run eas:login` | Inicia sesión en EAS (una sola vez por PC). |
-| `npm run build:dev` | APK de **desarrollo**. Instalarlo una vez; recompilar solo si cambian dependencias nativas, plugins o permisos de `app.json`. |
+| `npm run build:dev` | APK de **desarrollo** ("Overload Fit (Dev)"). Instalarlo una vez; recompilar solo si cambian dependencias nativas, plugins o permisos de `app.json`. |
 | `npm run build:preview` | APK de **prueba** autónomo: corre `check`, sube el `.env` a EAS y compila. |
 | `npm run build:prod` | Build de **producción** (AAB para Play Store), con los mismos pasos previos. |
 | `npm run builds` | Lista los últimos builds con su link de descarga/QR. |
@@ -50,6 +50,17 @@ En la terminal de `npm start`: **`r`** recarga · **`j`** abre React Native DevT
 | Comando | Qué hace |
 |---|---|
 | `npm run seed:generate` | Regenera `supabase/seed.sql` desde el catálogo de la app (`src/db/seedExercises.ts`). Después, aplicar el SQL en Supabase. |
+
+### Variantes de la app
+
+`app.config.js` arma dos variantes según `APP_VARIANT` (lo define cada perfil de `eas.json`), así se pueden tener las dos instaladas:
+
+| Variante | Nombre | Android package | Scheme |
+|---|---|---|---|
+| `development` (y `npm start` en la PC) | Overload Fit (Dev) | `com.gonzagustin10.overloadfit.dev` | `overloadfit-dev://` |
+| `preview` / `production` | Overload Fit | `com.gonzagustin10.overloadfit` | `overloadfit://` |
+
+En Supabase (**Authentication → URL Configuration → Redirect URLs**) tienen que estar `overloadfit://**` y `overloadfit-dev://**`, para que el link del email vuelva a la variante que lo pidió.
 
 ### Flujo típico
 
