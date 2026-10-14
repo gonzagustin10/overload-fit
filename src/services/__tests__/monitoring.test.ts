@@ -32,6 +32,15 @@ describe('monitoring', () => {
     expect(jest.mocked(Sentry.captureException).mock.calls[1]?.[0]).toEqual(new Error('texto suelto'));
   });
 
+  it('en release manda los logs a Sentry → Logs con su etiqueta', () => {
+    const monitoring = load('https://key@o1.ingest.sentry.io/2', false);
+    monitoring.initMonitoring();
+    monitoring.reportLog('warn', 'Falló el sync', 'sync');
+
+    expect(Sentry.init).toHaveBeenCalledWith(expect.objectContaining({ enableLogs: true }));
+    expect(Sentry.logger.warn).toHaveBeenCalledWith('Falló el sync', { tag: 'sync' });
+  });
+
   it.each([
     ['sin DSN', undefined, false],
     ['en desarrollo', 'https://key@o1.ingest.sentry.io/2', true],
@@ -39,8 +48,10 @@ describe('monitoring', () => {
     const monitoring = load(dsn, dev);
     monitoring.initMonitoring();
     monitoring.reportError(new Error('boom'));
+    monitoring.reportLog('info', 'hola', 'app');
 
     expect(Sentry.init).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
     expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(Sentry.logger.info).not.toHaveBeenCalled();
   });
 });

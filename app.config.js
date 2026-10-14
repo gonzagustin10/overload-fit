@@ -8,10 +8,12 @@ const IS_DEV = VARIANT === 'development';
 
 const BASE_ID = 'com.gonzagustin10.overloadfit';
 
-// El plugin de Sentry sube los source maps en cada build. Hace falta SENTRY_AUTH_TOKEN (más
-// SENTRY_ORG y SENTRY_PROJECT) como secret de EAS; sin él la app igual reporta errores, pero con
+// El plugin de Sentry sube los source maps en cada build. Hace falta SENTRY_AUTH_TOKEN como secret
+// de EAS (ya cargado en preview y production); sin él la app igual reporta errores, pero con
 // stack traces minificados.
-const SENTRY_PLUGINS = process.env.SENTRY_AUTH_TOKEN ? ['@sentry/react-native/expo'] : [];
+const SENTRY_PLUGINS = process.env.SENTRY_AUTH_TOKEN
+  ? [['@sentry/react-native/expo', { organization: 'prueba-19', project: 'overload-fit', url: 'https://sentry.io/' }]]
+  : [];
 
 module.exports = ({ config }) => ({
   ...config,

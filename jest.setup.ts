@@ -27,5 +27,6 @@ jest.mock('@sentry/react-native', () => ({
   init: jest.fn(),
   withScope: jest.fn((cb: (scope: { setTag: jest.Mock }) => void) => cb({ setTag: jest.fn() })),
   captureException: jest.fn(),
+  logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
   wrap: <T>(component: T) => component,
 }));
