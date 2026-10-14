@@ -61,6 +61,20 @@ describe('createRestNotifier', () => {
     expect(api.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
   });
 
+  it('si cancelar falla no se propaga y se puede volver a programar', async () => {
+    const { api, load } = createFakeApi();
+    api.cancelScheduledNotificationAsync.mockRejectedValueOnce(new Error('boom'));
+    const notifier = createRestNotifier(load, granted);
+
+    await notifier.schedule(90, null);
+    await expect(notifier.cancel()).resolves.toBeUndefined();
+    await notifier.cancel(); // el id ya se olvidó: no vuelve a intentar cancelar
+    await notifier.schedule(60, null);
+
+    expect(api.cancelScheduledNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+  });
+
   it('sin permiso no programa nada', async () => {
     const { api, load } = createFakeApi();
     await createRestNotifier(load, async () => false).schedule(90, null);

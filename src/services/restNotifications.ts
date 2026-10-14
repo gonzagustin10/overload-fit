@@ -112,11 +112,16 @@ export function createRestNotifier(
   };
 
   const cancelCurrent = async (api: NotificationsApi): Promise<void> => {
-    if (scheduledId === null) return;
+    if (!scheduledId) return;
     const id = scheduledId;
     scheduledId = null;
-    await api.cancelScheduledNotificationAsync(id);
-    log.debug(`Aviso cancelado (${id})`);
+    try {
+      await api.cancelScheduledNotificationAsync(id);
+      log.debug(`Aviso cancelado (${id})`);
+    } catch (error) {
+      // Cancelar es best-effort: que falle no debe frenar un descarte ni una reprogramación.
+      log.warn(`No se pudo cancelar el aviso (${id}):`, error);
+    }
   };
 
   return {

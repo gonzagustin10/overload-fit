@@ -21,12 +21,11 @@ import { WorkoutSummaryModal } from '../components/workout/WorkoutSummaryModal';
 import { useWorkoutStore, type ActiveExercise, type SetUpdate } from '../store/useWorkoutStore';
 import { fontSize, spacing, useTheme } from '../theme/theme';
 import type { UUID } from '../types/types';
+import { getFriendlyErrorMessage } from '../utils/errorMapper';
 import { formatClock } from '../utils/format';
 import { countIncompleteSets, summarizeWorkout, type WorkoutSummary } from '../utils/workoutSummary';
 
 type Dialog = 'finish' | 'discard' | null;
-
-const errorMessage = (error: unknown) => (error instanceof Error ? error.message : 'Ocurrió un error.');
 
 export default function WorkoutScreen() {
   const { colors } = useTheme();
@@ -40,6 +39,7 @@ export default function WorkoutScreen() {
 
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [summary, setSummary] = useState<{ dayName: string; data: WorkoutSummary } | null>(null);
 
@@ -57,7 +57,7 @@ export default function WorkoutScreen() {
     try {
       void useWorkoutStore.getState().updateSet(setId, fields);
     } catch (error) {
-      setActionError(errorMessage(error));
+      setActionError(getFriendlyErrorMessage(error));
     }
   }, []);
 
@@ -66,7 +66,7 @@ export default function WorkoutScreen() {
     try {
       void (completed ? store.completeSet(setId) : store.updateSet(setId, { isCompleted: false }));
     } catch (error) {
-      setActionError(errorMessage(error));
+      setActionError(getFriendlyErrorMessage(error));
     }
   }, []);
 
@@ -74,7 +74,7 @@ export default function WorkoutScreen() {
     try {
       void useWorkoutStore.getState().removeSet(setId);
     } catch (error) {
-      setActionError(errorMessage(error));
+      setActionError(getFriendlyErrorMessage(error));
     }
   }, []);
 
@@ -82,7 +82,7 @@ export default function WorkoutScreen() {
     try {
       void useWorkoutStore.getState().addSet(exerciseId);
     } catch (error) {
-      setActionError(errorMessage(error));
+      setActionError(getFriendlyErrorMessage(error));
     }
   }, []);
 
@@ -96,23 +96,23 @@ export default function WorkoutScreen() {
       setSummary({ dayName, data: summarizeWorkout(saved) });
     } catch (error) {
       setDialog(null);
-      setActionError(errorMessage(error));
+      setActionError(getFriendlyErrorMessage(error));
     } finally {
       setBusy(false);
     }
   };
 
   const discard = async () => {
-    setBusy(true);
+    // Se cierra el diálogo y se pasa a la vista de salida ANTES de vaciar el store: así ningún
+    // Modal ni subcomponente queda montado leyendo una sesión que ya es null.
+    setDialog(null);
+    setLeaving(true);
     try {
       await useWorkoutStore.getState().discardWorkout();
-      setDialog(null);
       router.replace('/');
     } catch (error) {
-      setDialog(null);
-      setActionError(errorMessage(error));
-    } finally {
-      setBusy(false);
+      setLeaving(false);
+      setActionError(getFriendlyErrorMessage(error));
     }
   };
 
@@ -149,11 +149,12 @@ export default function WorkoutScreen() {
     />
   );
 
-  if (!activeWorkout) {
+  // Sin sesión (o saliendo de ella) no se renderiza nada que lea `activeWorkout`.
+  if (!activeWorkout || leaving) {
     return (
       <>
         <Stack.Screen options={{ title: 'Entrenamiento' }} />
-        {summary ? (
+        {summary || leaving ? (
           <View style={styles.flex} />
         ) : (
           <StateView

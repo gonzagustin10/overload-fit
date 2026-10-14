@@ -320,7 +320,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
         }
         set({ error: null });
       } catch (error) {
-        log.warn('Autoguardado falló:', toErrorMessage(error));
+        log.warn('Autoguardado falló');
         set({ error: `No se pudo guardar: ${toErrorMessage(error)}` });
       } finally {
         set({ isSaving: false });
@@ -472,7 +472,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
           Object.values(suggestions).map((s) => `${s.action} ${s.suggestedWeightKg ?? '-'} kg`),
         );
       } catch (error) {
-        log.warn('No se pudo iniciar la sesión:', toErrorMessage(error));
+        log.warn('No se pudo iniciar la sesión');
         set({ isLoading: false, error: toErrorMessage(error) });
         throw error;
       }
@@ -556,7 +556,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
         resetSession();
         return saved;
       } catch (error) {
-        log.warn('No se pudo finalizar:', toErrorMessage(error));
+        log.warn('No se pudo finalizar');
         set({ isSaving: false, error: `No se pudo finalizar: ${toErrorMessage(error)}` });
         startTicker();
         throw error;
@@ -570,6 +570,10 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
       if (!workout) return;
       finishing = true;
       stopTicker();
+      // Un autoguardado pendiente no debe escribir sobre una sesión que se está borrando:
+      // solo se espera la escritura que ya está en vuelo.
+      saveRequested = false;
+      cancelRestNotification();
       try {
         await saveLoop;
         const { workouts } = await getRepositories();

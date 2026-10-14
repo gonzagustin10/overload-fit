@@ -7,6 +7,7 @@ import { ExerciseRepository } from '../../db/repositories/ExerciseRepository';
 import { RoutineRepository } from '../../db/repositories/RoutineRepository';
 import { WorkoutRepository } from '../../db/repositories/WorkoutRepository';
 import { createTestDatabase } from '../../db/testing/createTestDatabase';
+import { getRestNotifier } from '../../services/restNotifications';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useWorkoutStore } from '../../store/useWorkoutStore';
 
@@ -213,5 +214,47 @@ it('descartar pide confirmación, borra la sesión y vuelve al inicio', async ()
 
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
   expect(store().activeWorkout).toBeNull();
+  expect(await repos.workouts.getActiveWorkout(USER)).toBeNull();
+});
+
+it('descartar con autoguardado y descanso en curso no lee null ni deja errores', async () => {
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  const unhandled = jest.fn();
+  process.on('unhandledRejection', unhandled);
+  try {
+    render(<WorkoutScreen />);
+    fireEvent.changeText(screen.getByLabelText(`Peso en kg, ${PRESS}, serie 1`), '50'); // autoguardado en vuelo
+    fireEvent.press(screen.getByLabelText(`Completar ${PRESS}, serie 1`)); // arranca descanso + aviso
+    expect(screen.getByTestId('rest-timer')).toBeOnTheScreen();
+    jest.mocked(getRestNotifier().cancel).mockClear();
+
+    fireEvent.press(screen.getByLabelText('Opciones del entrenamiento'));
+    fireEvent.press(screen.getByText('Descartar'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
+    await act(async () => { await Promise.resolve(); });
+
+    expect(store().activeWorkout).toBeNull();
+    expect(store().error).toBeNull();
+    expect(store().restTimer.status).toBe('idle');
+    expect(getRestNotifier().cancel).toHaveBeenCalled();
+    expect(screen.queryByText('Finalizar entrenamiento')).toBeNull(); // la vista de salida no muestra la sesión
+    expect(screen.queryByText('No hay una sesión en curso')).toBeNull(); // ni parpadea el estado vacío
+    expect(await repos.workouts.getActiveWorkout(USER)).toBeNull();
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(unhandled).not.toHaveBeenCalled();
+  } finally {
+    process.off('unhandledRejection', unhandled);
+    consoleError.mockRestore();
+  }
+});
+
+it('descartar no escribe un autoguardado rezagado sobre la sesión borrada', async () => {
+  const save = jest.spyOn(repos.workouts, 'saveWorkout');
+  void store().updateSet(pressSets()[0]?.id ?? '', { weightKg: 50 }); // escritura en vuelo
+  void store().updateSet(pressSets()[0]?.id ?? '', { weightKg: 55 }); // pendiente (se agruparía)
+
+  await store().discardWorkout();
+
+  expect(save).toHaveBeenCalledTimes(1); // solo la que ya estaba en vuelo
   expect(await repos.workouts.getActiveWorkout(USER)).toBeNull();
 });
