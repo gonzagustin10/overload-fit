@@ -1,8 +1,8 @@
-// Configuración de Metro. Solo agrega lo que expo-sqlite necesita en web;
-// en Android/iOS no cambia nada.
-const { getDefaultConfig } = require('expo/metro-config');
+// Configuración de Metro: Sentry (Debug IDs) y lo que expo-sqlite necesita en web.
+// Sentry: agrega Debug IDs a los bundles para simbolizar los stack traces de producción.
+const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 
-const config = getDefaultConfig(__dirname);
+const config = getSentryExpoConfig(__dirname);
 
 // expo-sqlite en web corre SQLite compilado a WebAssembly (wa-sqlite.wasm).
 config.resolver.assetExts.push('wasm');

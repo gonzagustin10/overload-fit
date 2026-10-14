@@ -51,6 +51,15 @@ En la terminal de `npm start`: **`r`** recarga · **`j`** abre React Native DevT
 |---|---|
 | `npm run seed:generate` | Regenera `supabase/seed.sql` desde el catálogo de la app (`src/db/seedExercises.ts`). Después, aplicar el SQL en Supabase. |
 
+### Reporte de errores (Sentry)
+
+Los crashes y los errores que pasan por `logger.error` se envían a Sentry en los builds de release (en desarrollo no se envía nada; ahí está la Console). No se mandan datos personales, ni trazas de rendimiento ni replays.
+
+1. Crear cuenta y un proyecto **React Native** en https://sentry.io (plan Developer, gratis).
+2. Copiar el DSN (Project Settings → Client Keys) a `EXPO_PUBLIC_SENTRY_DSN` en el `.env` y subirlo con `npm run env:push:preview` / `env:push:production`.
+3. Opcional, para ver el código real en los stack traces (source maps): crear un Organization Auth Token y guardar `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` y `SENTRY_PROJECT` como secrets de EAS (`eas env:create`, visibilidad *secret*). Sin ellos la app reporta igual, con stack traces minificados.
+4. Hacer un build nuevo: Sentry incluye código nativo, no llega por `eas update`.
+
 ### Variantes de la app
 
 `app.config.js` arma dos variantes según `APP_VARIANT` (lo define cada perfil de `eas.json`), así se pueden tener las dos instaladas:

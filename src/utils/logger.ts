@@ -7,6 +7,8 @@
  * - info / warn / error: siempre.
  * En los tests no imprime nada, para no ensuciar la salida de Jest.
  */
+import { reportError } from '../services/monitoring';
+
 export type LogTag = 'db' | 'sync' | 'auth' | 'notif' | 'workout' | 'app';
 
 export interface Logger {
@@ -32,7 +34,10 @@ export function createLogger(tag: LogTag): Logger {
       if (!silent) console.warn(prefix, ...args);
     },
     error: (...args) => {
-      if (!silent) console.error(prefix, ...args);
+      if (silent) return;
+      console.error(prefix, ...args);
+      // Los errores del log llegan a Sentry (si está configurado) con la etiqueta de origen.
+      reportError(args.find((a) => a instanceof Error) ?? args.map(String).join(' '), tag);
     },
   };
 }

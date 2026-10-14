@@ -21,3 +21,11 @@ jest.mock('./src/services/restNotifications', () => {
 jest.mock('@react-native-community/netinfo', () =>
   require('@react-native-community/netinfo/jest/netinfo-mock.js'),
 );
+
+// Sentry es un módulo nativo: en los tests se reemplaza por un espía.
+jest.mock('@sentry/react-native', () => ({
+  init: jest.fn(),
+  withScope: jest.fn((cb: (scope: { setTag: jest.Mock }) => void) => cb({ setTag: jest.fn() })),
+  captureException: jest.fn(),
+  wrap: <T>(component: T) => component,
+}));

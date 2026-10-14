@@ -8,8 +8,14 @@ const IS_DEV = VARIANT === 'development';
 
 const BASE_ID = 'com.gonzagustin10.overloadfit';
 
+// El plugin de Sentry sube los source maps en cada build. Hace falta SENTRY_AUTH_TOKEN (más
+// SENTRY_ORG y SENTRY_PROJECT) como secret de EAS; sin él la app igual reporta errores, pero con
+// stack traces minificados.
+const SENTRY_PLUGINS = process.env.SENTRY_AUTH_TOKEN ? ['@sentry/react-native/expo'] : [];
+
 module.exports = ({ config }) => ({
   ...config,
+  plugins: [...(config.plugins ?? []), ...SENTRY_PLUGINS],
   name: IS_DEV ? 'Overload Fit (Dev)' : config.name,
   // Scheme propio: el link del email abre la variante que lo pidió y Android no pregunta con cuál abrirlo.
   scheme: IS_DEV ? 'overloadfit-dev' : config.scheme,

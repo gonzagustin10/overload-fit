@@ -8,7 +8,11 @@ import { View } from 'react-native';
 import { LoadingView, StateView } from '../components/ui/StateView';
 import { useAppBootstrap } from '../hooks/useAppBootstrap';
 import { useAuthDeepLink } from '../hooks/useAuthDeepLink';
+import { initMonitoring, wrapRootComponent } from '../services/monitoring';
 import { useTheme } from '../theme/theme';
+
+// Antes de renderizar nada, para captar también los errores del arranque.
+initMonitoring();
 
 export const unstable_settings = {
   // Al entrar por un deep link (p. ej. el link del email → Cuenta), las pestañas quedan debajo
@@ -16,7 +20,7 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-export default function RootLayout() {
+function RootLayout() {
   const bootstrap = useAppBootstrap();
   const { colors, isDark } = useTheme();
   useAuthDeepLink(bootstrap.status === 'ready');
@@ -57,3 +61,5 @@ export default function RootLayout() {
     </>
   );
 }
+
+export default wrapRootComponent(RootLayout);
