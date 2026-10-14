@@ -10,6 +10,10 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   confirmVariant?: ButtonVariant;
   cancelLabel?: string;
+  /** Tercera acción opcional (ej. "Descartar cambios"); con ella los botones se apilan. */
+  extraLabel?: string;
+  extraVariant?: ButtonVariant;
+  onExtra?: () => void;
   loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -23,6 +27,9 @@ export function ConfirmDialog({
   confirmLabel,
   confirmVariant = 'primary',
   cancelLabel = 'Cancelar',
+  extraLabel,
+  extraVariant = 'danger',
+  onExtra,
   loading = false,
   onConfirm,
   onCancel,
@@ -35,15 +42,25 @@ export function ConfirmDialog({
         <Pressable style={[styles.dialog, { backgroundColor: colors.surface }]} accessibilityRole="alert">
           <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
           {message && <Text style={[styles.message, { color: colors.textMuted }]}>{message}</Text>}
-          <View style={styles.actions}>
-            <Button title={cancelLabel} variant="secondary" onPress={onCancel} disabled={loading} style={styles.flex} />
-            <Button
-              title={confirmLabel}
-              variant={confirmVariant}
-              onPress={onConfirm}
-              loading={loading}
-              style={styles.flex}
-            />
+          <View style={extraLabel ? styles.actionsStacked : styles.actions}>
+            {extraLabel ? (
+              <>
+                <Button title={confirmLabel} variant={confirmVariant} onPress={onConfirm} loading={loading} />
+                <Button title={extraLabel} variant={extraVariant} onPress={() => onExtra?.()} disabled={loading} />
+                <Button title={cancelLabel} variant="secondary" onPress={onCancel} disabled={loading} />
+              </>
+            ) : (
+              <>
+                <Button title={cancelLabel} variant="secondary" onPress={onCancel} disabled={loading} style={styles.flex} />
+                <Button
+                  title={confirmLabel}
+                  variant={confirmVariant}
+                  onPress={onConfirm}
+                  loading={loading}
+                  style={styles.flex}
+                />
+              </>
+            )}
           </View>
         </Pressable>
       </Pressable>
@@ -62,5 +79,6 @@ const styles = StyleSheet.create({
   title: { fontSize: fontSize.lg, fontWeight: '700' },
   message: { fontSize: fontSize.md },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  actionsStacked: { gap: spacing.sm, marginTop: spacing.sm },
   flex: { flex: 1 },
 });

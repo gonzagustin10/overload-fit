@@ -3,11 +3,14 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { useExerciseStore } from '../../store/useExerciseStore';
-import { getDraftValidationError, useRoutineStore } from '../../store/useRoutineStore';
+import { getDraftValidationError, isDraftDirty, useRoutineStore } from '../../store/useRoutineStore';
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import type { UUID } from '../../types/types';
+import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import { Button } from '../ui/Button';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { LoadingView, StateView } from '../ui/StateView';
 import { DaysStep } from './DaysStep';
 import { StructureStep, type StructureSelection } from './StructureStep';
@@ -23,12 +26,14 @@ export function RoutineWizard(props: WizardProps) {
   const { colors } = useTheme();
   const draft = useRoutineStore((s) => s.routineDraft);
   const isSaving = useRoutineStore((s) => s.isLoading);
+  const baseline = useRoutineStore((s) => s.draftBaseline);
 
   const [step, setStep] = useState<Step>(props.mode === 'edit' ? 'days' : 'structure');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const editSplitId = props.mode === 'edit' ? props.splitId : null;
+  const guard = useUnsavedChangesGuard(isDraftDirty(draft, baseline));
 
   useEffect(() => {
     void useExerciseStore.getState().loadCatalog();
@@ -45,7 +50,7 @@ export function RoutineWizard(props: WizardProps) {
         if (!routines.allSplits.some((s) => s.id === editSplitId)) await routines.loadAllSplits();
         useRoutineStore.getState().editSplit(editSplitId);
       } catch (error) {
-        setLoadError(error instanceof Error ? error.message : 'No se pudo abrir la rutina.');
+        setLoadError(getFriendlyErrorMessage(error));
       }
     })();
   }, [editSplitId]);
@@ -59,18 +64,41 @@ export function RoutineWizard(props: WizardProps) {
       (template !== 'custom' || current.days.length === customDayNames.length);
     if (!sameStructure) store.startRoutineDraft(template, customDayNames);
     store.updateDraftDetails({ name });
+    // El nombre del Paso 1 no cuenta como cambio: el punto de partida es el borrador recién armado.
+    if (!sameStructure) store.markDraftPristine();
     setStep('days');
   };
 
-  const handleSave = async () => {
+  const handleSave = async (): Promise<void> => {
     setSaveError(null);
     try {
       await useRoutineStore.getState().saveCurrentDraft();
-      router.back();
+      guard.leave();
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'No se pudo guardar la rutina.');
+      setSaveError(getFriendlyErrorMessage(error));
+      guard.keepEditing(); // el error se muestra en el pie del Paso 2
     }
   };
+
+  const handleDiscard = () => {
+    useRoutineStore.getState().discardDraft();
+    guard.leave();
+  };
+
+  const unsavedDialog = (
+    <ConfirmDialog
+      visible={guard.visible}
+      title="¿Salir sin guardar?"
+      message="Tenés cambios sin guardar en esta rutina."
+      confirmLabel="Guardar rutina"
+      extraLabel="Descartar cambios"
+      cancelLabel="Continuar editando"
+      loading={isSaving}
+      onConfirm={() => void handleSave()}
+      onExtra={handleDiscard}
+      onCancel={guard.keepEditing}
+    />
+  );
 
   if (loadError) {
     return <StateView icon="alert-circle-outline" title="No se pudo abrir la rutina" message={loadError} actionLabel="Volver" onAction={() => router.back()} />;
@@ -78,13 +106,16 @@ export function RoutineWizard(props: WizardProps) {
 
   if (step === 'structure') {
     return (
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <StepIndicator current={1} />
-        <StructureStep
-          initial={draft ? { template: draft.template, name: draft.name, dayCount: draft.days.length } : undefined}
-          onContinue={handleContinue}
-        />
-      </ScrollView>
+      <>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <StepIndicator current={1} />
+          <StructureStep
+            initial={draft ? { template: draft.template, name: draft.name, dayCount: draft.days.length } : undefined}
+            onContinue={handleContinue}
+          />
+        </ScrollView>
+        {unsavedDialog}
+      </>
     );
   }
 
@@ -119,6 +150,7 @@ export function RoutineWizard(props: WizardProps) {
           />
         </View>
       </SafeAreaView>
+      {unsavedDialog}
     </KeyboardAvoidingView>
   );
 }

@@ -51,6 +51,8 @@ interface RoutineState {
   activeSplit: SplitWithDays | null;
   allSplits: SplitWithDays[];
   routineDraft: RoutineDraft | null;
+  /** Foto del borrador al abrirlo; sirve para saber si hay cambios sin guardar. */
+  draftBaseline: string | null;
   isLoading: boolean;
   error: string | null;
 
@@ -67,6 +69,8 @@ interface RoutineState {
   startRoutineDraft: (template: SplitTemplateKey, customDayNames?: readonly string[]) => void;
   /** Abre una rutina guardada en el asistente para editarla. */
   editSplit: (splitId: UUID) => void;
+  /** Toma el borrador actual como punto de partida (nada sin guardar). */
+  markDraftPristine: () => void;
   updateDraftDetails: (fields: Partial<Pick<RoutineDraft, 'name' | 'isActive'>>) => void;
   renameDraftDay: (dayId: UUID, name: string) => void;
 
@@ -99,6 +103,13 @@ interface RoutineState {
   saveCurrentDraft: () => Promise<SplitWithDays>;
   discardDraft: () => void;
 }
+
+/** Serialización estable del borrador, para compararlo contra su estado inicial. */
+export const snapshotDraft = (draft: RoutineDraft): string => JSON.stringify(draft);
+
+/** true si el borrador cambió respecto de `baseline` (null = todavía no hay punto de partida). */
+export const isDraftDirty = (draft: RoutineDraft | null, baseline: string | null): boolean =>
+  draft !== null && baseline !== null && snapshotDraft(draft) !== baseline;
 
 const pickActive = (splits: SplitWithDays[]): SplitWithDays | null =>
   splits.find((s) => s.isActive) ?? null;
@@ -165,6 +176,7 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
     activeSplit: null,
     allSplits: [],
     routineDraft: null,
+    draftBaseline: null,
     isLoading: false,
     error: null,
 
@@ -188,50 +200,51 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
         const deleted = await routines.softDelete(splitId, requireUserId());
         if (!deleted) throw new Error('La rutina no existe.');
         // Si se estaba editando, el borrador ya no tiene sentido.
-        if (get().routineDraft?.id === splitId) set({ routineDraft: null });
+        if (get().routineDraft?.id === splitId) set({ routineDraft: null, draftBaseline: null });
         await refresh();
       }),
 
     startRoutineDraft: (template, customDayNames = []) => {
       const dayNames = generateDayNames(template, customDayNames);
-      set({
-        error: null,
-        routineDraft: {
-          name: SPLIT_TEMPLATES[template].name,
-          template,
-          // La primera rutina del usuario queda activa por defecto.
-          isActive: get().allSplits.length === 0,
-          days: dayNames.map((name) => ({ id: generateId(), name, exercises: [] })),
-        },
-      });
+      const routineDraft: RoutineDraft = {
+        name: SPLIT_TEMPLATES[template].name,
+        template,
+        // La primera rutina del usuario queda activa por defecto.
+        isActive: get().allSplits.length === 0,
+        days: dayNames.map((name) => ({ id: generateId(), name, exercises: [] })),
+      };
+      set({ error: null, routineDraft, draftBaseline: snapshotDraft(routineDraft) });
     },
 
     editSplit: (splitId) => {
       const split = get().allSplits.find((s) => s.id === splitId);
       if (!split) throw new Error('La rutina no existe.');
-      set({
-        error: null,
-        routineDraft: {
-          id: split.id,
-          name: split.name,
-          template: split.template,
-          isActive: split.isActive,
-          days: split.days.map((day) => ({
-            id: day.id,
-            name: day.name,
-            exercises: day.exercises.map((e) => ({
-              id: e.id,
-              exerciseId: e.exerciseId,
-              targetSets: e.targetSets,
-              repRangeMin: e.repRangeMin,
-              repRangeMax: e.repRangeMax,
-              restSeconds: e.restSeconds,
-              weightIncrementKg: e.weightIncrementKg,
-              notes: e.notes,
-            })),
+      const routineDraft: RoutineDraft = {
+        id: split.id,
+        name: split.name,
+        template: split.template,
+        isActive: split.isActive,
+        days: split.days.map((day) => ({
+          id: day.id,
+          name: day.name,
+          exercises: day.exercises.map((e) => ({
+            id: e.id,
+            exerciseId: e.exerciseId,
+            targetSets: e.targetSets,
+            repRangeMin: e.repRangeMin,
+            repRangeMax: e.repRangeMax,
+            restSeconds: e.restSeconds,
+            weightIncrementKg: e.weightIncrementKg,
+            notes: e.notes,
           })),
-        },
-      });
+        })),
+      };
+      set({ error: null, routineDraft, draftBaseline: snapshotDraft(routineDraft) });
+    },
+
+    markDraftPristine: () => {
+      const draft = get().routineDraft;
+      set({ draftBaseline: draft ? snapshotDraft(draft) : null });
     },
 
     updateDraftDetails: (fields) => updateDraft((draft) => ({ ...draft, ...fields })),
@@ -319,10 +332,10 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
         const { routines } = await getRepositories();
         const saved = await routines.save(draft, requireUserId());
         await refresh();
-        set({ routineDraft: null });
+        set({ routineDraft: null, draftBaseline: null });
         return saved;
       }),
 
-    discardDraft: () => set({ routineDraft: null, error: null }),
+    discardDraft: () => set({ routineDraft: null, draftBaseline: null, error: null }),
   };
 });
