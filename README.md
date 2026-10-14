@@ -53,11 +53,19 @@ En la terminal de `npm start`: **`r`** recarga · **`j`** abre React Native DevT
 
 ### Reporte de errores (Sentry)
 
-Los crashes y los errores que pasan por `logger.error` se envían a Sentry en los builds de release (en desarrollo no se envía nada; ahí está la Console). No se mandan datos personales, ni trazas de rendimiento ni replays.
+En los builds de release (en desarrollo no se envía nada; ahí está la Console), proyecto `overload-fit` de la organización `prueba-19`:
+
+- Crashes, errores no capturados y `log.error` → **Issues**.
+- `log.info` / `log.warn` / `log.error` → **Explore → Logs**, con los emails enmascarados (`g***@gmail.com`).
+
+No se mandan datos personales, ni trazas de rendimiento ni replays.
 
 1. Crear cuenta y un proyecto **React Native** en https://sentry.io (plan Developer, gratis).
 2. Copiar el DSN (Project Settings → Client Keys) a `EXPO_PUBLIC_SENTRY_DSN` en el `.env` y subirlo con `npm run env:push:preview` / `env:push:production`.
-3. Opcional, para ver el código real en los stack traces (source maps): crear un Organization Auth Token y guardar `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` y `SENTRY_PROJECT` como secrets de EAS (`eas env:create`, visibilidad *secret*). Sin ellos la app reporta igual, con stack traces minificados.
+3. Para ver el código real en los stack traces (source maps): crear un Organization Auth Token y guardarlo como secret de EAS en cada entorno (ya está hecho en `preview` y `production`; la organización y el proyecto están en `app.config.js`). Sin él la app reporta igual, con stack traces minificados.
+   ```bash
+   npx eas-cli@latest env:create --name SENTRY_AUTH_TOKEN --value <token> --visibility secret --environment preview
+   ```
 4. Hacer un build nuevo: Sentry incluye código nativo, no llega por `eas update`.
 
 ### Variantes de la app

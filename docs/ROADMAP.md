@@ -58,7 +58,8 @@ la app funciona 100% offline y la nube es un respaldo.
   seguridad de los datos y declaración del permiso de alarma exacta.
 - ⬜ SMTP propio en Supabase (el gratuito manda ~2 emails por hora).
 - ⬜ Ajustes: kg/lb, incremento manual por ejercicio, descanso por defecto.
-- ⬜ Onboarding y reporte de errores (Sentry).
+- ✅ Reporte de errores y logs de producción con Sentry.
+- ⬜ Onboarding.
 
 ## Después (backlog)
 - Deload automático tras varias sesiones sin progresar.
