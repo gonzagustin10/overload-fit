@@ -11,6 +11,7 @@ import { useHistoryStore } from '../../store/useHistoryStore';
 import { useRoutineStore } from '../../store/useRoutineStore';
 import { useWorkoutStore } from '../../store/useWorkoutStore';
 import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import { formatDuration } from '../../utils/format';
 import { getNextSplitDay } from '../../utils/nextSplitDay';
 
@@ -51,7 +52,7 @@ export default function TrainScreen() {
       await startWorkout(selectedDay.id);
       router.push('/workout');
     } catch (error) {
-      setStartError(error instanceof Error ? error.message : 'No se pudo iniciar la sesión.');
+      setStartError(getFriendlyErrorMessage(error));
     }
   };
 

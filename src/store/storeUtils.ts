@@ -1,6 +1,7 @@
-/** Mensaje legible para mostrar en la UI a partir de cualquier error. */
-export const toErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
+import { getFriendlyErrorMessage } from '../utils/errorMapper';
+
+/** Mensaje legible para mostrar en la UI a partir de cualquier error (el detalle técnico va al log). */
+export const toErrorMessage = getFriendlyErrorMessage;
 
 /**
  * Descarta respuestas viejas cuando se disparan cargas superpuestas

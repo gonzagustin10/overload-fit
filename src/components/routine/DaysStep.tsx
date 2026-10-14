@@ -5,6 +5,7 @@ import { useExerciseStore } from '../../store/useExerciseStore';
 import { MAX_DRAFT_DAYS, useRoutineStore, type RoutineDraft } from '../../store/useRoutineStore';
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import type { Exercise } from '../../types/types';
+import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import { MUSCLE_GROUP_LABELS } from '../../utils/labels';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
@@ -48,7 +49,7 @@ export function DaysStep({ draft }: DaysStepProps) {
       action();
       setActionError(null);
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'No se pudo completar la acción.');
+      setActionError(getFriendlyErrorMessage(error));
     }
   };
 
