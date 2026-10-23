@@ -24,6 +24,8 @@ Funciona **sin internet**. La cuenta es opcional y sirve para tener un respaldo 
 ## 1. Primeros pasos
 
 1. Abrí la app. **No hace falta crear una cuenta**: podés empezar a usarla enseguida.
+   La primera vez te hace cuatro preguntas rápidas (unidad de peso, sexo, experiencia y peso corporal).
+   Son opcionales: podés tocar **Saltar** y completarlas después en **Ajustes**.
 2. Todo lo que registres queda guardado en tu teléfono, aunque no tengas conexión.
 3. El primer paso es **crear tu rutina** (ver [sección 3](#3-crear-tu-rutina)). Después ya podés entrenar.
 
@@ -42,7 +44,16 @@ En la parte de abajo hay cuatro pestañas:
 | 🔍 **Ejercicios** | Explorar el catálogo de ejercicios. |
 | 🕒 **Historial** | Ver tus entrenamientos anteriores. |
 
-Arriba a la derecha, en **Entrenar**, está el ícono de **Cuenta**:
+Arriba a la derecha, en **Entrenar**, están **⚙️ Ajustes** y el ícono de **Cuenta**.
+
+En **Ajustes** podés:
+
+- Cambiar la **unidad de peso** (kg o lb). Tu historial no cambia: solo se muestra en la unidad elegida.
+- Elegir el **descanso por defecto** con el que se agregan ejercicios a una rutina.
+- Completar tu **sexo y experiencia** (se usan para estimar con qué peso empezar).
+- Entrar a **Peso corporal**: registrá tu peso por día y mirá su evolución (1, 3, 6 meses, 1 año o siempre).
+
+El ícono de **Cuenta**:
 
 - 👤 Persona: usás la app sin cuenta.
 - ☁️ Nube con tilde: tenés cuenta y tus datos están sincronizados.
@@ -368,4 +379,4 @@ Revisá tu conexión y tocá **Sincronizar ahora**. Tus datos están a salvo en 
 Estas funciones todavía no están en la app:
 
 - Crear ejercicios propios que no estén en el catálogo.
-- Elegir a mano el incremento de peso de un ejercicio (se define según su equipamiento) o usar libras.
+- Elegir a mano el incremento de peso de un ejercicio (se define según su equipamiento).

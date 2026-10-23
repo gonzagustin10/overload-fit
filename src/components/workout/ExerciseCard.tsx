@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useProfileStore } from '../../store/useProfileStore';
 import type { ActiveExercise, SetUpdate } from '../../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { ProgressionSuggestion, UUID } from '../../types/types';
@@ -31,6 +32,7 @@ function ExerciseCardComponent({
   onOpenOptions,
 }: ExerciseCardProps) {
   const { colors } = useTheme();
+  const unit = useProfileStore((s) => s.profile.weightUnit);
   const name = exercise.exercise.name;
   const done = exercise.sets.filter((s) => s.isCompleted).length;
 
@@ -58,21 +60,21 @@ function ExerciseCardComponent({
       {suggestion && (
         <View
           style={[styles.suggestion, { backgroundColor: colors.primaryMuted }]}
-          accessibilityLabel={`Sugerencia: ${formatSuggestion(suggestion, exercise)}`}
+          accessibilityLabel={`Sugerencia: ${formatSuggestion(suggestion, exercise, unit)}`}
         >
           <Ionicons
             name={suggestion.action === 'increase_weight' ? 'trending-up' : suggestion.action === 'start' ? 'flag-outline' : 'add-circle-outline'}
             size={16}
             color={colors.primary}
           />
-          <Text style={[styles.suggestionText, { color: colors.primary }]}>{formatSuggestion(suggestion, exercise)}</Text>
+          <Text style={[styles.suggestionText, { color: colors.primary }]}>{formatSuggestion(suggestion, exercise, unit)}</Text>
         </View>
       )}
       {suggestion?.note && <Text style={[styles.note, { color: colors.textMuted }]}>{suggestion.note}</Text>}
 
       <View style={styles.columns}>
         <Text style={[styles.column, styles.setColumn, { color: colors.textMuted }]}>Serie</Text>
-        <Text style={[styles.column, styles.flex, { color: colors.textMuted }]}>kg</Text>
+        <Text style={[styles.column, styles.flex, { color: colors.textMuted }]}>{unit}</Text>
         <Text style={[styles.column, styles.flex, { color: colors.textMuted }]}>Reps</Text>
         <Text style={[styles.column, styles.checkColumn, { color: colors.textMuted }]}>✓</Text>
         <View style={styles.removeColumn} />
@@ -83,6 +85,7 @@ function ExerciseCardComponent({
           key={set.id}
           set={set}
           exerciseName={name}
+          unit={unit}
           onUpdate={onUpdateSet}
           onToggleComplete={onToggleSet}
           onRemove={onRemoveSet}

@@ -4,6 +4,8 @@ import { getDatabase } from '../db/database';
 import { startSyncTriggers } from '../services/syncTriggers';
 import { toErrorMessage } from '../store/storeUtils';
 import { useAuthStore } from '../store/useAuthStore';
+import { useProfileStore } from '../store/useProfileStore';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { useWorkoutStore } from '../store/useWorkoutStore';
 import { createLogger } from '../utils/logger';
 
@@ -19,11 +21,14 @@ export type BootstrapState =
  * 1. Espera a que se restaure la sesión desde AsyncStorage.
  * 2. Si no hay usuario, crea un perfil local (la app funciona 100% offline).
  * 3. Abre la DB, aplica migraciones y carga el catálogo base.
- * 4. Retoma una sesión de entrenamiento que haya quedado abierta.
+ * 4. Carga el perfil del usuario.
+ * 5. Retoma una sesión de entrenamiento que haya quedado abierta.
  * Ya con la UI visible: adopta la sesión de Supabase (si hay) y arranca la sincronización.
  */
 export function useAppBootstrap(): BootstrapState & { retry: () => void } {
-  const hasHydrated = useAuthStore((s) => s.hasHydrated);
+  const authHydrated = useAuthStore((s) => s.hasHydrated);
+  const settingsHydrated = useSettingsStore((s) => s.hasHydrated);
+  const hasHydrated = authHydrated && settingsHydrated;
   const [state, setState] = useState<BootstrapState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -36,6 +41,8 @@ export function useAppBootstrap(): BootstrapState & { retry: () => void } {
         const user = useAuthStore.getState().ensureLocalUser();
         log.info(`Usuario: ${user.isLocal ? `perfil local ${user.id}` : (user.email ?? user.id)}`);
         await getDatabase();
+        // Antes de mostrar la UI: el perfil decide si va el onboarding y en qué unidad se ven los pesos.
+        await useProfileStore.getState().load();
         await useWorkoutStore.getState().resumeWorkoutIfActive();
         if (!cancelled) setState({ status: 'ready' });
       } catch (error) {
@@ -54,7 +61,15 @@ export function useAppBootstrap(): BootstrapState & { retry: () => void } {
     if (!isReady) return;
     // No bloquea el arranque: sin conexión, refrescar el token podría demorar.
     void useAuthStore.getState().restoreRemoteSession();
-    return startSyncTriggers();
+    const stopSync = startSyncTriggers();
+    // Al iniciar o cerrar sesión cambia el usuario: su perfil es otro.
+    const stopProfile = useAuthStore.subscribe((state, previous) => {
+      if (state.currentUserId !== previous.currentUserId) void useProfileStore.getState().load();
+    });
+    return () => {
+      stopSync();
+      stopProfile();
+    };
   }, [isReady]);
 
   const retry = useCallback(() => {

@@ -102,8 +102,39 @@ CREATE TABLE IF NOT EXISTS sync_state (
 );
 `;
 
+/**
+ * Perfil (una fila por usuario, id = user_id) y registros de peso corporal.
+ * body_weight_logs no tiene UNIQUE por fecha a propósito: dos dispositivos offline pueden
+ * registrar el mismo día y el índice haría fallar el sync. El repositorio reemplaza el
+ * registro del día y, al leer, si hay más de uno gana el último modificado.
+ */
+const MIGRATION_002 = `
+CREATE TABLE IF NOT EXISTS user_profiles (
+  id                       TEXT PRIMARY KEY NOT NULL,
+  user_id                  TEXT NOT NULL,
+  sex                      TEXT CHECK (sex IS NULL OR sex IN ('male', 'female')),
+  experience               TEXT CHECK (experience IS NULL OR experience IN ('never', 'beginner', 'intermediate', 'advanced')),
+  weight_unit              TEXT NOT NULL DEFAULT 'kg' CHECK (weight_unit IN ('kg', 'lb')),
+  default_rest_seconds     INTEGER NOT NULL DEFAULT 90 CHECK (default_rest_seconds BETWEEN 0 AND 600),
+  rpe_enabled              INTEGER NOT NULL DEFAULT 0 CHECK (rpe_enabled IN (0, 1)),
+  training_location        TEXT CHECK (training_location IS NULL OR training_location IN ('commercial_gym', 'small_gym', 'home_dumbbells', 'bodyweight')),
+  injuries                 TEXT NOT NULL DEFAULT '[]',
+  onboarding_completed_at  TEXT,
+  ${SYNC_COLUMNS}
+);
+
+CREATE TABLE IF NOT EXISTS body_weight_logs (
+  id         TEXT PRIMARY KEY NOT NULL,
+  user_id    TEXT NOT NULL,
+  logged_on  TEXT NOT NULL,
+  weight_kg  REAL NOT NULL CHECK (weight_kg > 0 AND weight_kg < 500),
+  ${SYNC_COLUMNS}
+);
+CREATE INDEX IF NOT EXISTS idx_body_weight_logs_user ON body_weight_logs (user_id, logged_on);
+`;
+
 /** Índice = versión destino - 1. Nunca editar una migración ya publicada: agregar una nueva. */
-export const MIGRATIONS: readonly string[] = [MIGRATION_001];
+export const MIGRATIONS: readonly string[] = [MIGRATION_001, MIGRATION_002];
 
 /** Tablas sincronizables, en orden de dependencia (padres antes que hijos). */
 export const SYNCED_TABLES = [
@@ -113,6 +144,8 @@ export const SYNCED_TABLES = [
   'routine_exercises',
   'workout_logs',
   'set_logs',
+  'user_profiles',
+  'body_weight_logs',
 ] as const;
 
 export type SyncedTable = (typeof SYNCED_TABLES)[number];

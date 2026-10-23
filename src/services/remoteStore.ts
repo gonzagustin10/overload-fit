@@ -11,6 +11,8 @@ export interface RemoteStore {
   fetchChanges: (table: SyncedTable, since: string | null, limit: number) => Promise<RemoteRow[]>;
   /** Si la cuenta ya tiene una rutina activa (para la migración del perfil local). */
   hasActiveSplit: (userId: string) => Promise<boolean>;
+  /** Si la cuenta ya tiene perfil guardado (para la migración del perfil local). */
+  hasProfile: (userId: string) => Promise<boolean>;
 }
 
 export function createSupabaseRemoteStore(client: SupabaseClient): RemoteStore {
@@ -38,6 +40,17 @@ export function createSupabaseRemoteStore(client: SupabaseClient): RemoteStore {
         .is('deleted_at', null)
         .limit(1);
       if (error) throw new Error(`Error consultando rutinas: ${error.message}`);
+      return (data ?? []).length > 0;
+    },
+
+    hasProfile: async (userId) => {
+      const { data, error } = await client
+        .from('user_profiles')
+        .select('id')
+        .eq('id', userId)
+        .is('deleted_at', null)
+        .limit(1);
+      if (error) throw new Error(`Error consultando el perfil: ${error.message}`);
       return (data ?? []).length > 0;
     },
   };

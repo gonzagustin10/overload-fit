@@ -112,10 +112,15 @@ overload-fit/
 │   │   ├── (tabs)/              # Entrenar (index), routines/, exercises/, history/
 │   │   ├── workout.tsx          # Sesión de entrenamiento en curso
 │   │   ├── account.tsx          # Cuenta: login/registro, sync, cerrar sesión (modal)
+│   │   ├── onboarding.tsx       # Unidad, sexo, experiencia y peso (salteable; Stack.Protected)
+│   │   ├── settings.tsx         # Ajustes: perfil, kg/lb, descanso por defecto
+│   │   ├── body-weight.tsx      # Peso corporal: gráfico por período y registros
 │   │   ├── +native-intent.tsx   # Reescribe deep links (link del email → Cuenta)
 │   │   └── _layout.tsx          # Stack raíz, arranque de la app, anchor (tabs)
 │   ├── components/              # UI reutilizable
 │   │   ├── ui/                  # Button, Card, TextField (con ojo), Stepper, ConfirmDialog, StateView…
+│   │   ├── charts/              # LineChart (react-native-svg)
+│   │   ├── profile/             # LogBodyWeightDialog
 │   │   ├── routine/             # RoutineWizard, StructureStep, DaysStep, RoutineExerciseEditor, ExercisePickerModal
 │   │   ├── workout/             # ExerciseCard, SetRow, RestTimerBanner, WorkoutSummaryModal
 │   │   └── exercises/           # ExerciseFilterBar (búsqueda + grupo muscular)
@@ -125,6 +130,8 @@ overload-fit/
 │   │   ├── useWorkoutStore.ts   # Sesión activa, autoguardado, timers, sugerencias
 │   │   ├── useHistoryStore.ts   # Historial paginado y borrado
 │   │   ├── useExerciseStore.ts  # Catálogo
+│   │   ├── useProfileStore.ts   # Perfil (unidad, descanso, onboarding) y peso corporal
+│   │   ├── useSettingsStore.ts  # Preferencias del dispositivo (no se sincronizan)
 │   │   └── useSyncStore.ts      # Estado de sincronización
 │   ├── db/                      # Capa de datos local (SQLite)
 │   │   ├── database.ts          # Apertura, migraciones (PRAGMA user_version) y seed
@@ -132,7 +139,7 @@ overload-fit/
 │   │   ├── seedExercises.ts     # Catálogo base (IDs fijos compartidos con Supabase)
 │   │   ├── mappers.ts           # Fila snake_case ↔ modelo camelCase
 │   │   ├── transaction.ts       # Transacciones (exclusivas en mobile)
-│   │   ├── repositories/        # ExerciseRepository, RoutineRepository, WorkoutRepository
+│   │   ├── repositories/        # Exercise, Routine, Workout, Profile y BodyWeight; createRepositories
 │   │   └── sync/                # LocalSyncDao y tableSpecs (filas pendientes, cursores, cambio de dueño)
 │   ├── services/                # Integraciones externas
 │   │   ├── supabase.ts          # Cliente (null si no hay .env)
@@ -145,10 +152,11 @@ overload-fit/
 │   ├── theme/                   # Colores y tamaños (claro/oscuro)
 │   ├── types/types.ts           # Modelos de dominio
 │   └── utils/                   # Lógica pura: progressiveOverload, splitTemplates, nextSplitDay,
-│                                #   workoutMetrics, workoutSummary, format, dates, logger, uuid
+│                                #   workoutMetrics, workoutSummary, units (kg/lb), bodyWeightStats, format, dates, logger, uuid
 ├── scripts/                     # generate-supabase-seed.mts
 ├── supabase/
-│   ├── migrations/              # 0001_init (esquema + RLS), 0002_server_updated_at, 0003_linter_fixes
+│   ├── migrations/              # 0001_init (esquema + RLS), 0002_server_updated_at, 0003_linter_fixes,
+│   │                            #   0004_profiles_body_weight
 │   └── seed.sql                 # Catálogo base (generado con `npm run seed:generate`)
 ├── assets/                      # Ícono, ícono adaptativo, monocromo, splash; brand/ con el logo original
 └── docs/

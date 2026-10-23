@@ -3,9 +3,7 @@ import { router } from 'expo-router';
 
 import WorkoutScreen from '../../app/workout';
 import { getRepositories, type Repositories } from '../../db/repositories';
-import { ExerciseRepository } from '../../db/repositories/ExerciseRepository';
-import { RoutineRepository } from '../../db/repositories/RoutineRepository';
-import { WorkoutRepository } from '../../db/repositories/WorkoutRepository';
+import { createRepositories } from '../../db/repositories/createRepositories';
 import { createTestDatabase } from '../../db/testing/createTestDatabase';
 import { getRestNotifier } from '../../services/restNotifications';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -44,11 +42,7 @@ beforeEach(async () => {
   jest.mocked(router.replace).mockClear();
 
   const db = createTestDatabase();
-  repos = {
-    exercises: new ExerciseRepository(db),
-    routines: new RoutineRepository(db),
-    workouts: new WorkoutRepository(db),
-  };
+  repos = createRepositories(db);
   jest.mocked(getRepositories).mockResolvedValue(repos);
   useAuthStore.setState({ user: { id: USER, email: null, displayName: null, isLocal: false }, currentUserId: USER });
   useWorkoutStore.setState(useWorkoutStore.getInitialState());

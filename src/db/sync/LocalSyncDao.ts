@@ -103,8 +103,14 @@ export class LocalSyncDao {
    *
    * @param deactivateSplits true si la cuenta ya tiene una rutina activa en la nube:
    *   evita violar la regla de "una sola rutina activa por usuario" en Supabase.
+   * @param keepRemoteProfile true si la cuenta ya tiene perfil en la nube: el perfil local se
+   *   descarta y el de la cuenta llega en el próximo pull (es el que el usuario ya configuró).
    */
-  async reassignOwner(fromUserId: UUID, toUserId: UUID, { deactivateSplits }: { deactivateSplits: boolean }): Promise<void> {
+  async reassignOwner(
+    fromUserId: UUID,
+    toUserId: UUID,
+    { deactivateSplits, keepRemoteProfile = false }: { deactivateSplits: boolean; keepRemoteProfile?: boolean },
+  ): Promise<void> {
     if (fromUserId === toUserId) return;
     const params = { $from: fromUserId, $to: toUserId, $now: nowISO() };
     const touch = `updated_at = $now, sync_status = 'pending'`;
@@ -134,6 +140,14 @@ export class LocalSyncDao {
       );
       await txn.runAsync(`UPDATE workout_logs SET user_id = $to, ${touch} WHERE user_id = $from`, params);
       await txn.runAsync(`UPDATE exercises SET user_id = $to, ${touch} WHERE user_id = $from`, params);
+      await txn.runAsync(`UPDATE body_weight_logs SET user_id = $to, ${touch} WHERE user_id = $from`, params);
+      // El perfil usa id = user_id. Si la cuenta ya tiene uno (en la nube o ya bajado), gana ese.
+      await txn.runAsync(
+        `DELETE FROM user_profiles
+         WHERE id = $from AND ($keepRemote = 1 OR EXISTS (SELECT 1 FROM user_profiles WHERE id = $to))`,
+        { ...params, $keepRemote: keepRemoteProfile ? 1 : 0 },
+      );
+      await txn.runAsync(`UPDATE user_profiles SET id = $to, user_id = $to, ${touch} WHERE id = $from`, params);
     });
   }
 }

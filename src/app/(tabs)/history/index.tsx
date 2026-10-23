@@ -8,6 +8,7 @@ import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { StateView } from '../../../components/ui/StateView';
 import { useHistoryStore } from '../../../store/useHistoryStore';
+import { useProfileStore } from '../../../store/useProfileStore';
 import { fontSize, spacing, useTheme } from '../../../theme/theme';
 import type { WorkoutDetail } from '../../../types/types';
 import { formatKg, formatShortDate, minutesBetween } from '../../../utils/format';
@@ -30,6 +31,7 @@ function summarize(workout: WorkoutDetail) {
 
 export default function HistoryScreen() {
   const { colors } = useTheme();
+  const unit = useProfileStore((s) => s.profile.weightUnit);
   const workouts = useHistoryStore((s) => s.workouts);
   const isLoading = useHistoryStore((s) => s.isLoading);
   const isLoadingMore = useHistoryStore((s) => s.isLoadingMore);
@@ -83,7 +85,7 @@ export default function HistoryScreen() {
         <View style={styles.stats}>
           <Stat label="Duración" value={`${minutes} min`} />
           <Stat label="Series" value={String(workingSets)} />
-          <Stat label="Volumen" value={formatKg(volumeKg)} />
+          <Stat label="Volumen" value={formatKg(volumeKg, unit)} />
         </View>
         <Text style={[styles.exercises, { color: colors.textMuted }]} numberOfLines={2}>
           {item.exercises.map((g) => g.exercise.name).join(' · ')}

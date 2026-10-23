@@ -10,6 +10,7 @@ import type {
 import { generateDayNames, SPLIT_TEMPLATES } from '../utils/splitTemplates';
 import { generateId } from '../utils/uuid';
 import { requireUserId } from './useAuthStore';
+import { useProfileStore } from './useProfileStore';
 import { createRequestGuard, toErrorMessage } from './storeUtils';
 
 /** Configuración editable de un ejercicio dentro de un día (Paso 2). */
@@ -260,7 +261,13 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
           ...day,
           exercises: [
             ...day.exercises,
-            { ...DEFAULT_EXERCISE_CONFIG, ...config, id: generateId(), exerciseId },
+            {
+              ...DEFAULT_EXERCISE_CONFIG,
+              restSeconds: useProfileStore.getState().profile.defaultRestSeconds,
+              ...config,
+              id: generateId(),
+              exerciseId,
+            },
           ],
         };
       }),

@@ -59,9 +59,11 @@ la app funciona 100% offline y la nube es un respaldo.
 - ⬜ **Requisitos de Play Store:** borrar la cuenta desde la app, política de privacidad, formulario de
   seguridad de los datos y declaración del permiso de alarma exacta.
 - ⬜ SMTP propio en Supabase (el gratuito manda ~2 emails por hora).
-- ⬜ Ajustes: kg/lb, incremento manual por ejercicio, descanso por defecto.
+- 🟡 Ajustes: ✅ kg/lb (todo se guarda en kg; en lb los incrementos son de 5/10 lb), ✅ descanso por defecto,
+  ✅ perfil (sexo y experiencia) · ⬜ incremento manual por ejercicio.
 - ✅ Reporte de errores y logs de producción con Sentry.
-- ⬜ Onboarding.
+- ✅ Onboarding corto y salteable (unidad, sexo, experiencia y peso corporal).
+- ✅ Peso corporal: registro por día, gráfico por período, mínimo, máximo y cambio (sincronizado).
 
 ## Después (backlog)
 - Deload automático tras varias sesiones sin progresar.

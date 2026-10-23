@@ -4,6 +4,7 @@ import { getAuthService } from '../services/authService';
 import { countRows, getSyncService, type SyncResult } from '../services/syncService';
 import { useAuthStore } from './useAuthStore';
 import { useHistoryStore } from './useHistoryStore';
+import { useProfileStore } from './useProfileStore';
 import { useRoutineStore } from './useRoutineStore';
 import { createLogger } from '../utils/logger';
 import { toErrorMessage } from './storeUtils';
@@ -59,6 +60,7 @@ export const useSyncStore = create<SyncState>()((set) => ({
       if (countRows(result.pulled) > 0) {
         void useRoutineStore.getState().loadAllSplits();
         void useHistoryStore.getState().refresh();
+        void useProfileStore.getState().load();
       }
     } catch (error) {
       set({ status: 'error', error: toErrorMessage(error) });

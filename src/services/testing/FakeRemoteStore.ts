@@ -72,4 +72,8 @@ export class FakeRemoteStore implements RemoteStore {
   async hasActiveSplit(userId: string): Promise<boolean> {
     return this.rows('split_configs').some((r) => r.user_id === userId && r.is_active === true && r.deleted_at === null);
   }
+
+  async hasProfile(userId: string): Promise<boolean> {
+    return this.rows('user_profiles').some((r) => r.id === userId && r.deleted_at === null);
+  }
 }

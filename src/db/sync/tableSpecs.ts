@@ -93,6 +93,25 @@ export const TABLE_SPECS: readonly TableSpec[] = [
     ownedBy: 'EXISTS (SELECT 1 FROM workout_logs w WHERE w.id = t.workout_log_id AND w.user_id = $userId)',
     parentPushed: `NOT EXISTS (SELECT 1 FROM workout_logs p WHERE p.id = t.workout_log_id AND p.sync_status = 'pending')`,
   },
+  {
+    table: 'user_profiles',
+    columns: [
+      'id', 'user_id', 'sex', 'experience', 'weight_unit', 'default_rest_seconds', 'rpe_enabled',
+      'training_location', 'injuries', 'onboarding_completed_at', ...META,
+    ],
+    booleanColumns: ['rpe_enabled'],
+    jsonArrayColumns: ['injuries'],
+    timestampColumns: ['onboarding_completed_at', ...META],
+    ownedBy: 't.user_id = $userId',
+  },
+  {
+    table: 'body_weight_logs',
+    columns: ['id', 'user_id', 'logged_on', 'weight_kg', ...META],
+    booleanColumns: [],
+    jsonArrayColumns: [],
+    timestampColumns: [...META],
+    ownedBy: 't.user_id = $userId',
+  },
 ];
 
 /** SQLite → Supabase: 0/1 → boolean, JSON → array. sync_status no viaja. */

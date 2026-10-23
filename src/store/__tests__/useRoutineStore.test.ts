@@ -1,7 +1,5 @@
 import { getRepositories, type Repositories } from '../../db/repositories';
-import { ExerciseRepository } from '../../db/repositories/ExerciseRepository';
-import { RoutineRepository } from '../../db/repositories/RoutineRepository';
-import { WorkoutRepository } from '../../db/repositories/WorkoutRepository';
+import { createRepositories } from '../../db/repositories/createRepositories';
 import { createTestDatabase } from '../../db/testing/createTestDatabase';
 import { useAuthStore } from '../useAuthStore';
 import {
@@ -37,11 +35,7 @@ const exerciseIdsOf = (index: number) => requireDraft().days[index]?.exercises.m
 
 beforeEach(() => {
   const db = createTestDatabase();
-  repos = {
-    exercises: new ExerciseRepository(db),
-    routines: new RoutineRepository(db),
-    workouts: new WorkoutRepository(db),
-  };
+  repos = createRepositories(db);
   jest.mocked(getRepositories).mockResolvedValue(repos);
   useAuthStore.setState({ user: { id: USER, email: null, displayName: null, isLocal: false }, currentUserId: USER });
   useRoutineStore.setState(useRoutineStore.getInitialState());

@@ -1,5 +1,6 @@
 import type { ProgressionSuggestion, SetLog, WorkoutWithSets } from '../../types/types';
 import { formatClock, formatWeight, parseNumericInput } from '../format';
+import { fromDisplayWeight } from '../units';
 import { countIncompleteSets, formatSuggestion, summarizeWorkout } from '../workoutSummary';
 
 const meta = { createdAt: '', updatedAt: '', deletedAt: null };
@@ -95,6 +96,18 @@ describe('formatSuggestion', () => {
     expect(formatSuggestion({ ...base, action: 'increase_weight', sets: mixed }, range)).toBe(
       'Subí donde llegaste al tope: S1 42.5×6 · S2 42.5×6 · S3 40×8',
     );
+  });
+
+  it('en lb muestra los pesos y el salto convertidos', () => {
+    const previous = fromDisplayWeight(135, 'lb');
+    const next = fromDisplayWeight(140, 'lb');
+    expect(
+      formatSuggestion(
+        { ...base, previousWeightKg: previous, suggestedWeightKg: next, action: 'increase_weight', sets: sets([6], next) },
+        range,
+        'lb',
+      ),
+    ).toBe('Subí a 140 lb (+5) × 6-8 reps');
   });
 });
 

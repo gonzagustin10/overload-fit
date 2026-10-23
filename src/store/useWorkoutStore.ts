@@ -14,8 +14,10 @@ import type {
 import { nowISO } from '../utils/dates';
 import { getExerciseAlternatives } from '../utils/exerciseAlternatives';
 import { calculatePositionAwareProgression, getWeightIncrementKg } from '../utils/progressiveOverload';
+import { defaultIncrementForUnit } from '../utils/units';
 import { generateId } from '../utils/uuid';
 import { requireUserId } from './useAuthStore';
+import { useProfileStore } from './useProfileStore';
 import { DEFAULT_EXERCISE_CONFIG } from './useRoutineStore';
 import { getRestNotifier, prepareRestNotifications } from '../services/restNotifications';
 import { createLogger } from '../utils/logger';
@@ -167,13 +169,14 @@ const secondsSince = (iso: ISODateString, now: number): number =>
 /**
  * Sugerencias en paralelo a partir de la última sesión finalizada de cada ejercicio.
  * El incremento sale de la rutina o, si no está configurado, del equipamiento
- * (máquinas/poleas +5 kg, el resto +2,5 kg).
+ * (máquinas/poleas +5 kg, el resto +2,5 kg; en lb, +10 y +5 lb).
  */
 async function computeSuggestions(
   repos: Repositories,
   prescriptions: readonly Prescription[],
   userId: UUID,
 ): Promise<Record<UUID, ProgressionSuggestion>> {
+  const unit = useProfileStore.getState().profile.weightUnit;
   const entries = await Promise.all(
     prescriptions.map(async (p) => {
       const last = await repos.workouts.getLastSessionForExercise(p.exerciseId, userId);
@@ -182,7 +185,9 @@ async function computeSuggestions(
         last?.positionShift === 'later'
           ? await repos.workouts.getLastSessionForExercise(p.exerciseId, userId, last.workoutLog.startedAt)
           : null;
-      const weightIncrementKg = getWeightIncrementKg(p.exercise.equipment, p.weightIncrementKg);
+      // Un incremento propio de la rutina se respeta; el default va en pasos de la unidad del usuario.
+      const weightIncrementKg =
+        p.weightIncrementKg ?? defaultIncrementForUnit(getWeightIncrementKg(p.exercise.equipment), unit);
       const suggestion = calculatePositionAwareProgression(
         { ...p, weightIncrementKg },
         { sets: last?.sets ?? [], positionShift: last?.positionShift ?? null, previousSets: previous?.sets },

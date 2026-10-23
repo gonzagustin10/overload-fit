@@ -88,12 +88,20 @@ export const useAuthStore = create<AuthState>()(
           const hasActiveSplit = await (getRemoteStore()?.hasActiveSplit(remote.id) ?? Promise.resolve(true)).catch(
             () => true,
           );
+          // Ante la duda se conserva el perfil local: lo peor es pisar el de la nube con el
+          // mismo tipo de datos, nunca perder lo que el usuario acaba de cargar.
+          const hasProfile = await (getRemoteStore()?.hasProfile(remote.id) ?? Promise.resolve(false)).catch(
+            () => false,
+          );
           log.info(
             `Migrando datos del perfil local ${current.id} → cuenta ${remote.id}` +
               (hasActiveSplit ? ' (rutinas migradas quedan inactivas)' : ''),
           );
           const dao = await getLocalSyncDao();
-          await dao.reassignOwner(current.id, remote.id, { deactivateSplits: hasActiveSplit });
+          await dao.reassignOwner(current.id, remote.id, {
+            deactivateSplits: hasActiveSplit,
+            keepRemoteProfile: hasProfile,
+          });
         }
         log.info(`Sesión iniciada: ${remote.email ?? remote.id}`);
         set({

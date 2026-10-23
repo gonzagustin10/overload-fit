@@ -1,4 +1,5 @@
-import type { ISODateString } from '../types/types';
+import type { ISODateString, WeightUnit } from '../types/types';
+import { toDisplayWeight } from './units';
 
 /** 75 → "1:15" · 3725 → "1:02:05" */
 export function formatDuration(totalSeconds: number): string {
@@ -17,9 +18,9 @@ export function formatClock(totalSeconds: number): string {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
-/** Formatea kg sin ceros de más: 42.5 → "42.5", 40 → "40". */
-export function formatWeight(kg: number): string {
-  return Number.isInteger(kg) ? String(kg) : String(Math.round(kg * 100) / 100);
+/** Formatea un peso (guardado en kg) en la unidad del usuario, sin ceros de más: 42.5 → "42.5", 40 → "40". */
+export function formatWeight(kg: number, unit: WeightUnit = 'kg'): string {
+  return String(toDisplayWeight(kg, unit));
 }
 
 /**
@@ -48,9 +49,9 @@ export function formatShortDate(iso: ISODateString): string {
   });
 }
 
-/** 12500 → "12.500 kg" */
-export function formatKg(kg: number): string {
-  return `${kg.toLocaleString('es-AR', { maximumFractionDigits: 1 })} kg`;
+/** 12500 → "12.500 kg" (o en lb si es la unidad del usuario). */
+export function formatKg(kg: number, unit: WeightUnit = 'kg'): string {
+  return `${toDisplayWeight(kg, unit).toLocaleString('es-AR', { maximumFractionDigits: 1 })} ${unit}`;
 }
 
 /** Minúsculas y sin acentos, para búsquedas ("Jalón" coincide con "jalon"). */

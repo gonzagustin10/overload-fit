@@ -1,5 +1,13 @@
 import {
+  INJURIES,
   MUSCLE_GROUPS,
+  type BodyWeightLog,
+  type ExperienceLevel,
+  type Injury,
+  type Sex,
+  type TrainingLocation,
+  type UserProfile,
+  type WeightUnit,
   type Equipment,
   type Exercise,
   type MuscleGroup,
@@ -85,6 +93,26 @@ export interface SetLogRow extends SyncMetaRow {
   completed_at: string | null;
 }
 
+export interface UserProfileRow extends SyncMetaRow {
+  id: string;
+  user_id: string;
+  sex: Sex | null;
+  experience: ExperienceLevel | null;
+  weight_unit: WeightUnit;
+  default_rest_seconds: number;
+  rpe_enabled: 0 | 1;
+  training_location: TrainingLocation | null;
+  injuries: string;
+  onboarding_completed_at: string | null;
+}
+
+export interface BodyWeightLogRow extends SyncMetaRow {
+  id: string;
+  user_id: string;
+  logged_on: string;
+  weight_kg: number;
+}
+
 /** Columnas de exercises con prefijo `ex_`, para JOINs sin colisión de nombres. */
 export type PrefixedExerciseRow = { [K in keyof ExerciseRow as `ex_${K}`]: ExerciseRow[K] };
 
@@ -117,6 +145,19 @@ function parseMuscleGroups(json: string): MuscleGroup[] {
   try {
     const parsed: unknown = JSON.parse(json);
     return Array.isArray(parsed) ? parsed.filter(isMuscleGroup) : [];
+  } catch {
+    return [];
+  }
+}
+
+const INJURY_SET: ReadonlySet<string> = new Set(INJURIES);
+
+function parseInjuries(json: string): Injury[] {
+  try {
+    const parsed: unknown = JSON.parse(json);
+    return Array.isArray(parsed)
+      ? parsed.filter((value): value is Injury => typeof value === 'string' && INJURY_SET.has(value))
+      : [];
   } catch {
     return [];
   }
@@ -194,6 +235,28 @@ export const mapWorkoutLog = (row: WorkoutLogRow): WorkoutLog => ({
   startedAt: row.started_at,
   finishedAt: row.finished_at,
   notes: row.notes,
+  ...mapSyncMeta(row),
+});
+
+export const mapUserProfile = (row: UserProfileRow): UserProfile => ({
+  id: row.id,
+  userId: row.user_id,
+  sex: row.sex,
+  experience: row.experience,
+  weightUnit: row.weight_unit,
+  defaultRestSeconds: row.default_rest_seconds,
+  rpeEnabled: row.rpe_enabled === 1,
+  trainingLocation: row.training_location,
+  injuries: parseInjuries(row.injuries),
+  onboardingCompletedAt: row.onboarding_completed_at,
+  ...mapSyncMeta(row),
+});
+
+export const mapBodyWeightLog = (row: BodyWeightLogRow): BodyWeightLog => ({
+  id: row.id,
+  userId: row.user_id,
+  loggedOn: row.logged_on,
+  weightKg: row.weight_kg,
   ...mapSyncMeta(row),
 });
 

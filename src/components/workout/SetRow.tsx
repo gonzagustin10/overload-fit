@@ -4,12 +4,15 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { ActiveSet, SetUpdate } from '../../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
-import type { UUID } from '../../types/types';
+import type { UUID, WeightUnit } from '../../types/types';
 import { formatWeight, parseNumericInput } from '../../utils/format';
+import { fromDisplayWeight, toDisplayWeight } from '../../utils/units';
 
 interface SetRowProps {
   set: ActiveSet;
   exerciseName: string;
+  /** Unidad en la que se muestra y carga el peso (en el store siempre es kg). */
+  unit: WeightUnit;
   onUpdate: (setId: UUID, fields: SetUpdate) => void;
   onToggleComplete: (setId: UUID, completed: boolean) => void;
   onRemove: (setId: UUID) => void;
@@ -62,7 +65,7 @@ function NumericCell({
   );
 }
 
-function SetRowComponent({ set, exerciseName, onUpdate, onToggleComplete, onRemove }: SetRowProps) {
+function SetRowComponent({ set, exerciseName, unit, onUpdate, onToggleComplete, onRemove }: SetRowProps) {
   const { colors } = useTheme();
   const label = `${exerciseName}, serie ${set.setNumber}`;
 
@@ -83,10 +86,10 @@ function SetRowComponent({ set, exerciseName, onUpdate, onToggleComplete, onRemo
       </Pressable>
 
       <NumericCell
-        value={set.weightKg}
+        value={toDisplayWeight(set.weightKg, unit)}
         decimals
-        label={`Peso en kg, ${label}`}
-        onChange={(weightKg) => onUpdate(set.id, { weightKg })}
+        label={`Peso en ${unit}, ${label}`}
+        onChange={(weight) => onUpdate(set.id, { weightKg: fromDisplayWeight(weight, unit) })}
       />
       <NumericCell
         value={set.reps}

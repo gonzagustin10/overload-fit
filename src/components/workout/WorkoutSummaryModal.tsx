@@ -3,6 +3,7 @@ import { Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { useProfileStore } from '../../store/useProfileStore';
 import { formatKg } from '../../utils/format';
 import type { WorkoutSummary } from '../../utils/workoutSummary';
 import { Button } from '../ui/Button';
@@ -17,6 +18,7 @@ interface WorkoutSummaryModalProps {
 /** Resumen al finalizar la sesión. */
 export function WorkoutSummaryModal({ visible, dayName, summary, onClose }: WorkoutSummaryModalProps) {
   const { colors } = useTheme();
+  const unit = useProfileStore((s) => s.profile.weightUnit);
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -31,7 +33,7 @@ export function WorkoutSummaryModal({ visible, dayName, summary, onClose }: Work
 
         {summary && (
           <View style={styles.stats}>
-            <Stat label="Volumen total" value={formatKg(summary.totalVolumeKg)} />
+            <Stat label="Volumen total" value={formatKg(summary.totalVolumeKg, unit)} />
             <Stat label="Duración" value={`${summary.durationMinutes} min`} />
             <Stat label="Series completadas" value={String(summary.completedSets)} />
             <Stat label="Ejercicios" value={String(summary.exerciseCount)} />

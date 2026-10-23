@@ -1,4 +1,29 @@
-import type { ISODateString } from '../types/types';
+import type { ISODateString, LocalDateString } from '../types/types';
+
+const pad2 = (n: number): string => n.toString().padStart(2, '0');
+
+/** Fecha local del dispositivo (sin hora): "2026-10-23". Es el "día" que ve el usuario. */
+export function toLocalDate(date: Date = new Date()): LocalDateString {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+/** "2026-10-23" → Date a la medianoche local de ese día. */
+export function parseLocalDate(value: LocalDateString): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1);
+}
+
+/** Suma (o resta) días a una fecha local. */
+export function addDays(value: LocalDateString, days: number): LocalDateString {
+  const date = parseLocalDate(value);
+  date.setDate(date.getDate() + days);
+  return toLocalDate(date);
+}
+
+const LOCAL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export const isLocalDate = (value: string): boolean =>
+  LOCAL_DATE_PATTERN.test(value) && toLocalDate(parseLocalDate(value)) === value;
 
 /**
  * Timestamp actual en ISO-8601 UTC con milisegundos (ej. 2026-10-11T03:00:40.753Z).

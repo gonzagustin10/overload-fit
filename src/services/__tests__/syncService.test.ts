@@ -1,3 +1,5 @@
+import { BodyWeightRepository } from '../../db/repositories/BodyWeightRepository';
+import { ProfileRepository } from '../../db/repositories/ProfileRepository';
 import { RoutineRepository } from '../../db/repositories/RoutineRepository';
 import { WorkoutRepository } from '../../db/repositories/WorkoutRepository';
 import { LocalSyncDao } from '../../db/sync/LocalSyncDao';
@@ -305,5 +307,28 @@ describe('LocalSyncDao.reassignOwner (migración perfil local → cuenta)', () =
     await phone.dao.reassignOwner(LOCAL, USER, { deactivateSplits: true });
 
     expect((await phone.routines.getAll(USER))[0]?.isActive).toBe(false);
+  });
+});
+
+describe('perfil y peso corporal', () => {
+  it('viajan entre dispositivos con sus tipos (booleanos, arrays y fechas)', async () => {
+    const phone = createDevice(remote);
+    const tablet = createDevice(remote);
+    const phoneProfiles = new ProfileRepository(phone.db);
+    await phoneProfiles.update(USER, { weightUnit: 'lb', rpeEnabled: true, injuries: ['knee', 'wrist'] });
+    await new BodyWeightRepository(phone.db).log(USER, '2026-10-01', 80.5);
+
+    expect(await phone.sync.pushLocalChanges(USER)).toEqual({ user_profiles: 1, body_weight_logs: 1 });
+    expect(remote.rows('user_profiles')[0]).toMatchObject({ rpe_enabled: true, injuries: ['knee', 'wrist'] });
+
+    await tablet.sync.pullRemoteChanges(USER);
+    expect(await new ProfileRepository(tablet.db).get(USER)).toMatchObject({
+      weightUnit: 'lb',
+      rpeEnabled: true,
+      injuries: ['knee', 'wrist'],
+    });
+    expect((await new BodyWeightRepository(tablet.db).list(USER)).map((w) => [w.loggedOn, w.weightKg])).toEqual([
+      ['2026-10-01', 80.5],
+    ]);
   });
 });

@@ -9,6 +9,8 @@ import { LoadingView, StateView } from '../components/ui/StateView';
 import { useAppBootstrap } from '../hooks/useAppBootstrap';
 import { useAuthDeepLink } from '../hooks/useAuthDeepLink';
 import { initMonitoring, wrapRootComponent } from '../services/monitoring';
+import { selectNeedsOnboarding, useProfileStore } from '../store/useProfileStore';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { useTheme } from '../theme/theme';
 
 // Antes de renderizar nada, para captar también los errores del arranque.
@@ -24,6 +26,9 @@ function RootLayout() {
   const bootstrap = useAppBootstrap();
   const { colors, isDark } = useTheme();
   useAuthDeepLink(bootstrap.status === 'ready');
+  const profile = useProfileStore((s) => s.profile);
+  const deviceOnboardingDone = useSettingsStore((s) => s.onboardingDone);
+  const needsOnboarding = selectNeedsOnboarding(profile, deviceOnboardingDone);
 
   if (bootstrap.status !== 'ready') {
     return (
@@ -53,8 +58,16 @@ function RootLayout() {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="workout" options={{ title: 'Sesión en curso', headerBackTitle: 'Inicio' }} />
+        {/* Hasta completar (o saltear) el onboarding, es la única pantalla disponible. */}
+        <Stack.Protected guard={needsOnboarding}>
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!needsOnboarding}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="workout" options={{ title: 'Sesión en curso', headerBackTitle: 'Inicio' }} />
+          <Stack.Screen name="settings" options={{ title: 'Ajustes', headerBackTitle: 'Inicio' }} />
+          <Stack.Screen name="body-weight" options={{ title: 'Tu peso', headerBackTitle: 'Ajustes' }} />
+        </Stack.Protected>
         <Stack.Screen name="account" options={{ title: 'Cuenta', presentation: 'modal' }} />
       </Stack>
       <StatusBar style={isDark ? 'light' : 'dark'} />

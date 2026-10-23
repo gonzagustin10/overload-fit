@@ -78,6 +78,70 @@ export interface Exercise extends SyncMeta {
 }
 
 // ---------------------------------------------------------------------------
+// Perfil y peso corporal
+// ---------------------------------------------------------------------------
+
+export const WEIGHT_UNITS = ['kg', 'lb'] as const;
+/** Unidad en la que se muestran y cargan los pesos. En la DB todo se guarda en kg. */
+export type WeightUnit = (typeof WEIGHT_UNITS)[number];
+
+export const SEXES = ['male', 'female'] as const;
+/** Se usa solo para estimar cargas iniciales y rangos de fuerza. */
+export type Sex = (typeof SEXES)[number];
+
+export const EXPERIENCE_LEVELS = ['never', 'beginner', 'intermediate', 'advanced'] as const;
+export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number];
+
+export const TRAINING_LOCATIONS = ['commercial_gym', 'small_gym', 'home_dumbbells', 'bodyweight'] as const;
+/** Dónde entrena: define el equipamiento disponible para sustituciones y planes. */
+export type TrainingLocation = (typeof TRAINING_LOCATIONS)[number];
+
+export const INJURIES = ['back', 'knee', 'hip', 'shoulder', 'elbow', 'wrist'] as const;
+export type Injury = (typeof INJURIES)[number];
+
+/** Una fila por usuario (`id` = id del usuario). null en un campo = el usuario no lo indicó. */
+export interface UserProfile extends SyncMeta {
+  id: UUID;
+  userId: UUID;
+  sex: Sex | null;
+  experience: ExperienceLevel | null;
+  weightUnit: WeightUnit;
+  /** Descanso con el que se crean los ejercicios nuevos de una rutina. */
+  defaultRestSeconds: number;
+  /** Muestra el campo RPE en cada serie. */
+  rpeEnabled: boolean;
+  trainingLocation: TrainingLocation | null;
+  injuries: Injury[];
+  /** null → todavía no pasó por el onboarding (ni lo salteó). */
+  onboardingCompletedAt: ISODateString | null;
+}
+
+/** Campos editables del perfil. */
+export type UserProfileInput = Partial<
+  Pick<
+    UserProfile,
+    | 'sex'
+    | 'experience'
+    | 'weightUnit'
+    | 'defaultRestSeconds'
+    | 'rpeEnabled'
+    | 'trainingLocation'
+    | 'injuries'
+    | 'onboardingCompletedAt'
+  >
+>;
+
+/** Fecha local del dispositivo, sin hora: "2026-10-23". */
+export type LocalDateString = string;
+
+export interface BodyWeightLog extends SyncMeta {
+  id: UUID;
+  userId: UUID;
+  loggedOn: LocalDateString;
+  weightKg: number;
+}
+
+// ---------------------------------------------------------------------------
 // Constructor de rutinas por Splits
 // ---------------------------------------------------------------------------
 
