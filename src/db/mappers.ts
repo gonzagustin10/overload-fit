@@ -4,6 +4,7 @@ import {
   type BodyWeightLog,
   type ExperienceLevel,
   type Injury,
+  type SetType,
   type Sex,
   type TrainingLocation,
   type UserProfile,
@@ -67,6 +68,7 @@ export interface RoutineExerciseRow extends SyncMetaRow {
   rest_seconds: number;
   weight_increment_kg: number | null;
   notes: string | null;
+  superset_group: number | null;
 }
 
 export interface WorkoutLogRow extends SyncMetaRow {
@@ -89,6 +91,7 @@ export interface SetLogRow extends SyncMetaRow {
   reps: number;
   is_completed: 0 | 1;
   is_warmup: 0 | 1;
+  set_type: SetType;
   rpe: number | null;
   completed_at: string | null;
 }
@@ -224,6 +227,7 @@ export const mapRoutineExercise = (row: RoutineExerciseRow): RoutineExercise => 
   restSeconds: row.rest_seconds,
   weightIncrementKg: row.weight_increment_kg,
   notes: row.notes,
+  supersetGroup: row.superset_group,
   ...mapSyncMeta(row),
 });
 
@@ -270,6 +274,8 @@ export const mapSetLog = (row: SetLogRow): SetLog => ({
   reps: row.reps,
   isCompleted: row.is_completed === 1,
   isWarmup: row.is_warmup === 1,
+  // Una versión anterior de la app pudo subir is_warmup sin set_type: manda is_warmup.
+  setType: row.is_warmup === 1 ? 'warmup' : row.set_type === 'warmup' ? 'normal' : row.set_type,
   rpe: row.rpe,
   completedAt: row.completed_at,
   ...mapSyncMeta(row),

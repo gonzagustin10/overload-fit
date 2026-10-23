@@ -149,8 +149,20 @@ CREATE TABLE IF NOT EXISTS exercise_notes (
 CREATE INDEX IF NOT EXISTS idx_exercise_notes_user ON exercise_notes (user_id, exercise_id);
 `;
 
+/**
+ * Tipo de serie (normal, calentamiento, descendente, al fallo) y superseries.
+ * is_warmup se mantiene (= set_type 'warmup') para compatibilidad con versiones anteriores.
+ */
+const MIGRATION_004 = `
+ALTER TABLE set_logs ADD COLUMN set_type TEXT NOT NULL DEFAULT 'normal'
+  CHECK (set_type IN ('normal', 'warmup', 'drop', 'failure'));
+UPDATE set_logs SET set_type = 'warmup' WHERE is_warmup = 1;
+ALTER TABLE routine_exercises ADD COLUMN superset_group INTEGER
+  CHECK (superset_group IS NULL OR superset_group >= 1);
+`;
+
 /** Índice = versión destino - 1. Nunca editar una migración ya publicada: agregar una nueva. */
-export const MIGRATIONS: readonly string[] = [MIGRATION_001, MIGRATION_002, MIGRATION_003];
+export const MIGRATIONS: readonly string[] = [MIGRATION_001, MIGRATION_002, MIGRATION_003, MIGRATION_004];
 
 /** Tablas sincronizables, en orden de dependencia (padres antes que hijos). */
 export const SYNCED_TABLES = [

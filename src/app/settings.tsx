@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Card } from '../components/ui/Card';
 import { Chip } from '../components/ui/Chip';
@@ -100,6 +100,21 @@ export default function SettingsScreen() {
         <Text style={[styles.caption, { color: colors.textMuted }]}>
           Es el descanso con el que se agregan ejercicios a una rutina; después lo podés cambiar en cada uno.
         </Text>
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            <Text style={[styles.label, { color: colors.text }]}>Esfuerzo percibido (RPE)</Text>
+            <Text style={[styles.caption, { color: colors.textMuted }]}>
+              Agrega una columna para anotar, del 1 al 10, qué tan dura fue cada serie (10 = no podías hacer ni una
+              repetición más).
+            </Text>
+          </View>
+          <Switch
+            value={profile.rpeEnabled}
+            onValueChange={(rpeEnabled) => update({ rpeEnabled })}
+            accessibilityLabel="Registrar RPE en cada serie"
+            trackColor={{ true: colors.primary, false: colors.border }}
+          />
+        </View>
       </Section>
 
       {error && <Text style={[styles.caption, { color: colors.danger }]}>{error}</Text>}

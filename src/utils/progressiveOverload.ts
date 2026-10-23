@@ -50,7 +50,8 @@ type Prescription = Pick<
   'exerciseId' | 'targetSets' | 'repRangeMin' | 'repRangeMax' | 'weightIncrementKg'
 >;
 
-type PerformedSet = Pick<SetLog, 'setNumber' | 'weightKg' | 'reps' | 'isCompleted' | 'isWarmup'>;
+type PerformedSet = Pick<SetLog, 'setNumber' | 'weightKg' | 'reps' | 'isCompleted' | 'isWarmup'> &
+  Partial<Pick<SetLog, 'setType'>>;
 
 /** Evita artefactos de punto flotante (ej. 22.500000000000004). */
 const roundKg = (kg: number): number => Math.round(kg * 100) / 100;
@@ -75,6 +76,14 @@ export function getWorkingSets<T extends PerformedSet>(sets: readonly T[]): T[] 
   return sets
     .filter((s) => s.isCompleted && !s.isWarmup)
     .sort((a, b) => a.setNumber - b.setNumber);
+}
+
+/**
+ * Series que se comparan para progresar: las efectivas sin las descendentes (una descendente
+ * es trabajo extra con menos peso y desarmaría la comparación serie por serie).
+ */
+export function getProgressionSets<T extends PerformedSet>(sets: readonly T[]): T[] {
+  return getWorkingSets(sets).filter((s) => s.setType !== 'drop');
 }
 
 /** Peso de trabajo = el mayor peso usado en series efectivas (referencia para mostrar). */
@@ -133,7 +142,7 @@ export function calculateProgression(
     prescription.weightIncrementKg ?? options.defaultIncrementKg ?? DEFAULT_WEIGHT_INCREMENT_KG;
   const bigGapThreshold = options.bigGapThreshold ?? 3;
 
-  const workingSets = getWorkingSets(previousSets);
+  const workingSets = getProgressionSets(previousSets);
   const workingWeight = getWorkingWeight(workingSets);
 
   // Sin historial → el usuario define el peso inicial.
@@ -259,8 +268,8 @@ export function getPositionShift(exerciseId: UUID, session: readonly SessionExer
  * hecha con fatiga extra no baje las metas: se toma como referencia lo mejor reciente.
  */
 export function bestSetsOf(latest: readonly PerformedSet[], previous: readonly PerformedSet[]): PerformedSet[] {
-  const a = getWorkingSets(latest);
-  const b = getWorkingSets(previous);
+  const a = getProgressionSets(latest);
+  const b = getProgressionSets(previous);
   const strength = (set: PerformedSet | undefined) => (set ? estimateOneRepMax(set.weightKg, set.reps) : -1);
   return Array.from({ length: Math.max(a.length, b.length) }, (_, index) => {
     const best = strength(a[index]) >= strength(b[index]) ? a[index] : b[index];

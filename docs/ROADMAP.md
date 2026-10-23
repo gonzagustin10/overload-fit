@@ -35,6 +35,10 @@ la app funciona 100% offline y la nube es un respaldo.
 - ✅ Mover ejercicios y reemplazarlos por alternativas (máquina ocupada) solo en la sesión.
 - ✅ La progresión tiene en cuenta si la última vez el ejercicio se hizo antes o después de lo habitual.
 - ⬜ Agregar ejercicios "al vuelo" durante la sesión.
+- ✅ Tipos de serie (normal, calentamiento, descendente, al fallo); las descendentes no cuentan para la progresión.
+- ✅ Superseries: se arman en la rutina y en la sesión no hay descanso hasta el último del grupo.
+- ✅ RPE opcional por serie (se activa en Ajustes).
+- ✅ Vista previa del día: duración estimada, distribución muscular y calentamiento automático opcional.
 
 ## Iteración 5 — Cuenta + sincronización con Supabase ✅
 - ✅ Migraciones `0001`–`0003` y catálogo aplicados en Supabase (RLS por usuario).
@@ -70,4 +74,4 @@ la app funciona 100% offline y la nube es un respaldo.
 ## Después (backlog)
 - Deload automático tras varias sesiones sin progresar.
 - Progresión basada en RPE.
-- Supersets, plantillas con ejercicios precargados, exportar a CSV.
+- Plantillas con ejercicios precargados, exportar a CSV.

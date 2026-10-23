@@ -8,6 +8,7 @@ import type {
   UUID,
 } from '../types/types';
 import { generateDayNames, SPLIT_TEMPLATES } from '../utils/splitTemplates';
+import { normalizeSupersetGroups, toggleLinkWithNext } from '../utils/supersets';
 import { generateId } from '../utils/uuid';
 import { requireUserId } from './useAuthStore';
 import { useProfileStore } from './useProfileStore';
@@ -89,6 +90,8 @@ interface RoutineState {
   removeExerciseFromDraft: (dayId: UUID, exerciseId: UUID) => void;
   /** Mueve el ejercicio una posición arriba (-1) o abajo (+1). En los extremos no hace nada. */
   moveExerciseInDraft: (dayId: UUID, exerciseId: UUID, direction: -1 | 1) => void;
+  /** Une el ejercicio `index` con el siguiente en una superserie, o los separa. */
+  toggleSupersetInDraft: (dayId: UUID, index: number) => void;
 
   /**
    * Agrega o quita días. Cambiar la cantidad de días convierte la rutina en 'custom',
@@ -237,6 +240,7 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
             restSeconds: e.restSeconds,
             weightIncrementKg: e.weightIncrementKg,
             notes: e.notes,
+            supersetGroup: e.supersetGroup,
           })),
         })),
       };
@@ -281,7 +285,7 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
     removeExerciseFromDraft: (dayId, exerciseId) =>
       updateDay(dayId, (day) => ({
         ...day,
-        exercises: day.exercises.filter((e) => e.exerciseId !== exerciseId),
+        exercises: normalizeSupersetGroups(day.exercises.filter((e) => e.exerciseId !== exerciseId)),
       })),
 
     moveExerciseInDraft: (dayId, exerciseId, direction) =>
@@ -292,8 +296,12 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
         const exercises = [...day.exercises];
         const [moved] = exercises.splice(from, 1);
         if (moved) exercises.splice(to, 0, moved);
-        return { ...day, exercises };
+        // Sacar un ejercicio del medio de una superserie la separa (ver utils/supersets).
+        return { ...day, exercises: normalizeSupersetGroups(exercises) };
       }),
+
+    toggleSupersetInDraft: (dayId, index) =>
+      updateDay(dayId, (day) => ({ ...day, exercises: toggleLinkWithNext(day.exercises, index) })),
 
     moveDayInDraft: (dayId, toIndex) =>
       updateDraft((draft) => {

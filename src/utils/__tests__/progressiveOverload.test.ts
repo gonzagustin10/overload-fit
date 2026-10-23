@@ -218,3 +218,17 @@ describe('progresión según el orden de la última sesión', () => {
     ]);
   });
 });
+
+describe('series descendentes', () => {
+  it('no cuentan para comparar serie por serie', () => {
+    const withDrop = [
+      set(1, 40, 8),
+      set(2, 40, 8),
+      set(3, 40, 8),
+      { ...set(4, 30, 6), setType: 'drop' as const },
+    ];
+    const withoutDrop = withDrop.slice(0, 3);
+    expect(calculateProgression(prescription, withDrop)).toEqual(calculateProgression(prescription, withoutDrop));
+    expect(calculateProgression(prescription, withDrop).action).toBe('increase_weight');
+  });
+});

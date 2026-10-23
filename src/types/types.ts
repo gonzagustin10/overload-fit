@@ -206,6 +206,8 @@ export interface RoutineExercise extends SyncMeta {
   /** Incremento de carga al progresar. null → usa el default global (2.5 kg). */
   weightIncrementKg: number | null;
   notes: string | null;
+  /** Ejercicios consecutivos con el mismo número forman una superserie. null → suelto. */
+  supersetGroup: number | null;
 }
 
 /** RoutineExercise con su Exercise resuelto, para la UI. */
@@ -243,6 +245,7 @@ export interface RoutineExerciseDraft {
   restSeconds: number;
   weightIncrementKg?: number | null;
   notes?: string | null;
+  supersetGroup?: number | null;
 }
 
 /** El orden de los días y de los ejercicios lo define la posición en el array. */
@@ -277,6 +280,13 @@ export interface WorkoutLog extends SyncMeta {
   notes: string | null;
 }
 
+export const SET_TYPES = ['normal', 'warmup', 'drop', 'failure'] as const;
+/**
+ * normal: serie de trabajo · warmup: calentamiento (no cuenta para nada) · drop: descendente
+ * (cuenta para volumen y récords, no para la progresión) · failure: al fallo (cuenta como normal).
+ */
+export type SetType = (typeof SET_TYPES)[number];
+
 export interface SetLog extends SyncMeta {
   id: UUID;
   workoutLogId: UUID;
@@ -288,8 +298,9 @@ export interface SetLog extends SyncMeta {
   weightKg: number;
   reps: number;
   isCompleted: boolean;
-  /** Las series de calentamiento no cuentan para la sobrecarga progresiva. */
+  /** Las series de calentamiento no cuentan para la sobrecarga progresiva. Igual a setType === 'warmup'. */
   isWarmup: boolean;
+  setType: SetType;
   /** Esfuerzo percibido opcional (1-10). */
   rpe: number | null;
   completedAt: ISODateString | null;
@@ -365,6 +376,8 @@ export interface NewSetLogDraft {
   reps: number;
   isCompleted: boolean;
   isWarmup?: boolean;
+  /** Si se pasa, manda sobre `isWarmup`. */
+  setType?: SetType;
   rpe?: number | null;
   /** Si se omite y la serie está completada, se usa el momento del guardado. */
   completedAt?: ISODateString | null;

@@ -97,7 +97,7 @@ export default function SessionDetailScreen() {
             </View>
             <View style={styles.sets}>
               {group.sets.map((s) => (
-                <SetPill key={s.id} weightKg={s.weightKg} reps={s.reps} warmup={s.isWarmup} done={s.isCompleted} unit={unit} />
+                <SetPill key={s.id} weightKg={s.weightKg} reps={s.reps} setType={s.setType} done={s.isCompleted} unit={unit} />
               ))}
             </View>
             {m && m.workingSets > 0 && (

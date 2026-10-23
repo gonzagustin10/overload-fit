@@ -15,6 +15,7 @@ const set = (exerciseId: string, setNumber: number, weightKg: number, reps: numb
   reps,
   isCompleted: true,
   isWarmup: false,
+  setType: 'normal',
   rpe: null,
   completedAt: null,
   ...meta,

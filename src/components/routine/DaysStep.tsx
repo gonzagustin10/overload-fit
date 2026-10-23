@@ -1,12 +1,14 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useExerciseStore } from '../../store/useExerciseStore';
 import { MAX_DRAFT_DAYS, useRoutineStore, type RoutineDraft } from '../../store/useRoutineStore';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { Exercise } from '../../types/types';
 import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import { MUSCLE_GROUP_LABELS } from '../../utils/labels';
+import { isLinkedWithNext } from '../../utils/supersets';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { DraggableChipRow } from '../ui/DraggableChipRow';
@@ -33,6 +35,7 @@ export function DaysStep({ draft }: DaysStepProps) {
     updateExerciseInDraft,
     removeExerciseFromDraft,
     moveExerciseInDraft,
+    toggleSupersetInDraft,
   } = useRoutineStore.getState();
 
   const [selectedDayId, setSelectedDayId] = useState(draft.days[0]?.id ?? null);
@@ -127,18 +130,41 @@ export function DaysStep({ draft }: DaysStepProps) {
           ) : (
             day.exercises.map((e, index) => {
               const exercise = catalog[e.exerciseId];
+              const isLast = index === day.exercises.length - 1;
+              const linked = isLinkedWithNext(day.exercises, index);
               return (
-                <RoutineExerciseEditor
-                  key={e.id}
-                  name={exercise?.name ?? 'Ejercicio'}
-                  subtitle={exercise ? MUSCLE_GROUP_LABELS[exercise.muscleGroup] : undefined}
-                  config={e}
-                  index={index}
-                  total={day.exercises.length}
-                  onChange={(config) => updateExerciseInDraft(day.id, e.exerciseId, config)}
-                  onMove={(direction) => moveExerciseInDraft(day.id, e.exerciseId, direction)}
-                  onRemove={() => removeExerciseFromDraft(day.id, e.exerciseId)}
-                />
+                <View key={e.id} style={styles.exerciseBlock}>
+                  <RoutineExerciseEditor
+                    name={exercise?.name ?? 'Ejercicio'}
+                    subtitle={exercise ? MUSCLE_GROUP_LABELS[exercise.muscleGroup] : undefined}
+                    config={e}
+                    index={index}
+                    total={day.exercises.length}
+                    onChange={(config) => updateExerciseInDraft(day.id, e.exerciseId, config)}
+                    onMove={(direction) => moveExerciseInDraft(day.id, e.exerciseId, direction)}
+                    onRemove={() => removeExerciseFromDraft(day.id, e.exerciseId)}
+                  />
+                  {!isLast && (
+                    <Pressable
+                      accessibilityRole="switch"
+                      accessibilityState={{ checked: linked }}
+                      accessibilityLabel="Superserie con el siguiente ejercicio"
+                      accessibilityHint="Se hacen alternados, sin descanso entre ellos."
+                      onPress={() => toggleSupersetInDraft(day.id, index)}
+                      hitSlop={6}
+                      style={[
+                        styles.link,
+                        { borderColor: linked ? colors.primary : colors.border },
+                        linked && { backgroundColor: colors.primaryMuted },
+                      ]}
+                    >
+                      <Ionicons name={linked ? 'link' : 'unlink-outline'} size={16} color={linked ? colors.primary : colors.textMuted} />
+                      <Text style={[styles.linkText, { color: linked ? colors.primary : colors.textMuted }]}>
+                        {linked ? 'En superserie con el siguiente' : 'Hacer superserie con el siguiente'}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
               );
             })
           )}
@@ -165,4 +191,16 @@ const styles = StyleSheet.create({
   dayTabs: { gap: spacing.sm, paddingVertical: spacing.xs },
   dayHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   removeDay: { marginTop: 22 },
+  exerciseBlock: { gap: spacing.sm },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    gap: spacing.xs,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  linkText: { fontSize: fontSize.xs, fontWeight: '700' },
 });

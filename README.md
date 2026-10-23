@@ -124,7 +124,8 @@ overload-fit/
 │   │   ├── charts/              # LineChart (react-native-svg)
 │   │   ├── profile/             # LogBodyWeightDialog
 │   │   ├── routine/             # RoutineWizard, StructureStep, DaysStep, RoutineExerciseEditor, ExercisePickerModal
-│   │   ├── workout/             # ExerciseCard, SetRow, SetPill, RestTimerBanner, PersonalRecordBanner, WorkoutSummaryModal
+│   │   ├── workout/             # ExerciseCard, SetRow, SetTypeSheet, SetPill, SessionPreview, RestTimerBanner,
+│   │   │                        #   PersonalRecordBanner, WorkoutSummaryModal
 │   │   └── exercises/           # ExerciseFilterBar (búsqueda + grupo muscular)
 │   ├── store/                   # ViewModels con Zustand
 │   │   ├── useAuthStore.ts      # Perfil local / cuenta, login, migración anon → cuenta, sesión vencida
@@ -157,12 +158,14 @@ overload-fit/
 │   ├── theme/                   # Colores y tamaños (claro/oscuro)
 │   ├── types/types.ts           # Modelos de dominio
 │   └── utils/                   # Lógica pura: progressiveOverload, splitTemplates, nextSplitDay,
-│                                #   workoutMetrics, workoutSummary, personalRecords, exerciseProgress,
+│                                #   workoutMetrics, workoutSummary, personalRecords, exerciseProgress, supersets,
+│                                #   warmup, sessionPreview,
 │                                #   units (kg/lb), bodyWeightStats, format, dates, logger, uuid
 ├── scripts/                     # generate-supabase-seed.mts
 ├── supabase/
 │   ├── migrations/              # 0001_init (esquema + RLS), 0002_server_updated_at, 0003_linter_fixes,
-│   │                            #   0004_profiles_body_weight, 0005_user_profiles_user_index, 0006_exercise_notes
+│   │                            #   0004_profiles_body_weight, 0005_user_profiles_user_index, 0006_exercise_notes,
+│   │                            #   0007_set_types_supersets
 │   └── seed.sql                 # Catálogo base (generado con `npm run seed:generate`)
 ├── assets/                      # Ícono, ícono adaptativo, monocromo, splash; brand/ con el logo original
 └── docs/

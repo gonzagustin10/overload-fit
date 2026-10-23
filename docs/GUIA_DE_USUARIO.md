@@ -90,6 +90,7 @@ Podés cambiar el **nombre de la rutina** y tocar **Continuar**.
    - **Reps mín / Reps máx**: tu rango de repeticiones (por ejemplo, 8 a 10).
    - **Descanso**: el tiempo de descanso entre series, de a 15 segundos (por ejemplo, 90 s o 2 min).
 4. Con las flechas **↑ ↓** cambiás el orden de los ejercicios, y con el **tacho** quitás uno.
+   Entre un ejercicio y el siguiente está el botón **Hacer superserie con el siguiente**: los une para hacerlos alternados, sin descanso entre ellos (por ejemplo, curl y extensión de tríceps). Podés unir más de dos seguidos. Tocalo de nuevo para separarlos.
 5. Si querés, **renombrá el día**, agregá días con **+ Día** (hasta 7) o quitá el día con **Quitar día**.
    Para **cambiar el orden de los días** (por ejemplo, poner Pierna A antes que Torso A), **mantené presionado** el día en la fila de arriba y **arrastralo** a su nuevo lugar. El orden define qué día te sugiere **Entrenar**: después del último que hiciste, viene el siguiente de la lista.
 6. Tocá **Guardar rutina**.
@@ -124,7 +125,12 @@ En **Rutinas**, tocá el **tacho** 🗑️ arriba a la derecha de la rutina y co
 
 1. Andá a **Entrenar**. La app te muestra **el día que te toca**: el siguiente al último que entrenaste, y cuando terminás el ciclo vuelve a empezar.
 2. Si querés hacer otro día, tocá su nombre para elegirlo.
-3. Revisá la lista de ejercicios y tocá **Iniciar entrenamiento**.
+3. Revisá la vista previa del día:
+   - La **duración estimada**, la cantidad de ejercicios y de series.
+   - Los ejercicios, con las **superseries** marcadas.
+   - **Distribución muscular**: cuántas series recibe cada músculo (1 por serie como músculo principal, ½ como secundario).
+   - **Calentar**: si lo activás, se agregan 2 series livianas (al 50 % y al 70 % de tu peso de trabajo) antes del primer ejercicio de cada músculo. La app recuerda tu elección.
+4. Tocá **Iniciar entrenamiento**.
 
 La primera vez la app te pide permiso para mostrar **notificaciones**. Aceptalo para que te avise cuando termine el descanso (ver [sección 6](#6-el-temporizador-de-descanso)).
 
@@ -138,9 +144,10 @@ Arriba ves el nombre del día y un **cronómetro** con el tiempo total de la ses
 
 | Columna | Qué es |
 |---|---|
-| **Serie** | Número de serie. Tocalo para marcarla como **calentamiento** (aparece una **C**). Las series de calentamiento no cuentan para tu progreso. |
+| **Serie** | Número de serie. Tocalo para elegir el **tipo de serie** (ver abajo) o eliminarla. |
 | **kg** | Peso usado. Podés escribir decimales con coma o con punto: `42,5`. |
 | **Reps** | Repeticiones que hiciste. |
+| **RPE** | Solo si lo activaste en **Ajustes**: qué tan dura fue la serie, del 1 al 10 (admite medios, como 8,5). Es opcional. |
 | **✓** | Tocalo cuando termines la serie. Arranca el descanso. |
 | **✕** | Elimina la serie. |
 
@@ -148,6 +155,21 @@ Arriba ves el nombre del día y un **cronómetro** con el tiempo total de la ses
 - Las series ya vienen **cargadas con la sugerencia**. Si hiciste otra cosa, corregí el peso o las reps antes de marcarla.
 
 > **Todo se guarda solo, al instante.** No hay botón de guardar: cada cambio queda registrado aunque cierres la app.
+
+### Tipos de serie
+
+Tocá el número de una serie para cambiar su tipo:
+
+| Tipo | Se ve como | Para qué cuenta |
+|---|---|---|
+| **Normal** | El número | Todo: progresión, récords y volumen. |
+| **Calentamiento** | **C** | Nada: es para preparar el músculo. |
+| **Descendente** | **D** | Volumen y récords, pero no cambia la sugerencia de peso. |
+| **Al fallo** | **F** | Igual que una normal. |
+
+### Superseries
+
+Si en la rutina uniste ejercicios en superserie, sus tarjetas dicen **Superserie A** (B, C…). Al completar una serie de un ejercicio de la superserie **no arranca el descanso**: pasás directo al siguiente. El descanso arranca después del último ejercicio del grupo.
 
 ### Si una máquina está ocupada
 

@@ -8,6 +8,7 @@ import { useProfileStore } from '../../store/useProfileStore';
 import type { ActiveExercise, SetUpdate } from '../../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { ProgressionSuggestion, UUID } from '../../types/types';
+import { supersetLabel } from '../../utils/supersets';
 import { formatSuggestion } from '../../utils/workoutSummary';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -35,12 +36,22 @@ function ExerciseCardComponent({
 }: ExerciseCardProps) {
   const { colors } = useTheme();
   const unit = useProfileStore((s) => s.profile.weightUnit);
+  const showRpe = useProfileStore((s) => s.profile.rpeEnabled);
   const note = useExerciseNotesStore((s) => s.notes[exercise.exercise.id]);
   const name = exercise.exercise.name;
   const done = exercise.sets.filter((s) => s.isCompleted).length;
+  // Las de calentamiento muestran "C": la numeración cuenta solo las demás.
+  let workingNumber = 0;
+  const displayNumbers = exercise.sets.map((s) => (s.setType === 'warmup' ? 0 : ++workingNumber));
 
   return (
     <Card>
+      {exercise.supersetGroup !== null && (
+        <View style={styles.superset}>
+          <Ionicons name="link" size={14} color={colors.primary} />
+          <Text style={[styles.supersetText, { color: colors.primary }]}>Superserie {supersetLabel(exercise.supersetGroup)}</Text>
+        </View>
+      )}
       <View style={styles.header}>
         <Pressable
           style={styles.flex}
@@ -92,16 +103,19 @@ function ExerciseCardComponent({
         <Text style={[styles.column, styles.setColumn, { color: colors.textMuted }]}>Serie</Text>
         <Text style={[styles.column, styles.flex, { color: colors.textMuted }]}>{unit}</Text>
         <Text style={[styles.column, styles.flex, { color: colors.textMuted }]}>Reps</Text>
+        {showRpe && <Text style={[styles.column, styles.rpeColumn, { color: colors.textMuted }]}>RPE</Text>}
         <Text style={[styles.column, styles.checkColumn, { color: colors.textMuted }]}>✓</Text>
         <View style={styles.removeColumn} />
       </View>
 
-      {exercise.sets.map((set) => (
+      {exercise.sets.map((set, index) => (
         <SetRow
           key={set.id}
           set={set}
           exerciseName={name}
           unit={unit}
+          displayNumber={displayNumbers[index] ?? set.setNumber}
+          showRpe={showRpe}
           onUpdate={onUpdateSet}
           onToggleComplete={onToggleSet}
           onRemove={onRemoveSet}
@@ -142,6 +156,9 @@ const styles = StyleSheet.create({
   column: { fontSize: fontSize.xs, fontWeight: '600', textAlign: 'center', textTransform: 'uppercase' },
   setColumn: { width: SET_ROW_COLUMNS.set },
   checkColumn: { width: SET_ROW_COLUMNS.check },
+  rpeColumn: { width: SET_ROW_COLUMNS.rpe },
+  superset: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  supersetText: { fontSize: fontSize.xs, fontWeight: '800', textTransform: 'uppercase' },
   removeColumn: { width: SET_ROW_COLUMNS.remove },
   flex: { flex: 1 },
 });

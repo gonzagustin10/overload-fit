@@ -4,15 +4,21 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { ActiveSet, SetUpdate } from '../../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
-import type { UUID, WeightUnit } from '../../types/types';
+import type { SetType, UUID, WeightUnit } from '../../types/types';
 import { formatWeight, parseNumericInput } from '../../utils/format';
+import { SET_TYPE_LABELS } from '../../utils/labels';
 import { fromDisplayWeight, toDisplayWeight } from '../../utils/units';
+import { SetTypeSheet } from './SetTypeSheet';
 
 interface SetRowProps {
   set: ActiveSet;
   exerciseName: string;
   /** Unidad en la que se muestra y carga el peso (en el store siempre es kg). */
   unit: WeightUnit;
+  /** Número a mostrar en la insignia (cuenta solo las series que no son de calentamiento). */
+  displayNumber: number;
+  /** Muestra el campo RPE (ajuste del perfil). */
+  showRpe: boolean;
   onUpdate: (setId: UUID, fields: SetUpdate) => void;
   onToggleComplete: (setId: UUID, completed: boolean) => void;
   onRemove: (setId: UUID) => void;
@@ -65,9 +71,46 @@ function NumericCell({
   );
 }
 
-function SetRowComponent({ set, exerciseName, unit, onUpdate, onToggleComplete, onRemove }: SetRowProps) {
+/** RPE (1-10, admite medios). Vacío = sin registrar. */
+function RpeCell({ value, label, onChange }: { value: number | null; label: string; onChange: (rpe: number | null) => void }) {
   const { colors } = useTheme();
+  const [text, setText] = useState(value === null ? '' : String(value));
+  const [syncedValue, setSyncedValue] = useState(value);
+  if (value !== syncedValue) {
+    setSyncedValue(value);
+    setText(value === null ? '' : String(value));
+  }
+
+  return (
+    <TextInput
+      value={text}
+      placeholder="–"
+      onChangeText={(next) => {
+        setText(next);
+        if (next.trim() === '') return onChange(null);
+        const parsed = parseNumericInput(next, { decimals: true });
+        if (parsed !== null && parsed >= 1 && parsed <= 10 && (parsed * 2) % 1 === 0) onChange(parsed);
+      }}
+      onBlur={() => setText(value === null ? '' : String(value))}
+      keyboardType="decimal-pad"
+      selectTextOnFocus
+      maxLength={4}
+      accessibilityLabel={label}
+      accessibilityHint="Esfuerzo percibido de 1 a 10"
+      placeholderTextColor={colors.textMuted}
+      style={[styles.input, styles.rpe, { color: colors.text, backgroundColor: colors.surfaceMuted }]}
+    />
+  );
+}
+
+const badgeText = (setType: SetType, displayNumber: number): string =>
+  setType === 'normal' ? String(displayNumber) : SET_TYPE_LABELS[setType].short;
+
+function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, onUpdate, onToggleComplete, onRemove }: SetRowProps) {
+  const { colors } = useTheme();
+  const [typeSheetOpen, setTypeSheetOpen] = useState(false);
   const label = `${exerciseName}, serie ${set.setNumber}`;
+  const special = set.setType !== 'normal';
 
   return (
     <View
@@ -76,12 +119,12 @@ function SetRowComponent({ set, exerciseName, unit, onUpdate, onToggleComplete, 
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${set.isWarmup ? 'calentamiento' : 'trabajo'}. Tocar para cambiar`}
-        onPress={() => onUpdate(set.id, { isWarmup: !set.isWarmup })}
-        style={[styles.setBadge, { backgroundColor: set.isWarmup ? colors.primaryMuted : colors.surfaceMuted }]}
+        accessibilityLabel={`${label}: ${SET_TYPE_LABELS[set.setType].name}. Tocar para cambiar el tipo`}
+        onPress={() => setTypeSheetOpen(true)}
+        style={[styles.setBadge, { backgroundColor: special ? colors.primaryMuted : colors.surfaceMuted }]}
       >
-        <Text style={[styles.setBadgeText, { color: set.isWarmup ? colors.primary : colors.text }]}>
-          {set.isWarmup ? 'C' : set.setNumber}
+        <Text style={[styles.setBadgeText, { color: special ? colors.primary : colors.text }]}>
+          {badgeText(set.setType, displayNumber)}
         </Text>
       </Pressable>
 
@@ -97,6 +140,9 @@ function SetRowComponent({ set, exerciseName, unit, onUpdate, onToggleComplete, 
         label={`Repeticiones, ${label}`}
         onChange={(reps) => onUpdate(set.id, { reps })}
       />
+      {showRpe && (
+        <RpeCell value={set.rpe} label={`RPE, ${label}`} onChange={(rpe) => onUpdate(set.id, { rpe })} />
+      )}
 
       <Pressable
         accessibilityRole="checkbox"
@@ -124,6 +170,17 @@ function SetRowComponent({ set, exerciseName, unit, onUpdate, onToggleComplete, 
       >
         <Ionicons name="close" size={18} color={colors.textMuted} />
       </Pressable>
+
+      {typeSheetOpen && (
+        <SetTypeSheet
+          visible
+          current={set.setType}
+          setLabel={label}
+          onSelect={(setType) => onUpdate(set.id, { setType })}
+          onRemove={() => onRemove(set.id)}
+          onClose={() => setTypeSheetOpen(false)}
+        />
+      )}
     </View>
   );
 }
@@ -131,7 +188,7 @@ function SetRowComponent({ set, exerciseName, unit, onUpdate, onToggleComplete, 
 /** Memoizada: con estado inmutable, solo se re-renderiza la serie que cambió. */
 export const SetRow = memo(SetRowComponent);
 
-export const SET_ROW_COLUMNS = { set: 36, check: 36, remove: 24 } as const;
+export const SET_ROW_COLUMNS = { set: 36, rpe: 48, check: 36, remove: 24 } as const;
 
 const styles = StyleSheet.create({
   row: {
@@ -167,5 +224,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  rpe: { flex: 0, width: SET_ROW_COLUMNS.rpe },
   remove: { width: SET_ROW_COLUMNS.remove, alignItems: 'center' },
 });

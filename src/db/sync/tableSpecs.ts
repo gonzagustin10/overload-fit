@@ -62,7 +62,7 @@ export const TABLE_SPECS: readonly TableSpec[] = [
     table: 'routine_exercises',
     columns: [
       'id', 'split_day_id', 'exercise_id', 'position', 'target_sets', 'rep_range_min', 'rep_range_max',
-      'rest_seconds', 'weight_increment_kg', 'notes', ...META,
+      'rest_seconds', 'weight_increment_kg', 'notes', 'superset_group', ...META,
     ],
     booleanColumns: [],
     jsonArrayColumns: [],
@@ -85,7 +85,7 @@ export const TABLE_SPECS: readonly TableSpec[] = [
     table: 'set_logs',
     columns: [
       'id', 'workout_log_id', 'exercise_id', 'routine_exercise_id', 'set_number', 'weight_kg', 'reps',
-      'is_completed', 'is_warmup', 'rpe', 'completed_at', ...META,
+      'is_completed', 'is_warmup', 'set_type', 'rpe', 'completed_at', ...META,
     ],
     booleanColumns: ['is_completed', 'is_warmup'],
     jsonArrayColumns: [],

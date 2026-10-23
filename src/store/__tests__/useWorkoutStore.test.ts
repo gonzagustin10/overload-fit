@@ -507,3 +507,66 @@ describe('progresión según el orden en que se hicieron los ejercicios', () => 
     expect(store().suggestions[VUELOS]?.note).toBeUndefined();
   });
 });
+
+describe('fase 2: tipos de serie, superseries y calentamiento', () => {
+  it('cambiar el tipo de serie mantiene isWarmup en sincronía y se guarda', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const setId = firstSetId(PRESS_INCLINADO);
+
+    await store().updateSet(setId, { setType: 'warmup' });
+    expect(exerciseOf(PRESS_INCLINADO).sets[0]).toMatchObject({ setType: 'warmup', isWarmup: true });
+
+    await store().updateSet(setId, { setType: 'drop' });
+    expect(exerciseOf(PRESS_INCLINADO).sets[0]).toMatchObject({ setType: 'drop', isWarmup: false });
+    const saved = await repos.workouts.getActiveWorkout(USER);
+    expect(saved?.sets.find((s) => s.id === setId)).toMatchObject({ setType: 'drop', isWarmup: false });
+  });
+
+  it('en una superserie no hay descanso hasta el último ejercicio del grupo', async () => {
+    const day = await repos.routines.getDayById(torsoDayId, USER);
+    const routine = (await repos.routines.getAll(USER))[0];
+    if (!day || !routine) throw new Error('falta la rutina');
+    await repos.routines.save(
+      {
+        id: routine.id,
+        name: routine.name,
+        template: routine.template,
+        isActive: true,
+        days: [
+          {
+            id: day.id,
+            name: day.name,
+            exercises: day.exercises.map((e, i) => ({ ...e, supersetGroup: i < 2 ? 1 : null })),
+          },
+        ],
+      },
+      USER,
+    );
+
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    expect(requireWorkout().exercises.map((e) => e.supersetGroup)).toEqual([1, 1, null]);
+
+    await store().completeSet(firstSetId(PRESS_INCLINADO));
+    expect(store().restTimer.status).toBe('idle');
+
+    await store().completeSet(firstSetId(JALON));
+    expect(store().restTimer).toMatchObject({ status: 'running', totalSeconds: 90 });
+  });
+
+  it('con calentamiento agrega series de aproximación al primer ejercicio de cada músculo', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId, { warmup: true });
+
+    // Press inclinado (pecho, 42,5 kg de trabajo, mancuernas de a 2,5): 50 % y 70 %.
+    expect(exerciseOf(PRESS_INCLINADO).sets.map((s) => [s.setNumber, s.setType, s.weightKg, s.reps])).toEqual([
+      [1, 'warmup', 22.5, 8],
+      [2, 'warmup', 30, 5],
+      [3, 'normal', 42.5, 6],
+      [4, 'normal', 42.5, 6],
+      [5, 'normal', 42.5, 6],
+    ]);
+    // Jalón (espalda, 50 kg en polea de a 5): 25 y 35 kg.
+    expect(exerciseOf(JALON).sets.filter((s) => s.isWarmup).map((s) => s.weightKg)).toEqual([25, 35]);
+    // Vuelos: sin peso de referencia, sin calentamiento.
+    expect(exerciseOf(VUELOS).sets.some((s) => s.isWarmup)).toBe(false);
+  });
+});

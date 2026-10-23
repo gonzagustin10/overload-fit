@@ -304,7 +304,7 @@ function HistoryTab({ data }: { data: ExerciseDetail }) {
           </View>
           <View style={styles.sets}>
             {entry.sets.map((s) => (
-              <SetPill key={s.id} weightKg={s.weightKg} reps={s.reps} warmup={s.isWarmup} done={s.isCompleted} unit={unit} />
+              <SetPill key={s.id} weightKg={s.weightKg} reps={s.reps} setType={s.setType} done={s.isCompleted} unit={unit} />
             ))}
           </View>
           {entry.estimatedOneRepMaxKg !== null && (

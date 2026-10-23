@@ -24,6 +24,7 @@ const activeSet = (id: string, weightKg: number, reps: number, isCompleted = tru
   reps,
   isCompleted,
   isWarmup: false,
+  setType: 'normal',
   rpe: null,
   completedAt: null,
 });
@@ -38,6 +39,7 @@ async function startSession(sets: Record<string, ActiveSet[]>): Promise<void> {
       repRangeMax: 8,
       restSeconds: 90,
       weightIncrementKg: null,
+      supersetGroup: null,
       sets: s,
     })),
   );

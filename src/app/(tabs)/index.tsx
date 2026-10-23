@@ -7,8 +7,10 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Chip } from '../../components/ui/Chip';
 import { StateView } from '../../components/ui/StateView';
+import { SessionPreview } from '../../components/workout/SessionPreview';
 import { useHistoryStore } from '../../store/useHistoryStore';
 import { useRoutineStore } from '../../store/useRoutineStore';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { useWorkoutStore } from '../../store/useWorkoutStore';
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import { getFriendlyErrorMessage } from '../../utils/errorMapper';
@@ -31,6 +33,8 @@ export default function TrainScreen() {
   const isStarting = useWorkoutStore((s) => s.isLoading);
   const startWorkout = useWorkoutStore((s) => s.startWorkoutFromRoutineDay);
 
+  const warmup = useSettingsStore((s) => s.warmupEnabled);
+  const setWarmup = useSettingsStore((s) => s.setWarmupEnabled);
   const [selectedDayId, setSelectedDayId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
 
@@ -49,7 +53,7 @@ export default function TrainScreen() {
     if (!selectedDay) return;
     setStartError(null);
     try {
-      await startWorkout(selectedDay.id);
+      await startWorkout(selectedDay.id, { warmup });
       router.push('/workout');
     } catch (error) {
       setStartError(getFriendlyErrorMessage(error));
@@ -94,18 +98,7 @@ export default function TrainScreen() {
           </View>
 
           {selectedDay && selectedDay.exercises.length > 0 ? (
-            <View style={styles.exerciseList}>
-              {selectedDay.exercises.map((re) => (
-                <View key={re.id} style={styles.row}>
-                  <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>
-                    {re.exercise.name}
-                  </Text>
-                  <Text style={[styles.caption, { color: colors.textMuted }]}>
-                    {re.targetSets} × {re.repRangeMin}-{re.repRangeMax}
-                  </Text>
-                </View>
-              ))}
-            </View>
+            <SessionPreview exercises={selectedDay.exercises} warmup={warmup} onWarmupChange={setWarmup} />
           ) : (
             <Text style={[styles.caption, { color: colors.textMuted }]}>
               Este día no tiene ejercicios. Agregalos desde Rutinas.
@@ -157,6 +150,4 @@ const styles = StyleSheet.create({
   timer: { fontSize: fontSize.lg, fontWeight: '600', fontVariant: ['tabular-nums'] },
   caption: { fontSize: fontSize.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginVertical: spacing.xs },
-  exerciseList: { gap: spacing.xs, marginBottom: spacing.sm },
-  exerciseName: { flex: 1, fontSize: fontSize.md },
 });

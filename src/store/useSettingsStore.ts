@@ -13,22 +13,27 @@ interface SettingsState {
    * sync, el onboarding no tiene que volver a aparecer.
    */
   onboardingDone: boolean;
+  /** Última elección de "Calentar" al iniciar un entrenamiento (se recuerda para la próxima). */
+  warmupEnabled: boolean;
   /** false hasta que se restauró desde AsyncStorage. */
   hasHydrated: boolean;
   markOnboardingDone: () => void;
+  setWarmupEnabled: (enabled: boolean) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
       onboardingDone: false,
+      warmupEnabled: false,
       hasHydrated: false,
       markOnboardingDone: () => set({ onboardingDone: true }),
+      setWarmupEnabled: (warmupEnabled) => set({ warmupEnabled }),
     }),
     {
       name: 'device-settings',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ onboardingDone }) => ({ onboardingDone }),
+      partialize: ({ onboardingDone, warmupEnabled }) => ({ onboardingDone, warmupEnabled }),
       onRehydrateStorage: () => () => useSettingsStore.setState({ hasHydrated: true }),
     },
   ),

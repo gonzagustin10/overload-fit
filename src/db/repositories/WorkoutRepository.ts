@@ -325,6 +325,7 @@ export class WorkoutRepository {
 
       for (const set of setLogs) {
         const setId = set.id ?? generateId();
+        const setType = set.setType ?? (set.isWarmup ? 'warmup' : 'normal');
         keptSetIds.push(setId);
 
         // completed_at: el valor explícito gana; si no, se conserva el que tenía
@@ -332,10 +333,10 @@ export class WorkoutRepository {
         const result = await txn.runAsync(
           `INSERT INTO set_logs
              (id, workout_log_id, exercise_id, routine_exercise_id, set_number, weight_kg, reps,
-              is_completed, is_warmup, rpe, completed_at, created_at, updated_at, deleted_at, sync_status)
+              is_completed, is_warmup, set_type, rpe, completed_at, created_at, updated_at, deleted_at, sync_status)
            VALUES
              ($id, $workoutId, $exerciseId, $routineExerciseId, $setNumber, $weightKg, $reps,
-              $isCompleted, $isWarmup, $rpe,
+              $isCompleted, $isWarmup, $setType, $rpe,
               CASE WHEN $isCompleted = 1 THEN COALESCE($completedAt, $now) END,
               $now, $now, NULL, 'pending')
            ON CONFLICT (id) DO UPDATE SET
@@ -346,6 +347,7 @@ export class WorkoutRepository {
              reps = excluded.reps,
              is_completed = excluded.is_completed,
              is_warmup = excluded.is_warmup,
+             set_type = excluded.set_type,
              rpe = excluded.rpe,
              completed_at = CASE WHEN excluded.is_completed = 1
                THEN COALESCE($completedAt, set_logs.completed_at, $now) END,
@@ -362,7 +364,8 @@ export class WorkoutRepository {
             $weightKg: set.weightKg,
             $reps: set.reps,
             $isCompleted: toBit(set.isCompleted),
-            $isWarmup: toBit(set.isWarmup ?? false),
+            $isWarmup: toBit(setType === 'warmup'),
+            $setType: setType,
             $rpe: set.rpe ?? null,
             $completedAt: set.completedAt ? normalizeDate(set.completedAt, 'completedAt') : null,
             $now: now,

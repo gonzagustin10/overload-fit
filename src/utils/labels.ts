@@ -1,4 +1,4 @@
-import type { Equipment, ExperienceLevel, MuscleGroup, Sex, WeightUnit } from '../types/types';
+import type { Equipment, ExperienceLevel, MuscleGroup, SetType, Sex, WeightUnit } from '../types/types';
 
 export const MUSCLE_GROUP_LABELS: Readonly<Record<MuscleGroup, string>> = {
   chest: 'Pecho',
@@ -41,4 +41,28 @@ export const EXPERIENCE_LABELS: Readonly<Record<ExperienceLevel, { title: string
 export const WEIGHT_UNIT_LABELS: Readonly<Record<WeightUnit, string>> = {
   kg: 'Kilos (kg)',
   lb: 'Libras (lb)',
+};
+
+export const SET_TYPE_LABELS: Readonly<Record<SetType, { name: string; short: string; description: string }>> = {
+  normal: {
+    name: 'Serie normal',
+    short: '',
+    description: 'Serie de trabajo con un peso exigente, cerca del fallo. Es la que cuenta para tu progresión.',
+  },
+  warmup: {
+    name: 'Calentamiento',
+    short: 'C',
+    description: 'Poco peso para preparar el músculo y practicar la técnica. No cuenta para la progresión ni los récords.',
+  },
+  drop: {
+    name: 'Descendente',
+    short: 'D',
+    description:
+      'Justo después de una serie, bajás el peso y seguís hasta el fallo. Suma volumen y récords, pero no cambia la sugerencia de peso.',
+  },
+  failure: {
+    name: 'Al fallo',
+    short: 'F',
+    description: 'Llegás al punto en que no podés completar otra repetición con buena técnica. Cuenta como una serie normal.',
+  },
 };

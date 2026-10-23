@@ -7,6 +7,7 @@ import type {
   NewSetLogDraft,
   ProgressionSuggestion,
   RoutineExercise,
+  SetType,
   SplitDayWithExercises,
   UUID,
   WorkoutWithSets,
@@ -14,8 +15,10 @@ import type {
 import { nowISO } from '../utils/dates';
 import { getExerciseAlternatives } from '../utils/exerciseAlternatives';
 import { calculatePositionAwareProgression, getWeightIncrementKg } from '../utils/progressiveOverload';
+import { shouldRestAfterSet } from '../utils/supersets';
 import { defaultIncrementForUnit } from '../utils/units';
 import { generateId } from '../utils/uuid';
+import { buildWarmupSets, exercisesToWarmUp } from '../utils/warmup';
 import { requireUserId } from './useAuthStore';
 import { useProfileStore } from './useProfileStore';
 import { DEFAULT_EXERCISE_CONFIG } from './useRoutineStore';
@@ -35,7 +38,9 @@ export interface ActiveSet {
   weightKg: number;
   reps: number;
   isCompleted: boolean;
+  /** Siempre igual a setType === 'warmup' (lo mantiene `applySetUpdate`). */
   isWarmup: boolean;
+  setType: SetType;
   rpe: number | null;
   completedAt: ISODateString | null;
 }
@@ -49,6 +54,8 @@ export interface ActiveExercise {
   repRangeMax: number;
   restSeconds: number;
   weightIncrementKg: number | null;
+  /** Superserie de la rutina (ver utils/supersets). null → suelto. */
+  supersetGroup: number | null;
   sets: ActiveSet[];
 }
 
@@ -81,7 +88,8 @@ export interface ReplacementOption {
   suggestion: ProgressionSuggestion;
 }
 
-export type SetUpdate = Partial<Pick<ActiveSet, 'weightKg' | 'reps' | 'isCompleted' | 'isWarmup' | 'rpe'>>;
+/** Para cambiar el tipo de serie se usa `setType` (isWarmup se deriva). */
+export type SetUpdate = Partial<Pick<ActiveSet, 'weightKg' | 'reps' | 'isCompleted' | 'setType' | 'rpe'>>;
 
 interface WorkoutState {
   activeWorkout: ActiveWorkout | null;
@@ -98,7 +106,8 @@ interface WorkoutState {
   isSaving: boolean;
   error: string | null;
 
-  startWorkoutFromRoutineDay: (routineDayId: UUID) => Promise<void>;
+  /** Con `warmup`, agrega series de aproximación al primer ejercicio de cada grupo muscular. */
+  startWorkoutFromRoutineDay: (routineDayId: UUID, options?: { warmup?: boolean }) => Promise<void>;
   /** Actualiza la serie al instante y devuelve la promesa del autoguardado. */
   updateSet: (setLogId: UUID, fields: SetUpdate) => Promise<void>;
   /** Marca la serie completada e inicia el descanso configurado para su ejercicio. */
@@ -207,6 +216,7 @@ const setsFromSuggestion = (suggestion: ProgressionSuggestion): ActiveSet[] =>
     reps: s.targetReps,
     isCompleted: false,
     isWarmup: false,
+    setType: 'normal',
     rpe: null,
     completedAt: null,
   }));
@@ -222,6 +232,7 @@ const toSetDrafts = (workout: ActiveWorkout): NewSetLogDraft[] =>
       reps: s.reps,
       isCompleted: s.isCompleted,
       isWarmup: s.isWarmup,
+      setType: s.setType,
       rpe: s.rpe,
       completedAt: s.completedAt,
     })),
@@ -244,6 +255,39 @@ function validateSetUpdate(fields: SetUpdate): void {
   }
   if (fields.rpe != null && (fields.rpe < 1 || fields.rpe > 10)) {
     throw new Error('El RPE debe estar entre 1 y 10.');
+  }
+}
+
+/**
+ * Agrega series de calentamiento (al principio) al primer ejercicio con peso de cada grupo
+ * muscular. Muta `exercises`: se usa solo al armar la sesión, antes de publicarla.
+ */
+function addWarmupSets(exercises: ActiveExercise[], suggestions: Record<UUID, ProgressionSuggestion>): void {
+  const unit = useProfileStore.getState().profile.weightUnit;
+  const candidates = exercises.map((ex) => ({
+    exercise: ex.exercise,
+    workingWeightKg: suggestions[ex.exercise.id]?.suggestedWeightKg ?? 0,
+  }));
+  for (const index of exercisesToWarmUp(candidates)) {
+    const ex = exercises[index];
+    const working = candidates[index]?.workingWeightKg ?? 0;
+    if (!ex) continue;
+    const incrementKg = ex.weightIncrementKg ?? defaultIncrementForUnit(getWeightIncrementKg(ex.exercise.equipment), unit);
+    const warmups: ActiveSet[] = buildWarmupSets(working, incrementKg, ex.exercise.equipment).map((w) => ({
+      id: generateId(),
+      setNumber: 0,
+      weightKg: w.weightKg,
+      reps: w.reps,
+      isCompleted: false,
+      isWarmup: true,
+      setType: 'warmup',
+      rpe: null,
+      completedAt: null,
+    }));
+    exercises[index] = {
+      ...ex,
+      sets: [...warmups, ...ex.sets].map((s, i) => ({ ...s, setNumber: i + 1 })),
+    };
   }
 }
 
@@ -277,6 +321,7 @@ async function rebuildActiveWorkout(
       repRangeMax: config.repRangeMax,
       restSeconds: config.restSeconds,
       weightIncrementKg: config.weightIncrementKg ?? null,
+      supersetGroup: routineExercise?.supersetGroup ?? null,
       sets: sets.map((s) => ({
         id: s.id,
         setNumber: s.setNumber,
@@ -284,6 +329,7 @@ async function rebuildActiveWorkout(
         reps: s.reps,
         isCompleted: s.isCompleted,
         isWarmup: s.isWarmup,
+        setType: s.setType,
         rpe: s.rpe,
         completedAt: s.completedAt,
       })),
@@ -420,6 +466,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
         sets: ex.sets.map((s) => {
           if (s.id !== setLogId) return s;
           const next = { ...s, ...fields };
+          if (fields.setType !== undefined) next.isWarmup = fields.setType === 'warmup';
           if (fields.isCompleted !== undefined) {
             next.completedAt = fields.isCompleted ? (s.completedAt ?? nowISO()) : null;
           }
@@ -467,7 +514,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
   return {
     ...INITIAL_STATE,
 
-    startWorkoutFromRoutineDay: async (routineDayId) => {
+    startWorkoutFromRoutineDay: async (routineDayId, { warmup = false } = {}) => {
       if (get().activeWorkout) throw new Error('Ya hay una sesión en curso.');
       set({ isLoading: true, error: null });
 
@@ -491,9 +538,11 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
             repRangeMax: re.repRangeMax,
             restSeconds: re.restSeconds,
             weightIncrementKg: re.weightIncrementKg,
+            supersetGroup: re.supersetGroup,
             sets: suggestion ? setsFromSuggestion(suggestion) : [],
           };
         });
+        if (warmup) addWarmupSets(exercises, suggestions);
 
         const startedAt = nowISO();
         const draft: Omit<ActiveWorkout, 'id'> = {
@@ -544,7 +593,11 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
       if (current.isCompleted) return Promise.resolve();
 
       applySetUpdate(setLogId, { isCompleted: true });
-      startRestTimer(exercise.exercise.id, exercise.restSeconds);
+      // En una superserie se pasa al siguiente ejercicio sin descanso.
+      const exercises = get().activeWorkout?.exercises ?? [];
+      const index = exercises.findIndex((ex) => ex.exercise.id === exercise.exercise.id);
+      if (shouldRestAfterSet(exercises, index)) startRestTimer(exercise.exercise.id, exercise.restSeconds);
+      else set({ restTimer: IDLE_REST_TIMER });
       return requestSave();
     },
 
@@ -570,6 +623,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
                 reps: last?.reps ?? ex.repRangeMin,
                 isCompleted: false,
                 isWarmup: false,
+                setType: 'normal',
                 rpe: null,
                 completedAt: null,
               },

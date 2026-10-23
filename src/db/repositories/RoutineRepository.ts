@@ -8,6 +8,7 @@ import type {
   UUID,
 } from '../../types/types';
 import { nowISO } from '../../utils/dates';
+import { normalizeSupersetGroups } from '../../utils/supersets';
 import { generateId } from '../../utils/uuid';
 import {
   mapPrefixedExercise,
@@ -226,17 +227,18 @@ export class RoutineRepository {
           throw new Error(`El día ${dayId} no pertenece a esta rutina.`);
         }
 
-        for (const [position, exercise] of day.exercises.entries()) {
+        // Una superserie partida al mover o quitar ejercicios se separa (ver supersets.ts).
+        for (const [position, exercise] of normalizeSupersetGroups(day.exercises).entries()) {
           const routineExerciseId = exercise.id ?? generateId();
           keptRoutineExerciseIds.push(routineExerciseId);
 
           const exerciseResult = await txn.runAsync(
             `INSERT INTO routine_exercises
                (id, split_day_id, exercise_id, position, target_sets, rep_range_min, rep_range_max,
-                rest_seconds, weight_increment_kg, notes, created_at, updated_at, deleted_at, sync_status)
+                rest_seconds, weight_increment_kg, notes, superset_group, created_at, updated_at, deleted_at, sync_status)
              VALUES
                ($id, $splitDayId, $exerciseId, $position, $targetSets, $repMin, $repMax,
-                $restSeconds, $increment, $notes, $now, $now, NULL, 'pending')
+                $restSeconds, $increment, $notes, $supersetGroup, $now, $now, NULL, 'pending')
              ON CONFLICT (id) DO UPDATE SET
                exercise_id = excluded.exercise_id,
                position = excluded.position,
@@ -246,6 +248,7 @@ export class RoutineRepository {
                rest_seconds = excluded.rest_seconds,
                weight_increment_kg = excluded.weight_increment_kg,
                notes = excluded.notes,
+               superset_group = excluded.superset_group,
                updated_at = excluded.updated_at,
                deleted_at = NULL,
                sync_status = 'pending'
@@ -261,6 +264,7 @@ export class RoutineRepository {
               $restSeconds: exercise.restSeconds,
               $increment: exercise.weightIncrementKg ?? null,
               $notes: exercise.notes?.trim() || null,
+              $supersetGroup: exercise.supersetGroup ?? null,
               $now: now,
             },
           );
