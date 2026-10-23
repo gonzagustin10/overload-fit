@@ -382,6 +382,18 @@ Tocá un ejercicio en **Ejercicios** (o su nombre durante un entrenamiento) para
 - **Guía:** músculos que trabaja, cómo se hace paso a paso y un consejo clave. Abajo podés escribir **tu nota** (por ejemplo, la altura del asiento): aparece en la tarjeta del ejercicio cada vez que entrenás.
 - **Historial:** cada sesión en la que hiciste el ejercicio, con sus series.
 
+### Rangos de fuerza
+
+Cada ejercicio con peso tiene un **rango** que te dice qué tan fuerte sos en él: **Hierro, Bronce, Plata, Oro, Platino, Diamante y Élite**. **Oro** corresponde a un nivel intermedio.
+
+- **Para verlos** necesitás indicar tu **sexo** (en Ajustes) y registrar tu **peso corporal**. Se usan solo para esto.
+- **Cómo se calculan:** tomamos tu mejor serie del ejercicio, estimamos tu 1RM (el peso que levantarías una vez) y lo comparamos con el que se espera, según tu peso corporal y tu sexo, de alguien con nivel intermedio.
+- En la **ficha del ejercicio** (pestaña Resumen) ves tu rango, tu 1RM como múltiplo de tu peso corporal, el avance hacia el siguiente rango y una **serie objetivo**: el peso con las mismas repeticiones de tu mejor serie que te llevaría al siguiente rango (por ejemplo, "90 kg × 5").
+- En **Historial → Rangos de fuerza** ves tu **rango general**, el rango de **cada músculo** (el de su mejor ejercicio) y la lista de todos tus ejercicios.
+- Al terminar un entrenamiento, si subiste de rango en algún ejercicio, aparece en el resumen.
+
+Son **estimaciones propias**, no estadísticas de otros usuarios: sirven para seguir tu progreso, no para compararte con otras personas. Los ejercicios con peso corporal (dominadas, plancha…) y los que creaste vos no tienen rango. Si cambia tu peso corporal, cambian tus rangos.
+
 ### ¡Nuevo récord!
 
 Durante el entrenamiento, si completás una serie que supera tu mejor marca en ese ejercicio, aparece un aviso verde arriba de la pantalla. La primera vez que hacés un ejercicio no cuenta como récord: todavía no hay con qué comparar.

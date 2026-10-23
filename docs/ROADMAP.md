@@ -60,6 +60,8 @@ la app funciona 100% offline y la nube es un respaldo.
 - ✅ Detalle de una sesión (series por ejercicio, volumen y 1RM estimado).
 - ✅ Durante la sesión: pantalla siempre encendida, vibración configurable y avisos por voz (descanso y próxima serie).
 - ✅ Avisos: "¿Seguís entrenando?" (15 y 60 min sin actividad) y recordatorio semanal para entrenar (días y hora).
+- ✅ Rangos de fuerza (Hierro → Élite) por ejercicio, músculo y general, con serie objetivo para el siguiente rango; se avisa
+  al subir de rango al terminar una sesión (`src/utils/rankings.ts`, derivados de los coeficientes del peso inicial).
 - ✅ Importar el historial desde Hevy y Strong (CSV): vista previa, emparejamiento de ejercicios, omisión de duplicados
   y progreso con cancelación (`src/utils/import/`, `src/services/importService.ts`).
 - ✅ Racha (hasta 2 días de descanso no la cortan), mejor racha, calendario de constancia (1/3/6/12 meses) y

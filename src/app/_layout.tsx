@@ -67,6 +67,7 @@ function RootLayout() {
           <Stack.Screen name="workout" options={{ title: 'Sesión en curso', headerBackTitle: 'Inicio' }} />
           <Stack.Screen name="settings" options={{ title: 'Ajustes', headerBackTitle: 'Inicio' }} />
           <Stack.Screen name="import" options={{ title: 'Importar historial', headerBackTitle: 'Ajustes' }} />
+          <Stack.Screen name="ranks" options={{ title: 'Rangos de fuerza', headerBackTitle: 'Historial' }} />
           <Stack.Screen name="body-weight" options={{ title: 'Tu peso', headerBackTitle: 'Ajustes' }} />
           <Stack.Screen name="exercise/[id]" options={{ title: 'Ejercicio', headerBackTitle: 'Volver' }} />
           <Stack.Screen name="session/[id]" options={{ title: 'Sesión', headerBackTitle: 'Volver' }} />

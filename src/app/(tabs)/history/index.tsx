@@ -117,6 +117,16 @@ export default function HistoryScreen() {
             <View style={styles.listHeader}>
               <StreakCard streak={computeStreak(trainingDays, toLocalDate())} />
               <ConsistencyCalendar trainingDays={trainingDays} />
+              <Card onPress={() => router.push('/ranks')} accessibilityLabel="Rangos de fuerza. Ver tu nivel en cada ejercicio y músculo">
+                <View style={styles.header}>
+                  <Ionicons name="shield-half-outline" size={22} color={colors.primary} />
+                  <View style={styles.rankText}>
+                    <Text style={[styles.title, { color: colors.text }]}>Rangos de fuerza</Text>
+                    <Text style={[styles.date, { color: colors.textMuted }]}>Tu nivel en cada ejercicio y músculo</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </View>
+              </Card>
               {error && <Text style={[styles.exercises, { color: colors.danger }]}>{error}</Text>}
               <Button
                 title="Borrar historial"
@@ -178,6 +188,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   list: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
   listHeader: { gap: spacing.sm },
+  rankText: { flex: 1 },
   clearAll: { alignSelf: 'flex-end' },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { flex: 1, fontSize: fontSize.lg, fontWeight: '700' },

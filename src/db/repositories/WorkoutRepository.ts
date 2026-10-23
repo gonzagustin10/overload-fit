@@ -15,6 +15,7 @@ import type {
 import { nowISO } from '../../utils/dates';
 import { generateId } from '../../utils/uuid';
 import type { RecordSet } from '../../utils/personalRecords';
+import type { BestLift } from '../../utils/rankings';
 import { getPositionShift, type SessionExerciseOrder } from '../../utils/progressiveOverload';
 import { calculateSessionMetrics } from '../../utils/workoutMetrics';
 import {
@@ -172,6 +173,31 @@ export class WorkoutRepository {
       workoutLogId: r.workout_log_id,
       startedAt: r.started_at,
     }));
+  }
+
+  /**
+   * La mejor serie de cada ejercicio (la de mayor 1RM estimado con Epley, igual que
+   * `estimateOneRepMax`) entre las series efectivas de sesiones finalizadas. Para los rangos.
+   */
+  async getBestLifts(userId: UUID): Promise<Record<UUID, BestLift>> {
+    const rows = await this.db.getAllAsync<{ exercise_id: string; weight_kg: number; reps: number; e1rm: number }>(
+      `SELECT exercise_id, weight_kg, reps, e1rm FROM (
+         SELECT s.exercise_id, s.weight_kg, s.reps,
+                CASE WHEN s.reps = 1 THEN s.weight_kg ELSE ROUND(s.weight_kg * (1 + s.reps / 30.0), 1) END AS e1rm,
+                ROW_NUMBER() OVER (
+                  PARTITION BY s.exercise_id
+                  ORDER BY CASE WHEN s.reps = 1 THEN s.weight_kg ELSE ROUND(s.weight_kg * (1 + s.reps / 30.0), 1) END DESC,
+                           s.weight_kg DESC, s.reps DESC
+                ) AS position
+         FROM set_logs s JOIN workout_logs w ON w.id = s.workout_log_id
+         WHERE ${FINISHED_WORKOUT} AND s.deleted_at IS NULL
+           AND s.is_completed = 1 AND s.is_warmup = 0 AND s.weight_kg > 0 AND s.reps >= 1
+       ) WHERE position = 1`,
+      { $userId: userId },
+    );
+    return Object.fromEntries(
+      rows.map((r) => [r.exercise_id, { weightKg: r.weight_kg, reps: r.reps, oneRepMaxKg: r.e1rm }] as const),
+    );
   }
 
   /** Inicio (ISO) de todas las sesiones vigentes del usuario, para detectar duplicados al importar. */

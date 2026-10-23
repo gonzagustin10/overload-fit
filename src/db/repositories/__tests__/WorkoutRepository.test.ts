@@ -236,6 +236,33 @@ describe('WorkoutRepository', () => {
     });
   });
 
+  describe('getBestLifts', () => {
+    it('devuelve la serie de mayor 1RM estimado de cada ejercicio, solo de series efectivas', async () => {
+      await repo.saveWorkout(
+        workout(1),
+        [
+          ...sets(PRESS_INCLINADO, 30, [8, 10]), // 38 (30×8) y 40 (30×10)
+          ...sets(PRESS_INCLINADO, 100, [5], { isWarmup: true }).map((s) => ({ ...s, setNumber: 3 })),
+          { exerciseId: JALON, setNumber: 1, weightKg: 60, reps: 1, isCompleted: true },
+          { exerciseId: JALON, setNumber: 2, weightKg: 50, reps: 6, isCompleted: true }, // 60 → empata con 60×1
+        ],
+        USER,
+      );
+      await repo.saveWorkout(workout(2), sets(PRESS_INCLINADO, 40, [3], { isCompleted: false }), USER); // sin completar
+      await repo.saveWorkout(workout(3, false), sets(PRESS_INCLINADO, 90, [5]), USER); // sesión en curso
+      await repo.saveWorkout(workout(4), sets(PRESS_INCLINADO, 90, [5]), OTHER_USER);
+      await repo.saveWorkout(workout(5), sets(VUELOS, 0, [20]), USER); // sin peso
+
+      const best = await repo.getBestLifts(USER);
+
+      expect(best[PRESS_INCLINADO]).toEqual({ weightKg: 30, reps: 10, oneRepMaxKg: 40 });
+      // 1 repetición cuenta como el peso tal cual; con igual 1RM gana el mayor peso.
+      expect(best[JALON]).toEqual({ weightKg: 60, reps: 1, oneRepMaxKg: 60 });
+      expect(best[VUELOS]).toBeUndefined();
+      expect(Object.keys(best).sort()).toEqual([JALON, PRESS_INCLINADO].sort());
+    });
+  });
+
   describe('getTrainingStarts', () => {
     it('solo cuenta sesiones terminadas con alguna serie completada', async () => {
       await repo.saveWorkout(workout(1), sets(JALON, 50, [10]), USER);

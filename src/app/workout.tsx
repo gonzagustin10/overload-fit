@@ -18,8 +18,9 @@ import { ExerciseCard } from '../components/workout/ExerciseCard';
 import { ExerciseOptionsSheet } from '../components/workout/ExerciseOptionsSheet';
 import { PersonalRecordBanner } from '../components/workout/PersonalRecordBanner';
 import { RestTimerBanner } from '../components/workout/RestTimerBanner';
-import { WorkoutSummaryModal } from '../components/workout/WorkoutSummaryModal';
+import { WorkoutSummaryModal, type RankChangeView } from '../components/workout/WorkoutSummaryModal';
 import { useWorkoutCues } from '../hooks/useWorkoutCues';
+import { rankChangesForSummary } from '../services/rankSummary';
 import { useRecordsStore } from '../store/useRecordsStore';
 import { useWorkoutStore, type ActiveExercise, type SetUpdate } from '../store/useWorkoutStore';
 import { fontSize, spacing, useTheme } from '../theme/theme';
@@ -43,7 +44,7 @@ export default function WorkoutScreen() {
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<{ dayName: string; data: WorkoutSummary } | null>(null);
+  const [summary, setSummary] = useState<{ dayName: string; data: WorkoutSummary; rankChanges: RankChangeView[] } | null>(null);
   const [optionsFor, setOptionsFor] = useState<UUID | null>(null);
 
   // Historial para detectar récords; al reemplazar un ejercicio se carga el del nuevo.
@@ -108,10 +109,17 @@ export default function WorkoutScreen() {
     setBusy(true);
     setActionError(null);
     try {
+      // El historial anterior se toma antes de terminar: después el store de récords se vacía.
+      const history = useRecordsStore.getState().historySets;
+      const exercises = new Map((activeWorkout?.exercises ?? []).map((e) => [e.exercise.id, e.exercise] as const));
       const saved = await useWorkoutStore.getState().finishWorkout();
       useRecordsStore.getState().reset();
       setDialog(null);
-      setSummary({ dayName, data: summarizeWorkout(saved) });
+      setSummary({
+        dayName,
+        data: summarizeWorkout(saved),
+        rankChanges: rankChangesForSummary(history, saved, exercises),
+      });
     } catch (error) {
       setDialog(null);
       setActionError(getFriendlyErrorMessage(error));
@@ -162,6 +170,7 @@ export default function WorkoutScreen() {
       visible={summary !== null}
       dayName={summary?.dayName ?? ''}
       summary={summary?.data ?? null}
+      rankChanges={summary?.rankChanges}
       onClose={() => {
         setSummary(null);
         router.replace('/');

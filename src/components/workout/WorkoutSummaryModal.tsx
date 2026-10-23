@@ -6,17 +6,27 @@ import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { useProfileStore } from '../../store/useProfileStore';
 import { formatKg } from '../../utils/format';
 import type { WorkoutSummary } from '../../utils/workoutSummary';
+import { RankBadge } from '../ranks/RankBadge';
 import { Button } from '../ui/Button';
 
 interface WorkoutSummaryModalProps {
   visible: boolean;
   dayName: string;
   summary: WorkoutSummary | null;
+  /** Ejercicios que subieron de rango con esta sesión. */
+  rankChanges?: readonly RankChangeView[];
   onClose: () => void;
 }
 
+export interface RankChangeView {
+  exerciseName: string;
+  /** null: primer rango del ejercicio. */
+  fromTierIndex: number | null;
+  toTierIndex: number;
+}
+
 /** Resumen al finalizar la sesión. */
-export function WorkoutSummaryModal({ visible, dayName, summary, onClose }: WorkoutSummaryModalProps) {
+export function WorkoutSummaryModal({ visible, dayName, summary, rankChanges = [], onClose }: WorkoutSummaryModalProps) {
   const { colors } = useTheme();
   const unit = useProfileStore((s) => s.profile.weightUnit);
 
@@ -40,6 +50,28 @@ export function WorkoutSummaryModal({ visible, dayName, summary, onClose }: Work
           </View>
         )}
 
+        {rankChanges.length > 0 && (
+          <View style={[styles.ranks, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.rankTitle, { color: colors.text }]}>
+              {rankChanges.some((c) => c.fromTierIndex !== null) ? 'Subiste de rango' : 'Tus primeros rangos'}
+            </Text>
+            {rankChanges.slice(0, 5).map((change) => (
+              <View key={change.exerciseName} style={styles.rankRow}>
+                <Text style={[styles.rankExercise, { color: colors.text }]} numberOfLines={1}>
+                  {change.exerciseName}
+                </Text>
+                {change.fromTierIndex !== null && (
+                  <>
+                    <RankBadge tierIndex={change.fromTierIndex} />
+                    <Ionicons name="arrow-forward" size={14} color={colors.textMuted} />
+                  </>
+                )}
+                <RankBadge tierIndex={change.toTierIndex} />
+              </View>
+            ))}
+          </View>
+        )}
+
         <Button title="Volver al inicio" size="lg" fullWidth onPress={onClose} />
       </SafeAreaView>
     </Modal>
@@ -57,6 +89,10 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  ranks: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
+  rankTitle: { fontSize: fontSize.md, fontWeight: '800' },
+  rankRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  rankExercise: { flex: 1, fontSize: fontSize.sm, fontWeight: '600' },
   container: { flex: 1, padding: spacing.xl, justifyContent: 'space-between' },
   hero: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.xxl },
   icon: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },

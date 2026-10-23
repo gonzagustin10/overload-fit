@@ -9,6 +9,7 @@ import { Card } from '../../components/ui/Card';
 import { Chip } from '../../components/ui/Chip';
 import { LoadingView, StateView } from '../../components/ui/StateView';
 import { InjuryCaution } from '../../components/exercises/InjuryCaution';
+import { ExerciseRankCard } from '../../components/ranks/ExerciseRankCard';
 import { SetPill } from '../../components/workout/SetPill';
 import { TextField } from '../../components/ui/TextField';
 import { getExerciseGuide } from '../../data/exerciseGuides';
@@ -105,6 +106,15 @@ function SummaryTab({ data }: { data: ExerciseDetail }) {
 
   return (
     <>
+      <ExerciseRankCard
+        exercise={data.exercise}
+        best={
+          records.bestOneRepMax
+            ? { weightKg: records.bestOneRepMax.weightKg, reps: records.bestOneRepMax.reps, oneRepMaxKg: records.bestOneRepMax.oneRepMaxKg }
+            : null
+        }
+      />
+
       <Text style={[styles.section, { color: colors.textMuted }]}>Tus récords</Text>
       <View style={styles.grid}>
         {records.heaviest && (
