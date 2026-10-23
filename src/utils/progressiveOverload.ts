@@ -1,5 +1,6 @@
 import type {
   Equipment,
+  PositionShift,
   ProgressionSuggestion,
   RoutineExercise,
   SetLog,
@@ -220,4 +221,89 @@ export function calculateWorkoutProgression(
   return routineExercises.map((re) =>
     calculateProgression(re, previousSetsByExercise.get(re.exerciseId) ?? [], options),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Orden dentro de la sesión
+// ---------------------------------------------------------------------------
+
+/** Un ejercicio de una sesión: su lugar en la rutina y cuándo completó su primera serie. */
+export interface SessionExerciseOrder {
+  exerciseId: UUID;
+  /** Posición del ejercicio en el día de rutina (null: no está en la rutina). */
+  plannedPosition: number | null;
+  /** completed_at de su primera serie completada (null: no completó ninguna). */
+  firstCompletedAt: string | null;
+}
+
+/**
+ * ¿El ejercicio se hizo antes o después de su lugar en la rutina? Se compara su orden
+ * entre los ejercicios de la rutina que se hicieron (por la primera serie completada) con el
+ * orden planificado. Un reemplazo ocupa el lugar del ejercicio que reemplazó.
+ */
+export function getPositionShift(exerciseId: UUID, session: readonly SessionExerciseOrder[]): PositionShift {
+  const done = session.filter(
+    (e): e is SessionExerciseOrder & { plannedPosition: number; firstCompletedAt: string } =>
+      e.plannedPosition !== null && e.firstCompletedAt !== null,
+  );
+  const planned = [...done].sort((a, b) => a.plannedPosition - b.plannedPosition);
+  const performed = [...done].sort((a, b) => a.firstCompletedAt.localeCompare(b.firstCompletedAt));
+  const plannedRank = planned.findIndex((e) => e.exerciseId === exerciseId);
+  const performedRank = performed.findIndex((e) => e.exerciseId === exerciseId);
+  if (plannedRank === -1 || plannedRank === performedRank) return null;
+  return performedRank < plannedRank ? 'earlier' : 'later';
+}
+
+/**
+ * Serie por serie, la mejor de dos sesiones (por 1RM estimado). Sirve para que una sesión
+ * hecha con fatiga extra no baje las metas: se toma como referencia lo mejor reciente.
+ */
+export function bestSetsOf(latest: readonly PerformedSet[], previous: readonly PerformedSet[]): PerformedSet[] {
+  const a = getWorkingSets(latest);
+  const b = getWorkingSets(previous);
+  const strength = (set: PerformedSet | undefined) => (set ? estimateOneRepMax(set.weightKg, set.reps) : -1);
+  return Array.from({ length: Math.max(a.length, b.length) }, (_, index) => {
+    const best = strength(a[index]) >= strength(b[index]) ? a[index] : b[index];
+    return { ...(best as PerformedSet), setNumber: index + 1 };
+  });
+}
+
+export interface ExerciseProgressionHistory {
+  /** Series de la última sesión en que se hizo el ejercicio. */
+  sets: readonly PerformedSet[];
+  positionShift: PositionShift;
+  /** Series de la sesión anterior a esa (solo hace falta si positionShift es 'later'). */
+  previousSets?: readonly PerformedSet[];
+}
+
+/**
+ * Progresión que tiene en cuenta en qué lugar de la sesión se hizo el ejercicio la última vez.
+ * La próxima sesión vuelve al orden de la rutina, así que:
+ * - Si se hizo ANTES de lo habitual (más descansado), el rendimiento está inflado: progresión
+ *   prudente, sin salto doble y de a +1 rep.
+ * - Si se hizo DESPUÉS (más cansado), no cuenta como retroceso: cada serie toma como referencia
+ *   la mejor entre esa sesión y la anterior.
+ */
+export function calculatePositionAwareProgression(
+  prescription: Prescription,
+  history: ExerciseProgressionHistory,
+  options: ProgressionOptions = {},
+): ProgressionSuggestion {
+  if (history.positionShift === 'earlier') {
+    const suggestion = calculateProgression(prescription, history.sets, {
+      ...options,
+      allowDoubleJump: false,
+      bigGapThreshold: Number.POSITIVE_INFINITY,
+    });
+    return suggestion.action === 'start'
+      ? suggestion
+      : { ...suggestion, note: 'La última vez lo hiciste antes de lo habitual: progresión prudente.' };
+  }
+  if (history.positionShift === 'later') {
+    const suggestion = calculateProgression(prescription, bestSetsOf(history.sets, history.previousSets ?? []), options);
+    return suggestion.action === 'start'
+      ? suggestion
+      : { ...suggestion, note: 'La última vez lo hiciste más tarde de lo habitual: no se toma como retroceso.' };
+  }
+  return calculateProgression(prescription, history.sets, options);
 }

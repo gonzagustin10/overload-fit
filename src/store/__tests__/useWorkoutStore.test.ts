@@ -424,3 +424,92 @@ describe('resumeWorkoutIfActive', () => {
     expect(store().activeWorkout).toBeNull();
   });
 });
+
+describe('moveExercise (cambiar el orden en la sesión)', () => {
+  it('mueve el ejercicio solo en la sesión y el orden se conserva al retomarla', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    store().moveExercise(JALON, 0);
+    expect(requireWorkout().exercises.map((e) => e.exercise.id)).toEqual([JALON, PRESS_INCLINADO, VUELOS]);
+
+    store().moveExercise(VUELOS, 99); // fuera de rango: queda al final
+    expect(requireWorkout().exercises.map((e) => e.exercise.id)).toEqual([JALON, PRESS_INCLINADO, VUELOS]);
+
+    await store().completeSet(firstSetId(JALON));
+    useWorkoutStore.setState(useWorkoutStore.getInitialState());
+    jest.clearAllTimers();
+
+    await store().resumeWorkoutIfActive();
+    // El ya empezado va primero; el resto, en el orden de la rutina.
+    expect(requireWorkout().exercises.map((e) => e.exercise.id)).toEqual([JALON, PRESS_INCLINADO, VUELOS]);
+    // La rutina no cambió.
+    const day = await repos.routines.getDayById(torsoDayId, USER);
+    expect(day?.exercises.map((e) => e.exerciseId)).toEqual([PRESS_INCLINADO, JALON, VUELOS]);
+  });
+});
+
+describe('replaceExercise (máquina ocupada)', () => {
+  const PRESS_INCLINADO_BARRA = '00000000-0000-4000-8000-000000000003';
+
+  it('ofrece alternativas que no están en la sesión, con su sugerencia de peso', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const options = await store().getReplacementOptions(PRESS_INCLINADO);
+
+    expect(options[0]?.exercise.id).toBe(PRESS_INCLINADO_BARRA);
+    expect(options.map((o) => o.exercise.id)).not.toContain(JALON);
+    expect(options[0]?.suggestion.action).toBe('start'); // nunca se hizo
+  });
+
+  it('reemplaza en su lugar, con el mismo objetivo, y lo guarda (también al retomar)', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    const slot = exerciseOf(PRESS_INCLINADO).routineExerciseId;
+    const barra = await repos.exercises.getById(PRESS_INCLINADO_BARRA);
+    if (!barra) throw new Error('falta el ejercicio');
+
+    await store().replaceExercise(PRESS_INCLINADO, barra);
+
+    const workout = requireWorkout();
+    expect(workout.exercises.map((e) => e.exercise.id)).toEqual([PRESS_INCLINADO_BARRA, JALON, VUELOS]);
+    expect(exerciseOf(PRESS_INCLINADO_BARRA)).toMatchObject({ routineExerciseId: slot, targetSets: 3, repRangeMin: 6 });
+    expect(exerciseOf(PRESS_INCLINADO_BARRA).sets).toHaveLength(3);
+
+    const saved = await repos.workouts.getActiveWorkout(USER);
+    expect(saved?.sets.some((s) => s.exerciseId === PRESS_INCLINADO)).toBe(false);
+    expect(saved?.sets.filter((s) => s.exerciseId === PRESS_INCLINADO_BARRA)).toHaveLength(3);
+
+    useWorkoutStore.setState(useWorkoutStore.getInitialState());
+    jest.clearAllTimers();
+    await store().resumeWorkoutIfActive();
+    expect(exerciseOf(PRESS_INCLINADO_BARRA).exercise.name).toBe('Press inclinado con barra');
+  });
+
+  it('no reemplaza un ejercicio con series completadas', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    await store().completeSet(firstSetId(PRESS_INCLINADO));
+    const barra = await repos.exercises.getById(PRESS_INCLINADO_BARRA);
+    if (!barra) throw new Error('falta el ejercicio');
+
+    await expect(store().replaceExercise(PRESS_INCLINADO, barra)).rejects.toThrow(/series completadas/);
+  });
+});
+
+describe('progresión según el orden en que se hicieron los ejercicios', () => {
+  it('si se adelanta un ejercicio, la próxima sesión vuelve al orden y lo tiene en cuenta', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    store().moveExercise(JALON, 0);
+    for (const id of [JALON, PRESS_INCLINADO]) {
+      for (const set of exerciseOf(id).sets) {
+        jest.advanceTimersByTime(60_000);
+        await store().completeSet(set.id);
+      }
+    }
+    await store().finishWorkout();
+
+    jest.advanceTimersByTime(7 * 24 * 3_600_000);
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+
+    expect(requireWorkout().exercises.map((e) => e.exercise.id)).toEqual([PRESS_INCLINADO, JALON, VUELOS]);
+    expect(store().suggestions[JALON]?.note).toMatch(/antes de lo habitual/);
+    expect(store().suggestions[PRESS_INCLINADO]?.note).toMatch(/más tarde/);
+    expect(store().suggestions[VUELOS]?.note).toBeUndefined();
+  });
+});

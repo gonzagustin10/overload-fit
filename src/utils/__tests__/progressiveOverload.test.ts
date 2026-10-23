@@ -1,4 +1,11 @@
-import { calculateProgression, getIncrementSteps, getWeightIncrementKg } from '../progressiveOverload';
+import {
+  bestSetsOf,
+  calculatePositionAwareProgression,
+  calculateProgression,
+  getIncrementSteps,
+  getPositionShift,
+  getWeightIncrementKg,
+} from '../progressiveOverload';
 
 describe('getWeightIncrementKg', () => {
   it('máquinas y poleas suben de a 5 kg; mancuernas, barra y el resto de a 2,5 kg', () => {
@@ -138,5 +145,76 @@ describe('salto doble cuando sobró margen', () => {
     expect(getIncrementSteps(20, 12, 2.5, 6)).toBe(1);
     expect(getIncrementSteps(50, 12, 5, 6)).toBe(1);
     expect(getIncrementSteps(0, 15, 2.5, 6)).toBe(1);
+  });
+});
+
+describe('getPositionShift (orden real vs. orden de la rutina)', () => {
+  const at = (minute: number) => `2026-10-20T10:${String(minute).padStart(2, '0')}:00.000Z`;
+  // Rutina: cuádriceps (0), femorales (1), gemelos (2).
+  const session = (quads: number | null, hams: number | null, calves: number | null) => [
+    { exerciseId: 'quads', plannedPosition: 0, firstCompletedAt: quads === null ? null : at(quads) },
+    { exerciseId: 'hams', plannedPosition: 1, firstCompletedAt: hams === null ? null : at(hams) },
+    { exerciseId: 'calves', plannedPosition: 2, firstCompletedAt: calves === null ? null : at(calves) },
+  ];
+
+  it('en el orden de la rutina no hay corrimiento', () => {
+    expect(getPositionShift('hams', session(0, 10, 20))).toBeNull();
+  });
+
+  it('femorales antes que cuádriceps: femorales "earlier", cuádriceps "later"', () => {
+    const swapped = session(10, 0, 20);
+    expect(getPositionShift('hams', swapped)).toBe('earlier');
+    expect(getPositionShift('quads', swapped)).toBe('later');
+    expect(getPositionShift('calves', swapped)).toBeNull();
+  });
+
+  it('un ejercicio salteado no corre a los demás', () => {
+    expect(getPositionShift('hams', session(null, 0, 10))).toBeNull();
+  });
+
+  it('un ejercicio fuera de la rutina no tiene corrimiento', () => {
+    const extra = [...session(0, 10, 20), { exerciseId: 'extra', plannedPosition: null, firstCompletedAt: at(5) }];
+    expect(getPositionShift('extra', extra)).toBeNull();
+    expect(getPositionShift('hams', extra)).toBeNull();
+  });
+});
+
+describe('progresión según el orden de la última sesión', () => {
+  const barra = { exerciseId: 'sentadilla', targetSets: 3, repRangeMin: 6, repRangeMax: 10, weightIncrementKg: 2.5 };
+
+  it('hecho ANTES de lo habitual: sin salto doble, de a +1 rep y con aclaración', () => {
+    const fresh = [set(1, 60, 12), set(2, 60, 12), set(3, 60, 12)];
+    const earlier = calculatePositionAwareProgression(barra, { sets: fresh, positionShift: 'earlier' });
+    expect(earlier.suggestedWeightKg).toBe(62.5); // en su lugar habría sido 65
+    expect(earlier.note).toMatch(/antes de lo habitual/);
+
+    const short = calculatePositionAwareProgression(barra, { sets: [set(1, 60, 6)], positionShift: 'earlier' });
+    expect(short.sets[0]?.targetReps).toBe(7); // en su lugar habría sido +2
+  });
+
+  it('hecho DESPUÉS de lo habitual: no baja las metas por la fatiga', () => {
+    const before = [set(1, 60, 9), set(2, 60, 9), set(3, 60, 8)];
+    const tired = [set(1, 60, 7), set(2, 60, 7), set(3, 60, 6)];
+    const later = calculatePositionAwareProgression(barra, { sets: tired, positionShift: 'later', previousSets: before });
+    expect(later.sets.map((s) => [s.weightKg, s.targetReps])).toEqual([
+      [60, 10],
+      [60, 10],
+      [60, 9],
+    ]);
+    expect(later.note).toMatch(/más tarde/);
+  });
+
+  it('sin corrimiento es la progresión de siempre', () => {
+    const sets = [set(1, 60, 12), set(2, 60, 12), set(3, 60, 12)];
+    expect(calculatePositionAwareProgression(barra, { sets, positionShift: null })).toEqual(calculateProgression(barra, sets));
+  });
+
+  it('bestSetsOf toma, serie por serie, la más fuerte (1RM estimado)', () => {
+    const best = bestSetsOf([set(1, 62.5, 6), set(2, 62.5, 5)], [set(1, 60, 10), set(2, 60, 6), set(3, 60, 6)]);
+    expect(best.map((s) => [s.weightKg, s.reps])).toEqual([
+      [60, 10],
+      [62.5, 5],
+      [60, 6],
+    ]);
   });
 });

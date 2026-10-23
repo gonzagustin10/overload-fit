@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type {
   ExerciseHistoryEntry,
+  ISODateString,
   LastExerciseSession,
   NewSetLogDraft,
   NewWorkoutDraft,
@@ -13,6 +14,7 @@ import type {
 } from '../../types/types';
 import { nowISO } from '../../utils/dates';
 import { generateId } from '../../utils/uuid';
+import { getPositionShift, type SessionExerciseOrder } from '../../utils/progressiveOverload';
 import { calculateSessionMetrics } from '../../utils/workoutMetrics';
 import {
   mapPrefixedExercise,
@@ -57,18 +59,48 @@ export class WorkoutRepository {
   async getLastSessionForExercise(
     exerciseId: UUID,
     userId: UUID,
+    /** Solo sesiones iniciadas antes de este momento (para buscar la anterior a otra). */
+    before: ISODateString | null = null,
   ): Promise<LastExerciseSession | null> {
     const workout = await this.db.getFirstAsync<WorkoutLogRow>(
       `SELECT w.* FROM workout_logs w
        WHERE ${FINISHED_WORKOUT} AND ${PERFORMED_EXERCISE}
+         AND ($before IS NULL OR w.started_at < $before)
        ORDER BY w.started_at DESC, w.finished_at DESC
        LIMIT 1`,
-      { $userId: userId, $exerciseId: exerciseId },
+      { $userId: userId, $exerciseId: exerciseId, $before: before },
     );
     if (!workout) return null;
 
-    const rows = await this.loadSets([workout.id], exerciseId);
-    return { workoutLog: mapWorkoutLog(workout), sets: rows.map(mapSetLog) };
+    const [rows, order] = await Promise.all([this.loadSets([workout.id], exerciseId), this.getExerciseOrder(workout.id)]);
+    return {
+      workoutLog: mapWorkoutLog(workout),
+      sets: rows.map(mapSetLog),
+      positionShift: getPositionShift(exerciseId, order),
+    };
+  }
+
+  /** Por ejercicio de la sesión: su lugar en la rutina y cuándo completó la primera serie. */
+  async getExerciseOrder(workoutId: UUID): Promise<SessionExerciseOrder[]> {
+    const rows = await this.db.getAllAsync<{
+      exercise_id: string;
+      planned_position: number | null;
+      first_completed_at: string | null;
+    }>(
+      `SELECT s.exercise_id,
+              MIN(re.position) AS planned_position,
+              MIN(CASE WHEN s.is_completed = 1 THEN s.completed_at END) AS first_completed_at
+       FROM set_logs s
+       LEFT JOIN routine_exercises re ON re.id = s.routine_exercise_id
+       WHERE s.workout_log_id = $workoutId AND s.deleted_at IS NULL
+       GROUP BY s.exercise_id`,
+      { $workoutId: workoutId },
+    );
+    return rows.map((r) => ({
+      exerciseId: r.exercise_id,
+      plannedPosition: r.planned_position,
+      firstCompletedAt: r.first_completed_at,
+    }));
   }
 
   /**

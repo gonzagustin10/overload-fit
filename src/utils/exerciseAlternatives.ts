@@ -1,0 +1,97 @@
+import type { Exercise, UUID } from '../types/types';
+
+/** Mismo formato de ID que el catálogo base (`src/db/seedExercises.ts`). */
+const id = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+
+/**
+ * Reemplazos curados del catálogo base, del más parecido al menos parecido: mismo patrón de
+ * movimiento y músculos, con otro equipamiento (la idea es poder seguir cuando una máquina
+ * está ocupada). Clave y valores son los números de ID del catálogo.
+ */
+const CURATED: Readonly<Record<number, readonly number[]>> = {
+  // Pecho
+  1: [2, 5, 3, 6], // Press de banca con barra
+  2: [3, 5, 1, 4], // Press inclinado con mancuernas
+  3: [2, 5, 1], // Press inclinado con barra
+  4: [5, 2, 6], // Aperturas en polea
+  5: [1, 2, 3, 6], // Press en máquina convergente
+  6: [26, 5, 1], // Fondos en paralelas
+  // Espalda
+  7: [8, 12, 9], // Jalón al pecho
+  8: [7, 12, 9], // Dominadas
+  9: [11, 45, 10, 7], // Remo Gironda
+  10: [45, 11, 9], // Remo con barra
+  11: [9, 45, 10], // Remo con mancuerna a una mano
+  45: [10, 11, 9], // Remo en T
+  12: [7, 8], // Pullover en polea
+  // Hombros
+  13: [43, 14], // Press militar con barra
+  14: [43, 13], // Press de hombros con mancuernas
+  43: [14, 13], // Press militar con mancuernas
+  15: [16], // Vuelos laterales
+  16: [15], // Vuelos laterales en polea
+  17: [46, 18], // Face pull
+  18: [46, 17], // Pájaros
+  46: [18, 17], // Posterior en máquina
+  // Brazos
+  19: [20, 44, 21, 22], // Curl de bíceps con mancuernas
+  20: [19, 44, 22], // Curl con barra
+  21: [19, 44, 20], // Curl martillo
+  22: [20, 44, 19], // Curl predicador
+  44: [19, 20, 22], // Curl de bíceps en polea
+  23: [25, 24, 26], // Extensión de tríceps en polea
+  24: [25, 23, 26], // Press francés
+  25: [24, 23], // Extensión de tríceps sobre la cabeza
+  26: [6, 24, 23], // Press de banca agarre cerrado
+  // Piernas
+  27: [29, 28, 31], // Sentadilla con barra
+  28: [29, 27, 31], // Prensa de piernas
+  29: [28, 27, 31], // Sentadilla hack
+  30: [31, 28, 29], // Extensión de cuádriceps
+  31: [28, 29, 27], // Sentadilla búlgara
+  32: [33, 34, 35], // Peso muerto rumano
+  33: [34, 32], // Curl femoral acostado
+  34: [33, 32], // Curl femoral sentado
+  35: [32, 31, 36], // Hip thrust
+  36: [35, 31], // Abducción de cadera en máquina
+  37: [38], // Elevación de talones de pie
+  38: [37], // Elevación de talones sentado
+  // Core y compuestos
+  39: [40, 41], // Crunch en polea
+  40: [39, 41], // Elevación de piernas colgado
+  41: [40, 39], // Plancha
+  42: [32, 27, 10], // Peso muerto convencional
+};
+
+const CURATED_BY_ID: ReadonlyMap<string, readonly string[]> = new Map(
+  Object.entries(CURATED).map(([key, values]) => [id(Number(key)), values.map(id)]),
+);
+
+/**
+ * Ejercicios para reemplazar a `exercise` (p. ej. porque la máquina está ocupada).
+ * Primero los curados; después, del mismo grupo muscular, los que comparten más músculos
+ * secundarios (así entran también los ejercicios propios del usuario).
+ *
+ * @param excludeIds ejercicios que no se ofrecen (p. ej. los que ya están en la sesión).
+ */
+export function getExerciseAlternatives(
+  exercise: Exercise,
+  catalog: readonly Exercise[],
+  excludeIds: ReadonlySet<UUID> = new Set(),
+  limit = 5,
+): Exercise[] {
+  const available = catalog.filter((e) => e.id !== exercise.id && !excludeIds.has(e.id) && !e.deletedAt);
+  const byId = new Map(available.map((e) => [e.id, e]));
+
+  const curated = (CURATED_BY_ID.get(exercise.id) ?? [])
+    .map((alternativeId) => byId.get(alternativeId))
+    .filter((e): e is Exercise => e !== undefined);
+  const chosen = new Set(curated.map((e) => e.id));
+
+  const shared = (e: Exercise) => e.secondaryMuscleGroups.filter((g) => exercise.secondaryMuscleGroups.includes(g)).length;
+  const sameMuscle = available
+    .filter((e) => !chosen.has(e.id) && e.muscleGroup === exercise.muscleGroup)
+    .sort((a, b) => shared(b) - shared(a) || a.name.localeCompare(b.name, 'es'));
+
+  return [...curated, ...sameMuscle].slice(0, limit);
+}

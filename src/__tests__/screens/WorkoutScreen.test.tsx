@@ -258,3 +258,20 @@ it('descartar no escribe un autoguardado rezagado sobre la sesión borrada', asy
   expect(save).toHaveBeenCalledTimes(1); // solo la que ya estaba en vuelo
   expect(await repos.workouts.getActiveWorkout(USER)).toBeNull();
 });
+
+it('desde el menú del ejercicio se puede bajar y reemplazar (máquina ocupada)', async () => {
+  render(<WorkoutScreen />);
+  const order = () => store().activeWorkout?.exercises.map((e) => e.exercise.name);
+
+  fireEvent.press(screen.getByLabelText(`Opciones de ${PRESS}`));
+  expect(screen.getByLabelText('Subir')).toBeDisabled();
+  fireEvent.press(screen.getByLabelText('Bajar'));
+  expect(order()).toEqual(['Jalón al pecho', PRESS, 'Vuelos laterales']);
+
+  fireEvent.press(screen.getByLabelText(`Opciones de ${PRESS}`));
+  fireEvent.press(screen.getByLabelText('Reemplazar ejercicio'));
+  fireEvent.press(await screen.findByLabelText('Reemplazar por Press inclinado con barra'));
+
+  await waitFor(() => expect(order()).toEqual(['Jalón al pecho', 'Press inclinado con barra', 'Vuelos laterales']));
+  await flushSaves();
+});

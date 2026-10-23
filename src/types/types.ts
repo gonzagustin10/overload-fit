@@ -244,7 +244,14 @@ export interface LastExerciseSession {
   workoutLog: WorkoutLog;
   /** Solo las series de ese ejercicio, ordenadas por set_number. */
   sets: SetLog[];
+  /**
+   * Si en esa sesión el ejercicio se hizo antes ('earlier') o después ('later') de su lugar en la
+   * rutina, respecto de los demás ejercicios del día. null: en su lugar (o no se puede saber).
+   */
+  positionShift: PositionShift;
 }
+
+export type PositionShift = 'earlier' | 'later' | null;
 
 /** Métricas calculadas sobre las series efectivas (completadas y sin calentamiento). */
 export interface ExerciseSessionMetrics {
@@ -319,4 +326,6 @@ export interface ProgressionSuggestion {
   sets: SetSuggestion[];
   /** Mensaje listo para mostrar en la UI. */
   message: string;
+  /** Aclaración opcional (p. ej. la última vez se hizo en otro orden). */
+  note?: string;
 }

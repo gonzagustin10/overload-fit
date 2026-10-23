@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ActiveExercise, SetUpdate } from '../../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
@@ -17,6 +17,8 @@ interface ExerciseCardProps {
   onToggleSet: (setId: UUID, completed: boolean) => void;
   onRemoveSet: (setId: UUID) => void;
   onAddSet: (exerciseId: UUID) => void;
+  /** Abre el menú del ejercicio (mover / reemplazar). */
+  onOpenOptions: (exerciseId: UUID) => void;
 }
 
 function ExerciseCardComponent({
@@ -26,6 +28,7 @@ function ExerciseCardComponent({
   onToggleSet,
   onRemoveSet,
   onAddSet,
+  onOpenOptions,
 }: ExerciseCardProps) {
   const { colors } = useTheme();
   const name = exercise.exercise.name;
@@ -38,6 +41,15 @@ function ExerciseCardComponent({
         <Text style={[styles.progress, { color: done === exercise.sets.length && done > 0 ? colors.success : colors.textMuted }]}>
           {done}/{exercise.sets.length}
         </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Opciones de ${name}`}
+          accessibilityHint="Mover o reemplazar el ejercicio en esta sesión."
+          hitSlop={10}
+          onPress={() => onOpenOptions(exercise.exercise.id)}
+        >
+          <Ionicons name="ellipsis-vertical" size={20} color={colors.textMuted} />
+        </Pressable>
       </View>
       <Text style={[styles.meta, { color: colors.textMuted }]}>
         Objetivo {exercise.targetSets} × {exercise.repRangeMin}-{exercise.repRangeMax} reps · Descanso {exercise.restSeconds}s
@@ -56,6 +68,7 @@ function ExerciseCardComponent({
           <Text style={[styles.suggestionText, { color: colors.primary }]}>{formatSuggestion(suggestion, exercise)}</Text>
         </View>
       )}
+      {suggestion?.note && <Text style={[styles.note, { color: colors.textMuted }]}>{suggestion.note}</Text>}
 
       <View style={styles.columns}>
         <Text style={[styles.column, styles.setColumn, { color: colors.textMuted }]}>Serie</Text>
@@ -103,6 +116,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs + 2,
   },
   suggestionText: { flex: 1, fontSize: fontSize.sm, fontWeight: '600' },
+  note: { fontSize: fontSize.xs, fontStyle: 'italic' },
   columns: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xs, marginTop: spacing.xs },
   column: { fontSize: fontSize.xs, fontWeight: '600', textAlign: 'center', textTransform: 'uppercase' },
   setColumn: { width: SET_ROW_COLUMNS.set },

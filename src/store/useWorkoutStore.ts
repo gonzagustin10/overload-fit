@@ -12,7 +12,8 @@ import type {
   WorkoutWithSets,
 } from '../types/types';
 import { nowISO } from '../utils/dates';
-import { calculateProgression, getWeightIncrementKg } from '../utils/progressiveOverload';
+import { getExerciseAlternatives } from '../utils/exerciseAlternatives';
+import { calculatePositionAwareProgression, getWeightIncrementKg } from '../utils/progressiveOverload';
 import { generateId } from '../utils/uuid';
 import { requireUserId } from './useAuthStore';
 import { DEFAULT_EXERCISE_CONFIG } from './useRoutineStore';
@@ -73,6 +74,11 @@ export interface RestTimer {
   endsAt: number | null;
 }
 
+export interface ReplacementOption {
+  exercise: Exercise;
+  suggestion: ProgressionSuggestion;
+}
+
 export type SetUpdate = Partial<Pick<ActiveSet, 'weightKg' | 'reps' | 'isCompleted' | 'isWarmup' | 'rpe'>>;
 
 interface WorkoutState {
@@ -99,6 +105,18 @@ interface WorkoutState {
   addSet: (exerciseId: UUID) => Promise<void>;
   /** Elimina una serie y renumera las siguientes. */
   removeSet: (setLogId: UUID) => Promise<void>;
+  /**
+   * Mueve un ejercicio dentro de la sesión en curso (p. ej. la máquina está ocupada y se
+   * adelanta otro). Solo cambia esta sesión: la próxima vuelve al orden de la rutina.
+   */
+  moveExercise: (exerciseId: UUID, toIndex: number) => void;
+  /** Alternativas para reemplazar un ejercicio, con la sugerencia de peso de cada una. */
+  getReplacementOptions: (exerciseId: UUID) => Promise<ReplacementOption[]>;
+  /**
+   * Reemplaza un ejercicio sin series completadas por otro, solo en esta sesión. El reemplazo
+   * ocupa su lugar y su objetivo (series y rango); el peso sale de su propio historial.
+   */
+  replaceExercise: (exerciseId: UUID, replacement: Exercise) => Promise<void>;
   finishWorkout: () => Promise<WorkoutWithSets>;
   /** Descarta la sesión en curso (borrado lógico). */
   discardWorkout: () => Promise<void>;
@@ -159,8 +177,17 @@ async function computeSuggestions(
   const entries = await Promise.all(
     prescriptions.map(async (p) => {
       const last = await repos.workouts.getLastSessionForExercise(p.exerciseId, userId);
+      // Hecho más tarde de lo habitual: también hace falta la sesión anterior (ver la progresión).
+      const previous =
+        last?.positionShift === 'later'
+          ? await repos.workouts.getLastSessionForExercise(p.exerciseId, userId, last.workoutLog.startedAt)
+          : null;
       const weightIncrementKg = getWeightIncrementKg(p.exercise.equipment, p.weightIncrementKg);
-      return [p.exerciseId, calculateProgression({ ...p, weightIncrementKg }, last?.sets ?? [])] as const;
+      const suggestion = calculatePositionAwareProgression(
+        { ...p, weightIncrementKg },
+        { sets: last?.sets ?? [], positionShift: last?.positionShift ?? null, previousSets: previous?.sets },
+      );
+      return [p.exerciseId, suggestion] as const;
     }),
   );
   return Object.fromEntries(entries);
@@ -231,7 +258,9 @@ async function rebuildActiveWorkout(
     const routineExercise =
       day?.exercises.find((re) => re.id === sets[0]?.routineExerciseId) ??
       day?.exercises.find((re) => re.exerciseId === exerciseId);
-    const exercise = routineExercise?.exercise ?? (await repos.exercises.getById(exerciseId));
+    // Un reemplazo ocupa el lugar (routine_exercise_id) de otro ejercicio: se usa el suyo.
+    const exercise =
+      routineExercise?.exerciseId === exerciseId ? routineExercise.exercise : await repos.exercises.getById(exerciseId);
     if (!exercise) continue;
 
     const config = routineExercise ?? DEFAULT_EXERCISE_CONFIG;
@@ -262,8 +291,28 @@ async function rebuildActiveWorkout(
     splitDayName: workout.splitDayName,
     startedAt: workout.startedAt,
     notes: workout.notes,
-    exercises,
+    exercises: sortByExecution(exercises),
   };
+}
+
+/**
+ * Orden al retomar una sesión: primero los ejercicios ya empezados, en el orden en que se
+ * hicieron (así se conserva si se movieron), y después el resto en el orden de la rutina.
+ */
+function sortByExecution(exercises: readonly ActiveExercise[]): ActiveExercise[] {
+  const firstCompletedAt = (ex: ActiveExercise) =>
+    ex.sets.reduce<string | null>(
+      (first, s) => (s.completedAt && (first === null || s.completedAt < first) ? s.completedAt : first),
+      null,
+    );
+  return exercises
+    .map((ex, index) => ({ ex, index, startedAt: firstCompletedAt(ex) }))
+    .sort((a, b) => {
+      if (a.startedAt && b.startedAt) return a.startedAt.localeCompare(b.startedAt);
+      if (a.startedAt || b.startedAt) return a.startedAt ? -1 : 1;
+      return a.index - b.index;
+    })
+    .map(({ ex }) => ex);
 }
 
 // ---------------------------------------------------------------------------
@@ -539,6 +588,72 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
         }),
       );
       return requestSave();
+    },
+
+    moveExercise: (exerciseId, toIndex) => {
+      const workout = requireMutableWorkout();
+      const from = workout.exercises.findIndex((ex) => ex.exercise.id === exerciseId);
+      if (from === -1) throw new Error(`El ejercicio ${exerciseId} no está en la sesión.`);
+      const to = Math.min(Math.max(toIndex, 0), workout.exercises.length - 1);
+      if (to === from) return;
+
+      const exercises = [...workout.exercises];
+      const [moved] = exercises.splice(from, 1);
+      if (moved) exercises.splice(to, 0, moved);
+      set({ activeWorkout: { ...workout, exercises } });
+    },
+
+    getReplacementOptions: async (exerciseId) => {
+      const workout = requireMutableWorkout();
+      const current = workout.exercises.find((ex) => ex.exercise.id === exerciseId);
+      if (!current) throw new Error(`El ejercicio ${exerciseId} no está en la sesión.`);
+
+      const userId = requireUserId();
+      const repos = await getRepositories();
+      const catalog = await repos.exercises.getAll(userId);
+      const inSession = new Set(workout.exercises.map((ex) => ex.exercise.id));
+      const alternatives = getExerciseAlternatives(current.exercise, catalog, inSession);
+
+      const suggestions = await computeSuggestions(
+        repos,
+        alternatives.map((exercise) => ({ ...current, exercise, exerciseId: exercise.id, weightIncrementKg: null })),
+        userId,
+      );
+      return alternatives.flatMap((exercise) => {
+        const suggestion = suggestions[exercise.id];
+        return suggestion ? [{ exercise, suggestion }] : [];
+      });
+    },
+
+    replaceExercise: async (exerciseId, replacement) => {
+      const workout = requireMutableWorkout();
+      const current = workout.exercises.find((ex) => ex.exercise.id === exerciseId);
+      if (!current) throw new Error(`El ejercicio ${exerciseId} no está en la sesión.`);
+      if (current.sets.some((s) => s.isCompleted)) {
+        throw new Error('Ese ejercicio ya tiene series completadas: no se puede reemplazar.');
+      }
+      if (workout.exercises.some((ex) => ex.exercise.id === replacement.id)) {
+        throw new Error(`${replacement.name} ya está en la sesión.`);
+      }
+
+      const repos = await getRepositories();
+      const prescription = { ...current, exercise: replacement, exerciseId: replacement.id, weightIncrementKg: null };
+      const suggestion = (await computeSuggestions(repos, [prescription], requireUserId()))[replacement.id];
+
+      // La sesión pudo cambiar mientras se calculaba la sugerencia: se aplica sobre la actual.
+      mutateExercise(
+        (ex) => ex.exercise.id === exerciseId,
+        (ex) => ({
+          ...ex,
+          exercise: replacement,
+          // El incremento configurado era para la máquina original: el reemplazo usa el de su equipamiento.
+          weightIncrementKg: null,
+          sets: suggestion ? setsFromSuggestion(suggestion) : [],
+        }),
+      );
+      if (suggestion) set({ suggestions: { ...get().suggestions, [replacement.id]: suggestion } });
+      log.info(`Reemplazo: ${current.exercise.name} → ${replacement.name}`);
+      await requestSave();
     },
 
     finishWorkout: async () => {

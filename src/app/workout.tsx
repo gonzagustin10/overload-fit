@@ -16,6 +16,7 @@ import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { StateView } from '../components/ui/StateView';
 import { ExerciseCard } from '../components/workout/ExerciseCard';
+import { ExerciseOptionsSheet } from '../components/workout/ExerciseOptionsSheet';
 import { RestTimerBanner } from '../components/workout/RestTimerBanner';
 import { WorkoutSummaryModal } from '../components/workout/WorkoutSummaryModal';
 import { useWorkoutStore, type ActiveExercise, type SetUpdate } from '../store/useWorkoutStore';
@@ -42,6 +43,7 @@ export default function WorkoutScreen() {
   const [leaving, setLeaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [summary, setSummary] = useState<{ dayName: string; data: WorkoutSummary } | null>(null);
+  const [optionsFor, setOptionsFor] = useState<UUID | null>(null);
 
   // Vibra cuando el descanso termina solo (no al omitirlo).
   const lastRestCompletedAt = useRef(restCompletedAt);
@@ -85,6 +87,16 @@ export default function WorkoutScreen() {
       setActionError(getFriendlyErrorMessage(error));
     }
   }, []);
+
+  const handleOpenOptions = useCallback((exerciseId: UUID) => setOptionsFor(exerciseId), []);
+
+  const moveExercise = (exerciseId: UUID, toIndex: number) => {
+    try {
+      useWorkoutStore.getState().moveExercise(exerciseId, toIndex);
+    } catch (error) {
+      setActionError(getFriendlyErrorMessage(error));
+    }
+  };
 
   const finish = async () => {
     const dayName = activeWorkout?.splitDayName ?? '';
@@ -132,9 +144,10 @@ export default function WorkoutScreen() {
         onToggleSet={handleToggleSet}
         onRemoveSet={handleRemoveSet}
         onAddSet={handleAddSet}
+        onOpenOptions={handleOpenOptions}
       />
     ),
-    [suggestions, handleUpdateSet, handleToggleSet, handleRemoveSet, handleAddSet],
+    [suggestions, handleUpdateSet, handleToggleSet, handleRemoveSet, handleAddSet, handleOpenOptions],
   );
 
   const summaryModal = (
@@ -170,6 +183,8 @@ export default function WorkoutScreen() {
   }
 
   const error = actionError ?? storeError;
+  const optionsIndex = activeWorkout.exercises.findIndex((ex) => ex.exercise.id === optionsFor);
+  const optionsExercise = activeWorkout.exercises[optionsIndex] ?? null;
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -217,6 +232,18 @@ export default function WorkoutScreen() {
       />
 
       <RestTimerBanner />
+
+      <ExerciseOptionsSheet
+        key={optionsFor ?? 'closed'}
+        exercise={optionsExercise}
+        canMoveUp={optionsIndex > 0}
+        canMoveDown={optionsIndex >= 0 && optionsIndex < activeWorkout.exercises.length - 1}
+        onMoveUp={() => optionsFor && moveExercise(optionsFor, optionsIndex - 1)}
+        onMoveDown={() => optionsFor && moveExercise(optionsFor, optionsIndex + 1)}
+        loadReplacements={() => useWorkoutStore.getState().getReplacementOptions(optionsFor ?? '')}
+        onReplace={(replacement) => useWorkoutStore.getState().replaceExercise(optionsFor ?? '', replacement)}
+        onClose={() => setOptionsFor(null)}
+      />
 
       <ConfirmDialog
         visible={dialog === 'finish'}
