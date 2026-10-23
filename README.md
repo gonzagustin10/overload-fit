@@ -156,7 +156,7 @@ overload-fit/
 ├── scripts/                     # generate-supabase-seed.mts
 ├── supabase/
 │   ├── migrations/              # 0001_init (esquema + RLS), 0002_server_updated_at, 0003_linter_fixes,
-│   │                            #   0004_profiles_body_weight
+│   │                            #   0004_profiles_body_weight, 0005_user_profiles_user_index
 │   └── seed.sql                 # Catálogo base (generado con `npm run seed:generate`)
 ├── assets/                      # Ícono, ícono adaptativo, monocromo, splash; brand/ con el logo original
 └── docs/
