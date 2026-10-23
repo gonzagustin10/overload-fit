@@ -32,6 +32,8 @@ la app funciona 100% offline y la nube es un respaldo.
 - ✅ Series precargadas, autoguardado, series extra y de calentamiento.
 - ✅ Temporizador de descanso con notificación en segundo plano.
 - ✅ Recuperar una sesión sin terminar.
+- ✅ Mover ejercicios y reemplazarlos por alternativas (máquina ocupada) solo en la sesión.
+- ✅ La progresión tiene en cuenta si la última vez el ejercicio se hizo antes o después de lo habitual.
 - ⬜ Agregar ejercicios "al vuelo" durante la sesión.
 
 ## Iteración 5 — Cuenta + sincronización con Supabase ✅

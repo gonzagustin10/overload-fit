@@ -138,6 +138,15 @@ Arriba ves el nombre del día y un **cronómetro** con el tiempo total de la ses
 
 > **Todo se guarda solo, al instante.** No hay botón de guardar: cada cambio queda registrado aunque cierres la app.
 
+### Si una máquina está ocupada
+
+Cada ejercicio tiene un botón **⋮** arriba a la derecha con estas opciones:
+
+- **Subir / Bajar:** cambia el lugar del ejercicio en la sesión. Por ejemplo, si la máquina de cuádriceps está ocupada, subí los femorales y hacelos primero.
+- **Reemplazar ejercicio:** te muestra alternativas que trabajan lo mismo con otro equipamiento (por ejemplo, Sentadilla hack → Prensa de piernas, Sentadilla con barra o Sentadilla búlgara), cada una con su peso sugerido según tu historial. El reemplazo mantiene el objetivo del ejercicio original (series y rango). Solo se puede reemplazar un ejercicio que todavía no tiene series completadas.
+
+Estos cambios valen **solo para esa sesión**: tu rutina no se modifica y la próxima vez los ejercicios vuelven a su orden. El progreso de cada ejercicio sigue por separado; el que reemplazaste retoma desde la última vez que lo hiciste.
+
 ### Si la app se cierra
 
 Si cerrás la app, se queda sin batería o se reinicia el teléfono en medio de un entrenamiento, al volver a abrirla **la sesión sigue donde estaba**. En **Entrenar** vas a ver el aviso **Sesión en curso**; tocá **Continuar entrenamiento**.
@@ -199,6 +208,13 @@ Al iniciar cada entrenamiento, la app mira la **última vez que hiciste ese ejer
 - Si hacés más series que la vez anterior, las nuevas toman como referencia la última serie que hiciste.
 - Si cambiás el rango de repeticiones de un ejercicio, la próxima sugerencia usa el rango nuevo con lo que hiciste la última vez.
 - En ejercicios con peso corporal (dominadas, fondos), cuando llegás al máximo la sugerencia es sumar **2,5 kg de lastre**.
+
+**Si la vez anterior lo hiciste en otro orden.** La app se fija en qué orden hiciste los ejercicios y lo compara con tu rutina, porque no rendís igual descansado que cansado:
+
+- Si lo hiciste **antes** de lo habitual (estabas más descansado), la sugerencia es **prudente**: no sube el doble y suma de a 1 repetición.
+- Si lo hiciste **después** de lo habitual (estabas más cansado), un mal día **no baja tus metas**: cada serie toma como referencia la mejor entre esa vez y la anterior.
+
+En los dos casos aparece una aclaración debajo de la sugerencia.
 
 > **Consejo:** registrá las repeticiones que hiciste de verdad. La sugerencia de la próxima sesión depende de eso.
 
@@ -340,6 +356,9 @@ Sí. Editar o eliminar una rutina no modifica los entrenamientos que ya hiciste.
 
 **No me llegó el email de confirmación.**
 Revisá la carpeta de spam o correo no deseado y verificá que el email esté bien escrito. Después tocá **Reenviar email** (se habilita a los 60 segundos). Si dice "Se enviaron demasiados emails", esperá unos minutos.
+
+**La máquina que me toca está ocupada, ¿qué hago?**
+Tocá **⋮** en el ejercicio: podés **bajarlo** y hacer otro primero, o **reemplazarlo** por una alternativa. Ver [Si una máquina está ocupada](#si-una-máquina-está-ocupada).
 
 **La pantalla Cuenta dice "Error al sincronizar".**
 Revisá tu conexión y tocá **Sincronizar ahora**. Tus datos están a salvo en el teléfono mientras tanto: no se pierde nada.

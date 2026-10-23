@@ -182,6 +182,12 @@ overload-fit/
 Las series pueden quedar con pesos distintos (top set + bajada) sin configurar nada; cuando todas
 llegan al tope, suben juntas.
 
+**Orden de la sesión.** Si la última vez el ejercicio se hizo en otro lugar que el de la rutina (se movió o
+se reemplazó otro), `calculatePositionAwareProgression` lo tiene en cuenta: el orden real sale de la primera
+serie completada de cada ejercicio (`getPositionShift`). Hecho **antes** (más descansado) → progresión
+prudente, sin salto doble y de a +1 rep. Hecho **después** (con fatiga) → cada serie toma la mejor entre esa
+sesión y la anterior (`bestSetsOf`), así un mal día no baja las metas.
+
 Ejemplos con 3×6-8: `8/8/8 @ 40 kg` → **42.5 × 6/6/6** · `8/8/7 @ 40 kg` → **42.5×6, 42.5×6, 40×8** ·
 `45×6, 40×8, 40×8` → **45×7, 42.5×6, 42.5×6**.
 Con 3×6-10 en barra: `10/10/10 @ 60 kg` → **62.5 kg** · `12/12/12 @ 60 kg` → **65 kg** (salto doble).
