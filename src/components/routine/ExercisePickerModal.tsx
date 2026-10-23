@@ -20,9 +20,24 @@ interface ExercisePickerModalProps {
   /** Tocar un ejercicio lo agrega o lo quita del día; el modal queda abierto para elegir varios. */
   onToggle: (exercise: Exercise) => void;
   onClose: () => void;
+  /** Título del modal (por defecto, para agregar ejercicios a un día). */
+  title?: string;
+  /** Texto bajo el título (por defecto, el día y la cantidad de seleccionados). */
+  subtitle?: string;
+  /** Elegir un ejercicio lo selecciona y cierra el modal (para elegir uno solo). */
+  closeOnSelect?: boolean;
 }
 
-export function ExercisePickerModal({ visible, dayName, selectedIds, onToggle, onClose }: ExercisePickerModalProps) {
+export function ExercisePickerModal({
+  visible,
+  dayName,
+  selectedIds,
+  onToggle,
+  onClose,
+  title = 'Agregar ejercicios',
+  subtitle,
+  closeOnSelect = false,
+}: ExercisePickerModalProps) {
   const { colors } = useTheme();
   const isLoading = useExerciseStore((s) => s.isLoading);
   const loadExercises = useExerciseStore((s) => s.loadExercises);
@@ -47,7 +62,10 @@ export function ExercisePickerModal({ visible, dayName, selectedIds, onToggle, o
         accessibilityRole="checkbox"
         accessibilityState={{ checked: selected }}
         accessibilityLabel={item.name}
-        onPress={() => onToggle(item)}
+        onPress={() => {
+          onToggle(item);
+          if (closeOnSelect) close();
+        }}
         style={({ pressed }) => [
           styles.item,
           { borderColor: colors.border, backgroundColor: selected ? colors.primaryMuted : colors.surface },
@@ -77,12 +95,12 @@ export function ExercisePickerModal({ visible, dayName, selectedIds, onToggle, o
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={[styles.title, { color: colors.text }]}>Agregar ejercicios</Text>
+            <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
             <Text style={[styles.meta, { color: colors.textMuted }]}>
-              {dayName} · {selectedIds.size} seleccionados
+              {subtitle ?? `${dayName} · ${selectedIds.size} seleccionados`}
             </Text>
           </View>
-          <Button title="Listo" onPress={close} />
+          <Button title={closeOnSelect ? 'Cancelar' : 'Listo'} onPress={close} />
         </View>
 
         <ExerciseFilterBar query={query} onQueryChange={setQuery} />

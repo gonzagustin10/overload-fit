@@ -1,0 +1,91 @@
+/**
+ * Nombres con los que Hevy y Strong exportan los ejercicios (en inglés, con el equipamiento
+ * entre paréntesis) → número del ejercicio equivalente del catálogo. Es una lista propia; lo que
+ * no figure acá se resuelve a mano en la importación.
+ *
+ * Se normalizan al compararlos (mayúsculas, signos y paréntesis no importan).
+ */
+export const IMPORT_ALIASES: Readonly<Record<number, readonly string[]>> = {
+  // Pecho
+  1: ['Bench Press (Barbell)', 'Barbell Bench Press', 'Bench Press'],
+  2: ['Incline Bench Press (Dumbbell)', 'Incline Dumbbell Press', 'Incline Press (Dumbbell)'],
+  3: ['Incline Bench Press (Barbell)', 'Incline Barbell Bench Press'],
+  4: ['Cable Fly Crossovers', 'Cable Crossover', 'Chest Fly (Cable)', 'Cable Fly', 'Low Cable Fly Crossovers'],
+  5: ['Chest Press (Machine)', 'Machine Chest Press', 'Converging Chest Press (Machine)', 'Seated Chest Press (Machine)'],
+  6: ['Chest Dip', 'Dip', 'Dips', 'Weighted Dip', 'Triceps Dip'],
+  47: ['Push Up', 'Push-Up', 'Pushup', 'Push Ups'],
+  48: ['Bench Press (Dumbbell)', 'Dumbbell Bench Press', 'Flat Dumbbell Press'],
+  49: ['Chest Fly (Dumbbell)', 'Dumbbell Fly', 'Dumbbell Chest Fly', 'Flat Dumbbell Fly'],
+  50: ['Chest Fly (Machine)', 'Butterfly (Pec Deck)', 'Pec Deck (Machine)', 'Pec Deck Fly', 'Pec Deck'],
+  // Espalda
+  7: ['Lat Pulldown (Cable)', 'Lat Pulldown (Machine)', 'Lat Pulldown', 'Pulldown'],
+  8: ['Pull Up', 'Pull-Up', 'Pullup', 'Chin Up', 'Chin-Up', 'Pull Up (Weighted)'],
+  9: ['Seated Cable Row', 'Seated Row (Cable)', 'Cable Row', 'Seated Row'],
+  10: ['Bent Over Row (Barbell)', 'Barbell Row', 'Bent Over Barbell Row'],
+  11: ['Dumbbell Row', 'One Arm Dumbbell Row', 'Single Arm Row (Dumbbell)', 'Bent Over One Arm Row (Dumbbell)', 'Single Arm Dumbbell Row'],
+  45: ['T Bar Row', 'T-Bar Row', 'T Bar Row (Plate Loaded)'],
+  12: ['Straight Arm Pulldown (Cable)', 'Pullover (Cable)', 'Cable Pullover', 'Straight Arm Pulldown'],
+  51: ['Inverted Row', 'Bodyweight Row', 'Inverted Row (Bodyweight)'],
+  52: ['Seated Row (Machine)', 'Seated Machine Row', 'Row (Machine)', 'Iso-Lateral Row (Machine)', 'Machine Row'],
+  // Hombros
+  13: ['Overhead Press (Barbell)', 'Military Press (Barbell)', 'Standing Military Press (Barbell)', 'Shoulder Press (Barbell)'],
+  14: ['Shoulder Press (Dumbbell)', 'Seated Shoulder Press (Dumbbell)', 'Seated Overhead Press (Dumbbell)'],
+  43: ['Overhead Press (Dumbbell)', 'Standing Overhead Press (Dumbbell)', 'Military Press (Dumbbell)'],
+  15: ['Lateral Raise (Dumbbell)', 'Dumbbell Lateral Raise', 'Side Lateral Raise', 'Lateral Raise'],
+  16: ['Lateral Raise (Cable)', 'Cable Lateral Raise', 'Single Arm Lateral Raise (Cable)'],
+  17: ['Face Pull', 'Face Pull (Cable)', 'Face Pulls'],
+  18: ['Rear Delt Reverse Fly (Dumbbell)', 'Reverse Fly (Dumbbell)', 'Bent Over Reverse Fly (Dumbbell)', 'Rear Delt Fly (Dumbbell)'],
+  46: ['Rear Delt Reverse Fly (Machine)', 'Reverse Fly (Machine)', 'Rear Delt Fly (Machine)', 'Reverse Pec Deck', 'Reverse Butterfly'],
+  53: ['Arnold Press (Dumbbell)', 'Arnold Press', 'Dumbbell Arnold Press'],
+  54: ['Pike Push Up', 'Pike Push-Up', 'Pike Pushup'],
+  73: ['Shoulder Press (Machine)', 'Shoulder Press (Machine Plates)', 'Overhead Press (Machine)', 'Machine Shoulder Press'],
+  // Bíceps
+  19: ['Bicep Curl (Dumbbell)', 'Biceps Curl (Dumbbell)', 'Dumbbell Curl', 'Alternating Dumbbell Curl', 'Dumbbell Bicep Curl'],
+  20: ['Bicep Curl (Barbell)', 'Biceps Curl (Barbell)', 'Barbell Curl', 'EZ Bar Curl', 'EZ-Bar Curl', 'EZ Bar Biceps Curl', 'Bicep Curl (EZ Bar)'],
+  21: ['Hammer Curl (Dumbbell)', 'Hammer Curl', 'Dumbbell Hammer Curl'],
+  22: ['Preacher Curl (Machine)', 'Preacher Curl (Barbell)', 'Preacher Curl (Dumbbell)', 'Preacher Curl', 'Preacher Curl (EZ Bar)'],
+  44: ['Bicep Curl (Cable)', 'Biceps Curl (Cable)', 'Cable Curl', 'Cable Bicep Curl'],
+  59: ['Incline Curl (Dumbbell)', 'Incline Dumbbell Curl', 'Incline Bicep Curl (Dumbbell)', 'Seated Incline Curl (Dumbbell)'],
+  // Tríceps
+  23: ['Triceps Pushdown', 'Triceps Pushdown (Cable)', 'Tricep Pushdown', 'Triceps Rope Pushdown', 'Rope Pushdown', 'Triceps Pushdown (Cable - Straight Bar)'],
+  24: ['Skullcrusher (Barbell)', 'Skull Crusher (Barbell)', 'Lying Triceps Extension (Barbell)', 'Skullcrusher (EZ Bar)', 'EZ Bar Skullcrusher', 'Skullcrusher'],
+  25: ['Triceps Extension (Cable)', 'Overhead Triceps Extension (Cable)', 'Cable Overhead Triceps Extension', 'Overhead Cable Triceps Extension'],
+  26: ['Bench Press - Close Grip (Barbell)', 'Close Grip Bench Press (Barbell)', 'Close-Grip Bench Press', 'Close Grip Bench Press'],
+  55: ['Bench Dip', 'Bench Dips', 'Triceps Dip (Bench)', 'Bench Dip (Bodyweight)'],
+  56: ['Triceps Kickback (Dumbbell)', 'Tricep Kickback (Dumbbell)', 'Dumbbell Kickback', 'Triceps Kickback'],
+  57: ['Overhead Triceps Extension (Dumbbell)', 'Triceps Extension (Dumbbell)', 'Dumbbell Overhead Triceps Extension', 'Seated Triceps Extension (Dumbbell)'],
+  58: ['Diamond Push Up', 'Diamond Push-Up', 'Close Grip Push Up'],
+  // Piernas
+  27: ['Squat (Barbell)', 'Barbell Squat', 'Back Squat', 'Back Squat (Barbell)', 'Squat'],
+  28: ['Leg Press (Machine)', 'Leg Press', 'Leg Press Horizontal (Machine)', 'Leg Press (Sled)'],
+  29: ['Hack Squat (Machine)', 'Hack Squat', 'Hack Squat (Barbell)'],
+  30: ['Leg Extension (Machine)', 'Leg Extension', 'Seated Leg Extension (Machine)'],
+  31: ['Bulgarian Split Squat', 'Bulgarian Split Squat (Dumbbell)', 'Split Squat (Dumbbell)'],
+  60: ['Goblet Squat', 'Goblet Squat (Dumbbell)', 'Goblet Squat (Kettlebell)'],
+  61: ['Lunge (Dumbbell)', 'Walking Lunge (Dumbbell)', 'Dumbbell Lunge', 'Lunge', 'Walking Lunge'],
+  62: ['Bodyweight Squat', 'Squat (Bodyweight)', 'Air Squat', 'Squat (Body Weight)'],
+  66: ['Step Up', 'Step Up (Dumbbell)', 'Dumbbell Step Up', 'Step-Up'],
+  32: ['Romanian Deadlift (Barbell)', 'Barbell Romanian Deadlift', 'Romanian Deadlift'],
+  63: ['Romanian Deadlift (Dumbbell)', 'Dumbbell Romanian Deadlift'],
+  33: ['Lying Leg Curl (Machine)', 'Leg Curl (Machine)', 'Lying Leg Curl', 'Prone Leg Curl'],
+  34: ['Seated Leg Curl (Machine)', 'Seated Leg Curl'],
+  // Glúteos y gemelos
+  35: ['Hip Thrust (Barbell)', 'Barbell Hip Thrust', 'Hip Thrust'],
+  36: ['Hip Abduction (Machine)', 'Hip Abductor (Machine)', 'Seated Hip Abduction (Machine)', 'Hip Abduction'],
+  64: ['Glute Bridge', 'Glute Bridge (Bodyweight)', 'Bridge', 'Glute Bridges'],
+  65: ['Hip Thrust (Dumbbell)', 'Dumbbell Hip Thrust', 'Glute Bridge (Dumbbell)'],
+  68: ['Glute Kickback (Cable)', 'Cable Kickback', 'Glute Kickback (Machine)', 'Cable Glute Kickback', 'Glute Kickback'],
+  37: ['Standing Calf Raise (Machine)', 'Standing Calf Raise', 'Calf Raise (Machine)', 'Standing Calf Raise (Smith Machine)'],
+  38: ['Seated Calf Raise (Machine)', 'Seated Calf Raise'],
+  67: ['Calf Raise (Dumbbell)', 'Standing Calf Raise (Dumbbell)', 'Single Leg Standing Calf Raise (Dumbbell)'],
+  // Core y cuerpo completo
+  39: ['Cable Crunch', 'Kneeling Cable Crunch', 'Crunch (Cable)', 'Cable Crunches'],
+  40: ['Hanging Leg Raise', 'Hanging Knee Raise', 'Hanging Leg Raises', 'Captain\'s Chair Leg Raise'],
+  41: ['Plank', 'Front Plank', 'Plank (Bodyweight)'],
+  69: ['Crunch', 'Crunches', 'Ab Crunch', 'Crunch (Bodyweight)'],
+  70: ['Side Plank', 'Side Plank (Bodyweight)', 'Side Planks'],
+  71: ['Dead Bug', 'Deadbug', 'Dead Bug (Bodyweight)'],
+  74: ['Lying Leg Raise', 'Leg Raise (Floor)', 'Lying Leg Raises', 'Leg Raise', 'Flat Leg Raise'],
+  42: ['Deadlift (Barbell)', 'Barbell Deadlift', 'Deadlift', 'Conventional Deadlift'],
+  72: ['Kettlebell Swing', 'Kettlebell Swing (Kettlebell)', 'Kettlebell Swings'],
+};

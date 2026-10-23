@@ -115,6 +115,7 @@ overload-fit/
 │   │   ├── onboarding.tsx       # Unidad, sexo, experiencia y peso (salteable; Stack.Protected)
 │   │   ├── settings.tsx         # Ajustes: perfil, kg/lb, descanso por defecto
 │   │   ├── body-weight.tsx      # Peso corporal: gráfico por período y registros
+│   │   ├── import.tsx           # Importar historial desde Hevy / Strong (CSV)
 │   │   ├── exercise/[id].tsx    # Ficha del ejercicio: récords, gráfico, guía, nota, historial
 │   │   ├── session/[id].tsx     # Detalle de una sesión finalizada
 │   │   ├── +native-intent.tsx   # Reescribe deep links (link del email → Cuenta)
@@ -123,6 +124,7 @@ overload-fit/
 │   │   ├── ui/                  # Button, Card, TextField (con ojo), Stepper, ConfirmDialog, StateView…
 │   │   ├── charts/              # LineChart (react-native-svg)
 │   │   ├── history/             # StreakCard, StreakPill, ConsistencyCalendar
+│   │   ├── import/              # ImportFlow: SourceStep, PreviewStep, ResolveStep, ResultStep
 │   │   ├── profile/             # LogBodyWeightDialog
 │   │   ├── routine/             # RoutineWizard, StructureStep, PlanStep, DaysStep, RoutineExerciseEditor, ExercisePickerModal
 │   │   ├── workout/             # ExerciseCard, SetRow, SetTypeSheet, SetPill, SessionPreview, RestTimerBanner,
@@ -154,18 +156,21 @@ overload-fit/
 │   │   ├── syncService.ts       # Push de pendientes / pull incremental
 │   │   ├── syncTriggers.ts      # Cuándo sincronizar (abrir, reconexión, primer plano, login)
 │   │   ├── restNotifications.ts # Notificación de fin de descanso
+│   │   ├── importFile.ts        # Elegir y leer el CSV (expo-document-picker + expo-file-system)
+│   │   ├── importService.ts     # Guarda las sesiones importadas, de a una, con progreso y cancelación
 │   │   ├── streakNotifications.ts # Aviso de racha en riesgo
 │   │   └── workoutNotifications.ts # "¿Seguís entrenando?" y recordatorios semanales
 │   ├── data/                    # Contenido estático propio: exerciseGuides (técnica del catálogo),
 │   │                            #   startingLoadCoefficients (peso inicial estimado), trainingConstraints,
-│   │                            #   planTemplates (planes predefinidos)
+│   │                            #   planTemplates (planes predefinidos), importAliases (nombres de Hevy/Strong → catálogo)
 │   │                            #   (equipamiento por lugar, ejercicios a cuidar por lesión)
-│   ├── hooks/                   # useAppBootstrap, useAuthDeepLink, useExerciseDetail, useWorkoutCues (pantalla encendida, vibración, voz)
+│   ├── hooks/                   # useAppBootstrap, useAuthDeepLink, useExerciseDetail, useWorkoutCues (pantalla encendida, vibración, voz), useImportSession
 │   ├── theme/                   # Colores y tamaños (claro/oscuro)
 │   ├── types/types.ts           # Modelos de dominio
 │   └── utils/                   # Lógica pura: progressiveOverload, splitTemplates, nextSplitDay,
 │                                #   workoutMetrics, workoutSummary, personalRecords, exerciseProgress, supersets,
-│                                #   warmup, sessionPreview, startingLoad, streak, consistency, workoutCues, planBuilder,
+│                                #   warmup, sessionPreview, startingLoad, streak, consistency, workoutCues, planBuilder, csv,
+│                                #   import/ (hevy, strong, exerciseMatcher, analyzeImport, workoutDrafts),
 │                                #   units (kg/lb), bodyWeightStats, format, dates, logger, uuid
 ├── scripts/                     # generate-supabase-seed.mts
 ├── supabase/

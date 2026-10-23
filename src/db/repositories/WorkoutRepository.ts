@@ -174,6 +174,15 @@ export class WorkoutRepository {
     }));
   }
 
+  /** Inicio (ISO) de todas las sesiones vigentes del usuario, para detectar duplicados al importar. */
+  async getWorkoutStartTimes(userId: UUID): Promise<ISODateString[]> {
+    const rows = await this.db.getAllAsync<{ started_at: string }>(
+      'SELECT started_at FROM workout_logs WHERE user_id = $userId AND deleted_at IS NULL',
+      { $userId: userId },
+    );
+    return rows.map((r) => r.started_at);
+  }
+
   /**
    * Inicio de cada sesión finalizada con al menos una serie completada (para rachas y
    * constancia). El día local se calcula en el cliente, en la zona horaria del teléfono.

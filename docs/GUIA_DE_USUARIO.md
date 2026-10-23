@@ -336,6 +336,22 @@ Deslizá hacia abajo para actualizar la lista. Al llegar al final se cargan los 
 
 Tocá una sesión para ver el **detalle**: cada ejercicio con todas sus series (las de calentamiento aparecen con una **C**), su volumen y el 1RM estimado. Desde ahí, tocá un ejercicio para abrir su ficha.
 
+### Importar tu historial de otra app
+
+Si venís de **Hevy** o **Strong**, podés traer tus entrenamientos anteriores desde **Ajustes → Importar historial**. Así tus pesos sugeridos, tus récords y tu racha parten de todo lo que ya hiciste.
+
+1. **Exportá el CSV desde la otra app** (en Hevy: Perfil → Ajustes → Exportar e importar datos → Exportar datos; en Strong: Perfil → Ajustes → exportar los datos de Strong) y guardalo en el teléfono o en Drive.
+2. En Overload Fit elegí la app y seleccioná el archivo.
+3. **Revisá el resumen** antes de guardar nada: cuántos entrenamientos, ejercicios y series se encontraron, y de qué fechas.
+   - Los entrenamientos que **ya están** en tu historial (misma hora de inicio) se omiten solos, así que podés importar el mismo archivo más de una vez sin duplicar nada.
+   - Si el archivo de Strong no indica la unidad del peso (kg o lb), te la preguntamos; si te equivocás, la cambiás y se recalcula.
+4. **Emparejá los ejercicios.** Los que se reconocen (por ejemplo, "Bench Press (Barbell)" → Press de banca con barra) se emparejan solos. Con los demás podés elegir uno parecido de la lista, buscarlo en la app, crearlo como **ejercicio propio** (elegís qué músculo trabaja) u omitirlo. Lo que no elijas se omite.
+5. Tocá **Importar**. Se guardan los entrenamientos de a uno; si cancelás o se corta, lo ya guardado queda y podés importar de nuevo el mismo archivo.
+
+Las series de calentamiento, descendentes y al fallo, el RPE y las notas de la sesión se conservan. Las series de **solo distancia** (cardio) no se importan, porque la app registra peso y repeticiones; en ejercicios **por tiempo** (como la plancha) los segundos pasan a las repeticiones.
+
+> Si algo del archivo no se reconoce, la app te lo dice en lugar de importar algo equivocado. Se pueden importar archivos de hasta 25 MB.
+
 ### Borrar entrenamientos
 
 - **Una sesión:** tocá el ícono de la **papelera** en esa sesión y confirmá.

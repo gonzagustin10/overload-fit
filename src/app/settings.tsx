@@ -147,6 +147,17 @@ export default function SettingsScreen() {
         </View>
       </Card>
 
+      <Card onPress={() => router.push('/import')} accessibilityLabel="Importar historial desde Hevy o Strong">
+        <View style={styles.row}>
+          <Ionicons name="cloud-upload-outline" size={22} color={colors.primary} />
+          <View style={styles.flex}>
+            <Text style={[styles.label, { color: colors.text }]}>Importar historial</Text>
+            <Text style={[styles.caption, { color: colors.textMuted }]}>Traé tus entrenamientos desde Hevy o Strong (CSV).</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+        </View>
+      </Card>
+
       <Section title="Entrenamiento">
         <Text style={[styles.label, { color: colors.text }]}>Unidad de peso</Text>
         <View style={styles.chips}>
