@@ -99,6 +99,16 @@ describe('formatSuggestion', () => {
     );
   });
 
+  it('la primera vez muestra el peso estimado, o la barra vacía si quedó por debajo', () => {
+    const start = { ...base, action: 'start' as const, previousWeightKg: null, suggestedWeightKg: 42.5, sets: sets([6], 42.5) };
+    expect(formatSuggestion({ ...start, startingLoad: { assumedBodyWeight: false, atMinimum: false } }, range)).toBe(
+      'Primera vez: probá 42.5 kg × 6-8 reps (estimado)',
+    );
+    expect(
+      formatSuggestion({ ...start, suggestedWeightKg: 20, startingLoad: { assumedBodyWeight: true, atMinimum: true } }, range),
+    ).toBe('Primera vez: empezá con la barra vacía (20 kg) × 6-8 reps');
+  });
+
   it('en lb muestra los pesos y el salto convertidos', () => {
     const previous = fromDisplayWeight(135, 'lb');
     const next = fromDisplayWeight(140, 'lb');

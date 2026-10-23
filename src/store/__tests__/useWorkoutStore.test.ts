@@ -3,6 +3,7 @@ import { createRepositories } from '../../db/repositories/createRepositories';
 import { createTestDatabase } from '../../db/testing/createTestDatabase';
 import { getRestNotifier } from '../../services/restNotifications';
 import { useAuthStore } from '../useAuthStore';
+import { useProfileStore } from '../useProfileStore';
 import { useWorkoutStore, type ActiveWorkout } from '../useWorkoutStore';
 
 // Repositorios reales sobre SQLite en memoria en lugar de expo-sqlite.
@@ -568,5 +569,36 @@ describe('fase 2: tipos de serie, superseries y calentamiento', () => {
     expect(exerciseOf(JALON).sets.filter((s) => s.isWarmup).map((s) => s.weightKg)).toEqual([25, 35]);
     // Vuelos: sin peso de referencia, sin calentamiento.
     expect(exerciseOf(VUELOS).sets.some((s) => s.isWarmup)).toBe(false);
+  });
+});
+
+describe('fase 3: peso inicial estimado', () => {
+  afterEach(() => useProfileStore.setState(useProfileStore.getInitialState()));
+
+  it('con perfil completo, un ejercicio nunca hecho arranca con el peso estimado', async () => {
+    const profile = useProfileStore.getState().profile;
+    useProfileStore.setState({
+      profile: { ...profile, sex: 'male', experience: 'beginner' },
+      bodyWeights: [
+        { id: 'w', userId: USER, loggedOn: '2026-10-01', weightKg: 80, createdAt: '', updatedAt: '', deletedAt: null },
+      ],
+    });
+
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+
+    // Vuelos laterales: 0,08 × 80 = 6,4 de 1RM → 15 + 3 reps → 4 kg → 2,5 kg.
+    expect(store().suggestions[VUELOS]).toMatchObject({
+      action: 'start',
+      suggestedWeightKg: 2.5,
+      startingLoad: { assumedBodyWeight: false, atMinimum: false },
+    });
+    expect(exerciseOf(VUELOS).sets.map((s) => s.weightKg)).toEqual([2.5, 2.5]);
+    // Los que tienen historial siguen la progresión normal.
+    expect(store().suggestions[PRESS_INCLINADO]?.startingLoad).toBeUndefined();
+  });
+
+  it('sin sexo o experiencia no estima: el peso queda para que lo elija el usuario', async () => {
+    await store().startWorkoutFromRoutineDay(torsoDayId);
+    expect(exerciseOf(VUELOS).sets.map((s) => s.weightKg)).toEqual([0, 0]);
   });
 });

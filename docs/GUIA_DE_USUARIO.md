@@ -232,7 +232,9 @@ Al iniciar cada entrenamiento, la app mira la **última vez que hiciste ese ejer
 |---|---|---|
 | 📈 **Subí de peso** | La vez anterior llegaste al máximo del rango en al menos una serie. Si fueron todas, sube todo junto; si no, la sugerencia detalla cada serie (por ejemplo **"S1 42.5×6 · S2 42.5×6 · S3 40×8"**). | Press con mancuernas: 40 kg × 8, 8, 8 → **"Subí a 42.5 kg (+2.5) × 6-8 reps"**, y las series vienen cargadas con 42,5 kg y 6 reps. En un jalón en polea: 50 kg × 8, 8, 8 → **"Subí a 55 kg (+5) × 6-8 reps"**. |
 | ➕ **Sumá repeticiones** | Ninguna serie llegó al máximo todavía. | Hiciste 40 kg × 8, 7, 6 → **"Mantené 40 kg e intentá 8/8/7 reps"**. |
-| 🏁 **Primera vez** | Nunca hiciste ese ejercicio. | **"Primera vez: elegí un peso para 6-8 reps"**. Elegí un peso con el que llegues al rango. |
+| 🏁 **Primera vez** | Nunca hiciste ese ejercicio. | Si completaste tu **sexo y experiencia** en Ajustes: **"Primera vez: probá 42.5 kg × 6-8 reps (estimado)"**, con las series ya cargadas. Si no: **"Primera vez: elegí un peso para 6-8 reps"**. |
+
+**¿Cómo se estima el peso de la primera vez?** A partir de tu peso corporal (el último que registraste; si no registraste ninguno, uno típico), tu sexo y tu experiencia, la app calcula cuánto podrías levantar y te sugiere un peso para llegar al máximo del rango **dejando 2 o 3 repeticiones de reserva**. Siempre redondea hacia abajo. Es un punto de partida: si te resulta muy fácil o muy difícil, cambiá el peso y desde la próxima sesión manda lo que hiciste. Los ejercicios con peso corporal y los que creaste vos no tienen estimación. Si el cálculo da menos que la barra vacía, la sugerencia es empezar con la barra.
 
 **Detalles útiles:**
 

@@ -48,7 +48,13 @@ export function formatSuggestion(
   unit: WeightUnit = 'kg',
 ): string {
   const reps = `${range.repRangeMin}-${range.repRangeMax} reps`;
-  if (suggestion.action === 'start') return `Primera vez: elegí un peso para ${reps}`;
+  if (suggestion.action === 'start') {
+    if (!suggestion.startingLoad || suggestion.suggestedWeightKg === null) return `Primera vez: elegí un peso para ${reps}`;
+    const weight = formatWeight(suggestion.suggestedWeightKg, unit);
+    return suggestion.startingLoad.atMinimum
+      ? `Primera vez: empezá con la barra vacía (${weight} ${unit}) × ${reps}`
+      : `Primera vez: probá ${weight} ${unit} × ${reps} (estimado)`;
+  }
 
   const weights = new Set(suggestion.sets.map((s) => s.weightKg));
   // Series con pesos distintos: se detalla cada una.

@@ -15,6 +15,7 @@ import type {
 import { nowISO } from '../utils/dates';
 import { getExerciseAlternatives } from '../utils/exerciseAlternatives';
 import { calculatePositionAwareProgression, getWeightIncrementKg } from '../utils/progressiveOverload';
+import { applyStartingLoad, estimateStartingLoad } from '../utils/startingLoad';
 import { shouldRestAfterSet } from '../utils/supersets';
 import { defaultIncrementForUnit } from '../utils/units';
 import { generateId } from '../utils/uuid';
@@ -185,7 +186,14 @@ async function computeSuggestions(
   prescriptions: readonly Prescription[],
   userId: UUID,
 ): Promise<Record<UUID, ProgressionSuggestion>> {
-  const unit = useProfileStore.getState().profile.weightUnit;
+  const { profile, bodyWeights } = useProfileStore.getState();
+  const unit = profile.weightUnit;
+  const loadProfile = {
+    sex: profile.sex,
+    experience: profile.experience,
+    bodyWeightKg: bodyWeights[0]?.weightKg ?? null,
+    weightUnit: unit,
+  };
   const entries = await Promise.all(
     prescriptions.map(async (p) => {
       const last = await repos.workouts.getLastSessionForExercise(p.exerciseId, userId);
@@ -201,7 +209,15 @@ async function computeSuggestions(
         { ...p, weightIncrementKg },
         { sets: last?.sets ?? [], positionShift: last?.positionShift ?? null, previousSets: previous?.sets },
       );
-      return [p.exerciseId, suggestion] as const;
+      // Sin historial: peso inicial estimado según el perfil (si se puede estimar).
+      const startingLoad =
+        suggestion.action === 'start'
+          ? estimateStartingLoad(
+              { exerciseId: p.exerciseId, equipment: p.exercise.equipment, repRangeMax: p.repRangeMax, incrementKg: weightIncrementKg },
+              loadProfile,
+            )
+          : null;
+      return [p.exerciseId, startingLoad ? applyStartingLoad(suggestion, startingLoad) : suggestion] as const;
     }),
   );
   return Object.fromEntries(entries);

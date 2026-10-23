@@ -413,4 +413,11 @@ export interface ProgressionSuggestion {
   message: string;
   /** Aclaración opcional (p. ej. la última vez se hizo en otro orden). */
   note?: string;
+  /** Solo en la primera vez: el peso es una estimación según el perfil (ver utils/startingLoad). */
+  startingLoad?: {
+    /** No había peso corporal registrado y se usó uno típico. */
+    assumedBodyWeight: boolean;
+    /** Se sugiere el mínimo cargable (p. ej. la barra vacía). */
+    atMinimum: boolean;
+  };
 }

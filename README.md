@@ -153,13 +153,14 @@ overload-fit/
 │   │   ├── syncService.ts       # Push de pendientes / pull incremental
 │   │   ├── syncTriggers.ts      # Cuándo sincronizar (abrir, reconexión, primer plano, login)
 │   │   └── restNotifications.ts # Notificación de fin de descanso
-│   ├── data/                    # Contenido estático propio: exerciseGuides (técnica del catálogo)
+│   ├── data/                    # Contenido estático propio: exerciseGuides (técnica del catálogo),
+│   │                            #   startingLoadCoefficients (peso inicial estimado)
 │   ├── hooks/                   # useAppBootstrap, useAuthDeepLink, useExerciseDetail
 │   ├── theme/                   # Colores y tamaños (claro/oscuro)
 │   ├── types/types.ts           # Modelos de dominio
 │   └── utils/                   # Lógica pura: progressiveOverload, splitTemplates, nextSplitDay,
 │                                #   workoutMetrics, workoutSummary, personalRecords, exerciseProgress, supersets,
-│                                #   warmup, sessionPreview,
+│                                #   warmup, sessionPreview, startingLoad,
 │                                #   units (kg/lb), bodyWeightStats, format, dates, logger, uuid
 ├── scripts/                     # generate-supabase-seed.mts
 ├── supabase/

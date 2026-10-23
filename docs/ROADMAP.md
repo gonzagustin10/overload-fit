@@ -39,6 +39,7 @@ la app funciona 100% offline y la nube es un respaldo.
 - ✅ Superseries: se arman en la rutina y en la sesión no hay descanso hasta el último del grupo.
 - ✅ RPE opcional por serie (se activa en Ajustes).
 - ✅ Vista previa del día: duración estimada, distribución muscular y calentamiento automático opcional.
+- ✅ Peso inicial estimado para ejercicios nuevos (coeficientes propios por ejercicio, sexo y experiencia; `src/data/startingLoadCoefficients.ts`).
 
 ## Iteración 5 — Cuenta + sincronización con Supabase ✅
 - ✅ Migraciones `0001`–`0003` y catálogo aplicados en Supabase (RLS por usuario).
