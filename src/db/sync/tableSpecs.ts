@@ -19,6 +19,13 @@ export interface TableSpec {
    * datos de otra cuenta que haya usado el mismo dispositivo (RLS los rechazaría).
    */
   ownedBy: string;
+  /**
+   * Para tablas hijas: condición (alias `t`) de que el padre ya está subido (no 'pending').
+   * Si el padre se creó o cambió después de subir su tabla en esta misma corrida (p. ej. se
+   * inicia un entrenamiento mientras sincroniza), el hijo espera a la próxima: subirlo antes
+   * que el padre lo rechaza RLS, que valida la propiedad a través del padre en el servidor.
+   */
+  parentPushed?: string;
 }
 
 const META = ['created_at', 'updated_at', 'deleted_at'] as const;
@@ -49,6 +56,7 @@ export const TABLE_SPECS: readonly TableSpec[] = [
     jsonArrayColumns: [],
     timestampColumns: [...META],
     ownedBy: 'EXISTS (SELECT 1 FROM split_configs s WHERE s.id = t.split_id AND s.user_id = $userId)',
+    parentPushed: `NOT EXISTS (SELECT 1 FROM split_configs p WHERE p.id = t.split_id AND p.sync_status = 'pending')`,
   },
   {
     table: 'routine_exercises',
@@ -63,6 +71,7 @@ export const TABLE_SPECS: readonly TableSpec[] = [
       SELECT 1 FROM split_days d JOIN split_configs s ON s.id = d.split_id
       WHERE d.id = t.split_day_id AND s.user_id = $userId
     )`,
+    parentPushed: `NOT EXISTS (SELECT 1 FROM split_days p WHERE p.id = t.split_day_id AND p.sync_status = 'pending')`,
   },
   {
     table: 'workout_logs',
@@ -82,6 +91,7 @@ export const TABLE_SPECS: readonly TableSpec[] = [
     jsonArrayColumns: [],
     timestampColumns: ['completed_at', ...META],
     ownedBy: 'EXISTS (SELECT 1 FROM workout_logs w WHERE w.id = t.workout_log_id AND w.user_id = $userId)',
+    parentPushed: `NOT EXISTS (SELECT 1 FROM workout_logs p WHERE p.id = t.workout_log_id AND p.sync_status = 'pending')`,
   },
 ];
 

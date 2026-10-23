@@ -123,6 +123,34 @@ describe('pushLocalChanges', () => {
     expect((await statuses(phone.db, 'split_configs'))[0]?.sync_status).toBe('synced');
   });
 
+  it('un entrenamiento iniciado mientras sincroniza no sube sus series antes que la sesión (RLS)', async () => {
+    const phone = createDevice(remote);
+    const workout = (startedAt: string) =>
+      phone.workouts.saveWorkout(
+        { splitDayId: null, splitDayName: 'Pierna A', startedAt, finishedAt: null },
+        [{ exerciseId: PRESS, setNumber: 1, weightKg: 40, reps: 8, isCompleted: false }],
+        USER,
+      );
+    const first = await workout('2026-10-16T13:00:00.000Z');
+
+    // Caso real (16/10): mientras se subían las sesiones, el usuario inició otra. Sus series
+    // ya estaban pendientes al llegar a set_logs, pero la sesión todavía no estaba en el servidor.
+    let second: Awaited<ReturnType<typeof workout>> | undefined;
+    const originalUpsert = remote.upsert.bind(remote);
+    jest.spyOn(remote, 'upsert').mockImplementationOnce(async (table, rows) => {
+      await originalUpsert(table, rows);
+      second = await workout('2026-10-16T13:20:42.000Z');
+    });
+
+    await expect(phone.sync.pushLocalChanges(USER)).resolves.toEqual({ workout_logs: 1, set_logs: 1 });
+    expect(remote.get('set_logs', first.sets[0]?.id ?? '')).toBeDefined();
+    expect(remote.get('set_logs', second?.sets[0]?.id ?? '')).toBeUndefined();
+
+    // La próxima corrida sube la sesión nueva y después sus series.
+    await expect(phone.sync.pushLocalChanges(USER)).resolves.toEqual({ workout_logs: 1, set_logs: 1 });
+    expect(await pendingCount(phone.db)).toBe(0);
+  });
+
   it('si el servidor falla, nada se marca como synced', async () => {
     const phone = createDevice(remote);
     await phone.routines.save(routineDraft(), USER);

@@ -22,13 +22,13 @@ const specOf = (table: SyncedTable): TableSpec => {
 export class LocalSyncDao {
   constructor(private readonly db: SQLiteDatabase) {}
 
-  /** Filas pendientes de subir del usuario, las más viejas primero. */
+  /** Filas pendientes de subir del usuario cuyo padre ya está subido, las más viejas primero. */
   getPendingRows(table: SyncedTable, userId: UUID, limit: number): Promise<LocalRow[]> {
     const spec = specOf(table);
     return this.db.getAllAsync<LocalRow>(
       `SELECT ${spec.columns.map((c) => `t.${c}`).join(', ')}
        FROM ${table} t
-       WHERE t.sync_status = 'pending' AND ${spec.ownedBy}
+       WHERE t.sync_status = 'pending' AND ${spec.ownedBy}${spec.parentPushed ? ` AND ${spec.parentPushed}` : ''}
        ORDER BY t.updated_at
        LIMIT $limit`,
       { $userId: userId, $limit: limit },
