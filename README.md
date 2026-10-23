@@ -154,16 +154,17 @@ overload-fit/
 │   │   ├── syncService.ts       # Push de pendientes / pull incremental
 │   │   ├── syncTriggers.ts      # Cuándo sincronizar (abrir, reconexión, primer plano, login)
 │   │   ├── restNotifications.ts # Notificación de fin de descanso
-│   │   └── streakNotifications.ts # Aviso de racha en riesgo
+│   │   ├── streakNotifications.ts # Aviso de racha en riesgo
+│   │   └── workoutNotifications.ts # "¿Seguís entrenando?" y recordatorios semanales
 │   ├── data/                    # Contenido estático propio: exerciseGuides (técnica del catálogo),
 │   │                            #   startingLoadCoefficients (peso inicial estimado), trainingConstraints
 │   │                            #   (equipamiento por lugar, ejercicios a cuidar por lesión)
-│   ├── hooks/                   # useAppBootstrap, useAuthDeepLink, useExerciseDetail
+│   ├── hooks/                   # useAppBootstrap, useAuthDeepLink, useExerciseDetail, useWorkoutCues (pantalla encendida, vibración, voz)
 │   ├── theme/                   # Colores y tamaños (claro/oscuro)
 │   ├── types/types.ts           # Modelos de dominio
 │   └── utils/                   # Lógica pura: progressiveOverload, splitTemplates, nextSplitDay,
 │                                #   workoutMetrics, workoutSummary, personalRecords, exerciseProgress, supersets,
-│                                #   warmup, sessionPreview, startingLoad, streak, consistency,
+│                                #   warmup, sessionPreview, startingLoad, streak, consistency, workoutCues,
 │                                #   units (kg/lb), bodyWeightStats, format, dates, logger, uuid
 ├── scripts/                     # generate-supabase-seed.mts
 ├── supabase/

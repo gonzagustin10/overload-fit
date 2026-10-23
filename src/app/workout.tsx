@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -8,7 +8,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  Vibration,
   View,
 } from 'react-native';
 
@@ -20,6 +19,7 @@ import { ExerciseOptionsSheet } from '../components/workout/ExerciseOptionsSheet
 import { PersonalRecordBanner } from '../components/workout/PersonalRecordBanner';
 import { RestTimerBanner } from '../components/workout/RestTimerBanner';
 import { WorkoutSummaryModal } from '../components/workout/WorkoutSummaryModal';
+import { useWorkoutCues } from '../hooks/useWorkoutCues';
 import { useRecordsStore } from '../store/useRecordsStore';
 import { useWorkoutStore, type ActiveExercise, type SetUpdate } from '../store/useWorkoutStore';
 import { fontSize, spacing, useTheme } from '../theme/theme';
@@ -38,7 +38,6 @@ export default function WorkoutScreen() {
   const isSaving = useWorkoutStore((s) => s.isSaving);
   const storeError = useWorkoutStore((s) => s.error);
   const isResting = useWorkoutStore((s) => s.restTimer.status !== 'idle');
-  const restCompletedAt = useWorkoutStore((s) => s.restCompletedAt);
 
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busy, setBusy] = useState(false);
@@ -53,14 +52,8 @@ export default function WorkoutScreen() {
     if (exerciseIds) void useRecordsStore.getState().loadForActiveWorkout();
   }, [exerciseIds]);
 
-  // Vibra cuando el descanso termina solo (no al omitirlo).
-  const lastRestCompletedAt = useRef(restCompletedAt);
-  useEffect(() => {
-    if (restCompletedAt !== null && restCompletedAt !== lastRestCompletedAt.current) {
-      Vibration.vibrate([0, 400, 200, 400]);
-    }
-    lastRestCompletedAt.current = restCompletedAt;
-  }, [restCompletedAt]);
+  // Pantalla encendida, vibración y voz al terminar el descanso (según Ajustes).
+  useWorkoutCues(activeWorkout !== null);
 
   // Callbacks estables: las tarjetas y filas memoizadas no se re-renderizan por ellos.
   const handleUpdateSet = useCallback((setId: UUID, fields: SetUpdate) => {

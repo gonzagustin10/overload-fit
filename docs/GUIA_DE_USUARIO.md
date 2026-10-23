@@ -183,6 +183,16 @@ Cada ejercicio tiene un botón **⋮** arriba a la derecha con estas opciones:
 
 Estos cambios valen **solo para esa sesión**: tu rutina no se modifica y la próxima vez los ejercicios vuelven a su orden. El progreso de cada ejercicio sigue por separado; el que reemplazaste retoma desde la última vez que lo hiciste.
 
+### Pantalla y avisos durante la sesión
+
+En **Ajustes → Durante el entrenamiento** podés elegir:
+
+- **Pantalla siempre encendida** (activado de fábrica): la pantalla no se apaga mientras estás en la sesión.
+- **Vibrar al terminar el descanso**.
+- **Avisos por voz**: anuncia el descanso y la próxima serie. En iPhone no suena si el teléfono está en modo silencio.
+
+Si dejás un entrenamiento abierto y pasan **15 minutos sin registrar series**, te llega un aviso *"¿Seguís entrenando?"*, y otro a la hora. Se apagan en **Ajustes → Avisos**.
+
 ### Si la app se cierra
 
 Si cerrás la app, se queda sin batería o se reinicia el teléfono en medio de un entrenamiento, al volver a abrirla **la sesión sigue donde estaba**. En **Entrenar** vas a ver el aviso **Sesión en curso**; tocá **Continuar entrenamiento**.
@@ -269,7 +279,7 @@ Cuando marcás una serie como completada (✓), arranca automáticamente el **de
 
 ### Aviso cuando termina
 
-- **Con la app abierta:** el teléfono **vibra**.
+- **Con la app abierta:** el teléfono **vibra** (se puede apagar en **Ajustes**). Si activaste los **avisos por voz**, además te dice cuál es la próxima serie (por ejemplo, *"Fin del descanso. Siguiente: Jalón al pecho, serie 2, 50 kilos por 10"*), y al empezar el descanso te dice cuánto dura.
 - **Con la app minimizada o el teléfono bloqueado:** te llega una **notificación** "¡Descanso terminado!" con sonido y vibración.
 - Si **omitís** el descanso, no te llega ninguna notificación.
 
@@ -288,6 +298,7 @@ Arriba del historial están tu **racha** y tu **constancia**:
 
 - **Racha:** los días seguidos que venís sosteniendo el hábito. Cada entrenamiento terminado suma el día, y podés descansar **hasta 2 días seguidos** sin perderla (esos días también cuentan). Si pasan **3 días sin entrenar**, vuelve a cero. También ves los días que entrenaste dentro de la racha y tu **mejor racha**.
 - En **Entrenar** aparece tu racha resumida; el último día para no perderla se pone en **rojo**.
+- **Recordatorio para entrenar:** en **Ajustes → Avisos** elegí los días (L M X J V S D) y la hora, y te llega un aviso *"Hoy toca entrenar"* esos días.
 - **Aviso de racha en riesgo:** ese último día, a las 20 h, te llega una notificación si todavía no entrenaste. Se apaga en **Ajustes → Avisos**.
 - **Constancia:** un calendario con un cuadrado por día (verde = entrenaste) para el último mes, 3 meses, 6 meses o año, con los días entrenados y el promedio de veces por semana.
 

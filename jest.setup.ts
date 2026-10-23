@@ -15,6 +15,8 @@ jest.mock('./src/services/restNotifications', () => {
   return {
     getRestNotifier: () => notifier,
     prepareRestNotifications: jest.fn(() => Promise.resolve(true)),
+    // Sin expo-notifications: los avisos de racha y de sesión abierta no hacen nada.
+    loadNotifications: jest.fn(() => Promise.resolve(null)),
   };
 });
 
@@ -30,3 +32,10 @@ jest.mock('@sentry/react-native', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
   wrap: <T>(component: T) => component,
 }));
+
+// Pantalla encendida y voz: módulos nativos.
+jest.mock('expo-keep-awake', () => ({
+  activateKeepAwakeAsync: jest.fn(() => Promise.resolve()),
+  deactivateKeepAwake: jest.fn(() => Promise.resolve()),
+}));
+jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn(() => Promise.resolve()) }));

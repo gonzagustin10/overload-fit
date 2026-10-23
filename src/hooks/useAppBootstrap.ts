@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getDatabase } from '../db/database';
 import { syncStreakReminder } from '../services/streakNotifications';
 import { startSyncTriggers } from '../services/syncTriggers';
+import { cancelInactivityReminders, syncWorkoutReminders } from '../services/workoutNotifications';
 import { toErrorMessage } from '../store/storeUtils';
 import { useAuthStore } from '../store/useAuthStore';
 import { useExerciseNotesStore } from '../store/useExerciseNotesStore';
@@ -83,9 +84,19 @@ export function useAppBootstrap(): BootstrapState & { retry: () => void } {
     const stopStreakFromHistory = useHistoryStore.subscribe((state, previous) => {
       if (state.trainingDays !== previous.trainingDays) syncReminder();
     });
+    const syncWeekly = () => {
+      const { reminderDays, reminderMinutes } = useSettingsStore.getState();
+      void syncWorkoutReminders(reminderDays, reminderMinutes);
+    };
     const stopStreakFromSettings = useSettingsStore.subscribe((state, previous) => {
       if (state.streakReminders !== previous.streakReminders) syncReminder();
+      if (state.reminderDays !== previous.reminderDays || state.reminderMinutes !== previous.reminderMinutes) {
+        syncWeekly();
+      }
+      if (!state.inactivityReminders && previous.inactivityReminders) void cancelInactivityReminders();
     });
+    // Al abrir: por si el permiso cambió o la app se reinstaló.
+    syncWeekly();
     void useHistoryStore.getState().refresh();
     return () => {
       stopSync();

@@ -23,8 +23,10 @@ import { generateId } from '../utils/uuid';
 import { buildWarmupSets, exercisesToWarmUp } from '../utils/warmup';
 import { requireUserId } from './useAuthStore';
 import { useProfileStore } from './useProfileStore';
+import { useSettingsStore } from './useSettingsStore';
 import { DEFAULT_EXERCISE_CONFIG } from './useRoutineStore';
 import { getRestNotifier, prepareRestNotifications } from '../services/restNotifications';
+import { cancelInactivityReminders, rescheduleInactivityReminders } from '../services/workoutNotifications';
 import { createLogger } from '../utils/logger';
 import { toErrorMessage } from './storeUtils';
 
@@ -522,9 +524,15 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
     else cancelRestNotification();
   };
 
+  // --- Aviso de sesión abierta sin actividad ---------------------------------
+  const touchActivity = (): void => {
+    void rescheduleInactivityReminders(useSettingsStore.getState().inactivityReminders);
+  };
+
   const resetSession = (): void => {
     stopTicker();
     cancelRestNotification();
+    void cancelInactivityReminders();
     set({ ...INITIAL_STATE });
   };
 
@@ -586,6 +594,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
           isLoading: false,
         });
         startTicker();
+        touchActivity();
         log.info(`Sesión iniciada: ${day.name} (${saved.id})`);
         log.debug(
           'Sugerencias:',
@@ -615,6 +624,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
       const index = exercises.findIndex((ex) => ex.exercise.id === exercise.exercise.id);
       if (shouldRestAfterSet(exercises, index)) startRestTimer(exercise.exercise.id, exercise.restSeconds);
       else set({ restTimer: IDLE_REST_TIMER });
+      touchActivity();
       return requestSave();
     },
 
@@ -815,6 +825,7 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
           isLoading: false,
         });
         startTicker();
+        touchActivity();
         return true;
       } catch (error) {
         set({ isLoading: false, error: toErrorMessage(error) });
