@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
@@ -67,7 +67,10 @@ export default function HistoryScreen() {
   const renderWorkout = ({ item }: { item: WorkoutDetail }) => {
     const { workingSets, volumeKg, minutes } = summarize(item);
     return (
-      <Card>
+      <Card
+        onPress={() => router.push({ pathname: '/session/[id]', params: { id: item.id } })}
+        accessibilityLabel={`${item.splitDayName}, ${formatShortDate(item.startedAt)}. Ver detalle`}
+      >
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
             {item.splitDayName}

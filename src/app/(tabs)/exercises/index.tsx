@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
@@ -24,7 +25,11 @@ export default function ExercisesScreen() {
   }, [loadExercises]);
 
   const renderExercise = ({ item }: { item: Exercise }) => (
-    <Card style={styles.card}>
+    <Card
+      style={styles.card}
+      onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: item.id } })}
+      accessibilityLabel={`${item.name}. Ver récords, guía e historial`}
+    >
       <View style={styles.row}>
         <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
           {item.name}

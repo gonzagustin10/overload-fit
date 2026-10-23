@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { BodyWeightRepository } from './BodyWeightRepository';
+import { ExerciseNoteRepository } from './ExerciseNoteRepository';
 import { ExerciseRepository } from './ExerciseRepository';
 import { ProfileRepository } from './ProfileRepository';
 import { RoutineRepository } from './RoutineRepository';
@@ -12,6 +13,7 @@ export interface Repositories {
   workouts: WorkoutRepository;
   profiles: ProfileRepository;
   bodyWeights: BodyWeightRepository;
+  exerciseNotes: ExerciseNoteRepository;
 }
 
 /**
@@ -25,5 +27,6 @@ export function createRepositories(db: SQLiteDatabase): Repositories {
     workouts: new WorkoutRepository(db),
     profiles: new ProfileRepository(db),
     bodyWeights: new BodyWeightRepository(db),
+    exerciseNotes: new ExerciseNoteRepository(db),
   };
 }

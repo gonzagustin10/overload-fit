@@ -141,6 +141,7 @@ export class LocalSyncDao {
       await txn.runAsync(`UPDATE workout_logs SET user_id = $to, ${touch} WHERE user_id = $from`, params);
       await txn.runAsync(`UPDATE exercises SET user_id = $to, ${touch} WHERE user_id = $from`, params);
       await txn.runAsync(`UPDATE body_weight_logs SET user_id = $to, ${touch} WHERE user_id = $from`, params);
+      await txn.runAsync(`UPDATE exercise_notes SET user_id = $to, ${touch} WHERE user_id = $from`, params);
       // El perfil usa id = user_id. Si la cuenta ya tiene uno (en la nube o ya bajado), gana ese.
       await txn.runAsync(
         `DELETE FROM user_profiles

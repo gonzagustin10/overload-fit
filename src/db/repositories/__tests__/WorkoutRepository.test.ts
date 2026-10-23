@@ -208,6 +208,56 @@ describe('WorkoutRepository', () => {
     });
   });
 
+  describe('getRecordSets', () => {
+    it('trae solo series efectivas de sesiones finalizadas, en orden', async () => {
+      const first = await repo.saveWorkout(workout(1), sets(PRESS_INCLINADO, 30, [8, 7]), USER);
+      await repo.saveWorkout(
+        workout(2),
+        [
+          ...sets(PRESS_INCLINADO, 20, [10], { isWarmup: true }),
+          ...sets(PRESS_INCLINADO, 32.5, [6, 0], { isCompleted: false }).map((s) => ({ ...s, setNumber: s.setNumber + 1 })),
+          { exerciseId: PRESS_INCLINADO, setNumber: 4, weightKg: 32.5, reps: 6, isCompleted: true },
+        ],
+        USER,
+      );
+      const active = await repo.saveWorkout(workout(3, false), sets(PRESS_INCLINADO, 40, [5]), USER);
+      await repo.saveWorkout(workout(4), sets(PRESS_INCLINADO, 50, [5]), OTHER_USER);
+
+      const records = await repo.getRecordSets(PRESS_INCLINADO, USER);
+      expect(records.map((s) => [s.weightKg, s.reps])).toEqual([
+        [30, 8],
+        [30, 7],
+        [32.5, 6],
+      ]);
+      expect(records[0]).toMatchObject({ workoutLogId: first.id, startedAt: '2026-10-01T10:00:00.000Z' });
+
+      expect(await repo.getRecordSets(PRESS_INCLINADO, USER, first.id)).toHaveLength(1);
+      expect(active.finishedAt).toBeNull();
+    });
+  });
+
+  describe('getWorkoutDetail', () => {
+    it('devuelve la sesión finalizada con las series agrupadas por ejercicio', async () => {
+      const saved = await repo.saveWorkout(
+        workout(1),
+        [...sets(PRESS_INCLINADO, 30, [8, 7]), ...sets(JALON, 50, [10])],
+        USER,
+      );
+
+      const detail = await repo.getWorkoutDetail(saved.id, USER);
+      expect(detail?.exercises.map((g) => [g.exercise.id, g.sets.length])).toEqual([
+        [PRESS_INCLINADO, 2],
+        [JALON, 1],
+      ]);
+      expect(await repo.getWorkoutDetail(saved.id, OTHER_USER)).toBeNull();
+    });
+
+    it('no devuelve sesiones en curso', async () => {
+      const active = await repo.saveWorkout(workout(1, false), sets(JALON, 50, [10]), USER);
+      expect(await repo.getWorkoutDetail(active.id, USER)).toBeNull();
+    });
+  });
+
   describe('getWorkoutLogs', () => {
     it('pagina las sesiones finalizadas con las series agrupadas por ejercicio', async () => {
       await repo.saveWorkout(workout(1), sets(PRESS_INCLINADO, 40, [8]), USER);

@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { getAuthService } from '../services/authService';
 import { countRows, getSyncService, type SyncResult } from '../services/syncService';
 import { useAuthStore } from './useAuthStore';
+import { useExerciseNotesStore } from './useExerciseNotesStore';
 import { useHistoryStore } from './useHistoryStore';
 import { useProfileStore } from './useProfileStore';
 import { useRoutineStore } from './useRoutineStore';
@@ -61,6 +62,7 @@ export const useSyncStore = create<SyncState>()((set) => ({
         void useRoutineStore.getState().loadAllSplits();
         void useHistoryStore.getState().refresh();
         void useProfileStore.getState().load();
+        void useExerciseNotesStore.getState().load();
       }
     } catch (error) {
       set({ status: 'error', error: toErrorMessage(error) });

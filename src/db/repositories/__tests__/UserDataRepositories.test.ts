@@ -1,6 +1,7 @@
 import { LocalSyncDao } from '../../sync/LocalSyncDao';
 import { createTestDatabase } from '../../testing/createTestDatabase';
 import { BodyWeightRepository } from '../BodyWeightRepository';
+import { ExerciseNoteRepository } from '../ExerciseNoteRepository';
 import { ProfileRepository } from '../ProfileRepository';
 
 // expo-crypto es nativo: en Node se reemplaza por node:crypto.
@@ -156,5 +157,52 @@ describe('LocalSyncDao.reassignOwner con perfil y peso', () => {
 
     expect((await profiles.get(USER))?.sex).toBe('female');
     expect(await profiles.get(LOCAL)).toBeNull();
+  });
+});
+
+describe('ExerciseNoteRepository', () => {
+  const PRESS = '00000000-0000-4000-8000-000000000001';
+  let db: Db;
+  let notes: ExerciseNoteRepository;
+
+  beforeEach(() => {
+    db = createTestDatabase();
+    notes = new ExerciseNoteRepository(db);
+  });
+
+  it('guarda, edita y borra la nota de un ejercicio', async () => {
+    const created = await notes.save(USER, PRESS, '  Asiento en 4  ');
+    expect(created?.note).toBe('Asiento en 4');
+
+    const edited = await notes.save(USER, PRESS, 'Asiento en 5');
+    expect(edited?.id).toBe(created?.id);
+    expect((await notes.get(USER, PRESS))?.note).toBe('Asiento en 5');
+    expect(Object.keys(await notes.getAll(USER))).toEqual([PRESS]);
+
+    expect(await notes.save(USER, PRESS, '   ')).toBeNull();
+    expect(await notes.get(USER, PRESS)).toBeNull();
+  });
+
+  it('con notas de dos dispositivos, gana la última y al guardar queda una sola', async () => {
+    const insert = (id: string, note: string, at: string) =>
+      db.runAsync(
+        `INSERT INTO exercise_notes (id, user_id, exercise_id, note, created_at, updated_at, sync_status)
+         VALUES ($id, $userId, $exerciseId, $note, $at, $at, 'synced')`,
+        { $id: id, $userId: USER, $exerciseId: PRESS, $note: note, $at: at },
+      );
+    await insert('a', 'vieja', '2026-10-01T10:00:00.000Z');
+    await insert('b', 'nueva', '2026-10-02T10:00:00.000Z');
+    expect((await notes.get(USER, PRESS))?.note).toBe('nueva');
+
+    await notes.save(USER, PRESS, 'editada');
+    const alive = await db.getAllAsync<{ id: string }>(
+      'SELECT id FROM exercise_notes WHERE deleted_at IS NULL',
+      {},
+    );
+    expect(alive).toEqual([{ id: 'b' }]);
+  });
+
+  it('rechaza notas demasiado largas', async () => {
+    await expect(notes.save(USER, PRESS, 'x'.repeat(501))).rejects.toThrow('500');
   });
 });

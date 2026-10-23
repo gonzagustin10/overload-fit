@@ -4,6 +4,7 @@ import { getDatabase } from '../db/database';
 import { startSyncTriggers } from '../services/syncTriggers';
 import { toErrorMessage } from '../store/storeUtils';
 import { useAuthStore } from '../store/useAuthStore';
+import { useExerciseNotesStore } from '../store/useExerciseNotesStore';
 import { useProfileStore } from '../store/useProfileStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useWorkoutStore } from '../store/useWorkoutStore';
@@ -43,6 +44,7 @@ export function useAppBootstrap(): BootstrapState & { retry: () => void } {
         await getDatabase();
         // Antes de mostrar la UI: el perfil decide si va el onboarding y en qué unidad se ven los pesos.
         await useProfileStore.getState().load();
+        void useExerciseNotesStore.getState().load();
         await useWorkoutStore.getState().resumeWorkoutIfActive();
         if (!cancelled) setState({ status: 'ready' });
       } catch (error) {
@@ -64,7 +66,9 @@ export function useAppBootstrap(): BootstrapState & { retry: () => void } {
     const stopSync = startSyncTriggers();
     // Al iniciar o cerrar sesión cambia el usuario: su perfil es otro.
     const stopProfile = useAuthStore.subscribe((state, previous) => {
-      if (state.currentUserId !== previous.currentUserId) void useProfileStore.getState().load();
+      if (state.currentUserId === previous.currentUserId) return;
+      void useProfileStore.getState().load();
+      void useExerciseNotesStore.getState().load();
     });
     return () => {
       stopSync();

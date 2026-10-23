@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useExerciseNotesStore } from '../../store/useExerciseNotesStore';
 import { useProfileStore } from '../../store/useProfileStore';
 import type { ActiveExercise, SetUpdate } from '../../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
@@ -33,13 +35,21 @@ function ExerciseCardComponent({
 }: ExerciseCardProps) {
   const { colors } = useTheme();
   const unit = useProfileStore((s) => s.profile.weightUnit);
+  const note = useExerciseNotesStore((s) => s.notes[exercise.exercise.id]);
   const name = exercise.exercise.name;
   const done = exercise.sets.filter((s) => s.isCompleted).length;
 
   return (
     <Card>
       <View style={styles.header}>
-        <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
+        <Pressable
+          style={styles.flex}
+          accessibilityRole="link"
+          accessibilityHint="Abre la ficha del ejercicio: récords, guía e historial."
+          onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: exercise.exercise.id } })}
+        >
+          <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
+        </Pressable>
         <Text style={[styles.progress, { color: done === exercise.sets.length && done > 0 ? colors.success : colors.textMuted }]}>
           {done}/{exercise.sets.length}
         </Text>
@@ -56,6 +66,12 @@ function ExerciseCardComponent({
       <Text style={[styles.meta, { color: colors.textMuted }]}>
         Objetivo {exercise.targetSets} × {exercise.repRangeMin}-{exercise.repRangeMax} reps · Descanso {exercise.restSeconds}s
       </Text>
+      {note && (
+        <View style={[styles.userNote, { backgroundColor: colors.surfaceMuted }]} accessibilityLabel={`Tu nota: ${note}`}>
+          <Ionicons name="document-text-outline" size={14} color={colors.textMuted} />
+          <Text style={[styles.userNoteText, { color: colors.text }]}>{note}</Text>
+        </View>
+      )}
 
       {suggestion && (
         <View
@@ -120,6 +136,8 @@ const styles = StyleSheet.create({
   },
   suggestionText: { flex: 1, fontSize: fontSize.sm, fontWeight: '600' },
   note: { fontSize: fontSize.xs, fontStyle: 'italic' },
+  userNote: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, borderRadius: radius.sm, padding: spacing.sm },
+  userNoteText: { flex: 1, fontSize: fontSize.sm },
   columns: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xs, marginTop: spacing.xs },
   column: { fontSize: fontSize.xs, fontWeight: '600', textAlign: 'center', textTransform: 'uppercase' },
   setColumn: { width: SET_ROW_COLUMNS.set },

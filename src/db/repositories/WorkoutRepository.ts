@@ -14,6 +14,7 @@ import type {
 } from '../../types/types';
 import { nowISO } from '../../utils/dates';
 import { generateId } from '../../utils/uuid';
+import type { RecordSet } from '../../utils/personalRecords';
 import { getPositionShift, type SessionExerciseOrder } from '../../utils/progressiveOverload';
 import { calculateSessionMetrics } from '../../utils/workoutMetrics';
 import {
@@ -141,6 +142,38 @@ export class WorkoutRepository {
     });
   }
 
+  /**
+   * Todas las series efectivas (completadas y sin calentamiento) de un ejercicio en sesiones
+   * finalizadas, para calcular los récords personales. `excludeWorkoutId` deja afuera una
+   * sesión (la que está en curso, si ya se había finalizado y se retomó).
+   */
+  async getRecordSets(exerciseId: UUID, userId: UUID, excludeWorkoutId: UUID | null = null): Promise<RecordSet[]> {
+    const rows = await this.db.getAllAsync<{
+      set_number: number;
+      weight_kg: number;
+      reps: number;
+      workout_log_id: string;
+      started_at: string;
+    }>(
+      `SELECT s.set_number, s.weight_kg, s.reps, s.workout_log_id, w.started_at
+       FROM set_logs s JOIN workout_logs w ON w.id = s.workout_log_id
+       WHERE ${FINISHED_WORKOUT} AND s.exercise_id = $exerciseId AND s.deleted_at IS NULL
+         AND s.is_completed = 1 AND s.is_warmup = 0
+         AND ($excludeWorkoutId IS NULL OR w.id != $excludeWorkoutId)
+       ORDER BY w.started_at, s.set_number`,
+      { $userId: userId, $exerciseId: exerciseId, $excludeWorkoutId: excludeWorkoutId },
+    );
+    return rows.map((r) => ({
+      setNumber: r.set_number,
+      weightKg: r.weight_kg,
+      reps: r.reps,
+      isCompleted: true,
+      isWarmup: false,
+      workoutLogId: r.workout_log_id,
+      startedAt: r.started_at,
+    }));
+  }
+
   /** Sesiones finalizadas, más recientes primero, con sus series agrupadas por ejercicio. */
   async getWorkoutLogs(userId: UUID, limit = 20, offset = 0): Promise<WorkoutDetail[]> {
     assertPageParam('limit', limit, 1, MAX_PAGE_SIZE);
@@ -163,6 +196,16 @@ export class WorkoutRepository {
       ...mapWorkoutLog(w),
       exercises: groupByExercise(rowsByWorkout.get(w.id) ?? []),
     }));
+  }
+
+  /** Una sesión finalizada con sus series agrupadas por ejercicio (pantalla de detalle). */
+  async getWorkoutDetail(workoutLogId: UUID, userId: UUID): Promise<WorkoutDetail | null> {
+    const workout = await this.db.getFirstAsync<WorkoutLogRow>(
+      `SELECT w.* FROM workout_logs w WHERE w.id = $id AND ${FINISHED_WORKOUT}`,
+      { $id: workoutLogId, $userId: userId },
+    );
+    if (!workout) return null;
+    return { ...mapWorkoutLog(workout), exercises: groupByExercise(await this.loadSets([workout.id])) };
   }
 
   /** Una sesión (activa o finalizada) con todas sus series. Útil para retomar una sesión. */

@@ -17,8 +17,10 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { StateView } from '../components/ui/StateView';
 import { ExerciseCard } from '../components/workout/ExerciseCard';
 import { ExerciseOptionsSheet } from '../components/workout/ExerciseOptionsSheet';
+import { PersonalRecordBanner } from '../components/workout/PersonalRecordBanner';
 import { RestTimerBanner } from '../components/workout/RestTimerBanner';
 import { WorkoutSummaryModal } from '../components/workout/WorkoutSummaryModal';
+import { useRecordsStore } from '../store/useRecordsStore';
 import { useWorkoutStore, type ActiveExercise, type SetUpdate } from '../store/useWorkoutStore';
 import { fontSize, spacing, useTheme } from '../theme/theme';
 import type { UUID } from '../types/types';
@@ -45,6 +47,12 @@ export default function WorkoutScreen() {
   const [summary, setSummary] = useState<{ dayName: string; data: WorkoutSummary } | null>(null);
   const [optionsFor, setOptionsFor] = useState<UUID | null>(null);
 
+  // Historial para detectar récords; al reemplazar un ejercicio se carga el del nuevo.
+  const exerciseIds = activeWorkout?.exercises.map((e) => e.exercise.id).join(',') ?? '';
+  useEffect(() => {
+    if (exerciseIds) void useRecordsStore.getState().loadForActiveWorkout();
+  }, [exerciseIds]);
+
   // Vibra cuando el descanso termina solo (no al omitirlo).
   const lastRestCompletedAt = useRef(restCompletedAt);
   useEffect(() => {
@@ -66,7 +74,11 @@ export default function WorkoutScreen() {
   const handleToggleSet = useCallback((setId: UUID, completed: boolean) => {
     const store = useWorkoutStore.getState();
     try {
-      void (completed ? store.completeSet(setId) : store.updateSet(setId, { isCompleted: false }));
+      if (completed) {
+        void store.completeSet(setId).then(() => useRecordsStore.getState().checkCompletedSet(setId));
+      } else {
+        void store.updateSet(setId, { isCompleted: false });
+      }
     } catch (error) {
       setActionError(getFriendlyErrorMessage(error));
     }
@@ -104,6 +116,7 @@ export default function WorkoutScreen() {
     setActionError(null);
     try {
       const saved = await useWorkoutStore.getState().finishWorkout();
+      useRecordsStore.getState().reset();
       setDialog(null);
       setSummary({ dayName, data: summarizeWorkout(saved) });
     } catch (error) {
@@ -121,6 +134,7 @@ export default function WorkoutScreen() {
     setLeaving(true);
     try {
       await useWorkoutStore.getState().discardWorkout();
+      useRecordsStore.getState().reset();
       router.replace('/');
     } catch (error) {
       setLeaving(false);
@@ -232,6 +246,7 @@ export default function WorkoutScreen() {
       />
 
       <RestTimerBanner />
+      <PersonalRecordBanner />
 
       <ExerciseOptionsSheet
         key={optionsFor ?? 'closed'}

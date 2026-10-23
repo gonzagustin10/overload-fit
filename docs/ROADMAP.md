@@ -49,8 +49,10 @@ la app funciona 100% offline y la nube es un respaldo.
 ## Iteración 6 — Historial y progreso 🟡
 - ✅ Lista de sesiones pasadas con duración, series y volumen.
 - ✅ Borrar una sesión o todo el historial.
-- ⬜ Detalle de una sesión.
-- ⬜ Por ejercicio: gráfico de peso de trabajo, 1RM estimado y volumen.
+- ✅ Detalle de una sesión (series por ejercicio, volumen y 1RM estimado).
+- ✅ Ficha por ejercicio: récords (mayor peso, 1RM estimado, serie y sesión de más volumen, más reps),
+  gráfico de 1RM / peso máximo / volumen, guía de técnica, historial y nota propia (sincronizada).
+- ✅ Aviso de "¡Nuevo récord!" durante la sesión.
 - ⬜ Volumen semanal por grupo muscular.
 
 ## Iteración 7 — Pulido y publicación 🟡

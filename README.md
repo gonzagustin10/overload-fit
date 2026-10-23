@@ -115,6 +115,8 @@ overload-fit/
 │   │   ├── onboarding.tsx       # Unidad, sexo, experiencia y peso (salteable; Stack.Protected)
 │   │   ├── settings.tsx         # Ajustes: perfil, kg/lb, descanso por defecto
 │   │   ├── body-weight.tsx      # Peso corporal: gráfico por período y registros
+│   │   ├── exercise/[id].tsx    # Ficha del ejercicio: récords, gráfico, guía, nota, historial
+│   │   ├── session/[id].tsx     # Detalle de una sesión finalizada
 │   │   ├── +native-intent.tsx   # Reescribe deep links (link del email → Cuenta)
 │   │   └── _layout.tsx          # Stack raíz, arranque de la app, anchor (tabs)
 │   ├── components/              # UI reutilizable
@@ -122,7 +124,7 @@ overload-fit/
 │   │   ├── charts/              # LineChart (react-native-svg)
 │   │   ├── profile/             # LogBodyWeightDialog
 │   │   ├── routine/             # RoutineWizard, StructureStep, DaysStep, RoutineExerciseEditor, ExercisePickerModal
-│   │   ├── workout/             # ExerciseCard, SetRow, RestTimerBanner, WorkoutSummaryModal
+│   │   ├── workout/             # ExerciseCard, SetRow, SetPill, RestTimerBanner, PersonalRecordBanner, WorkoutSummaryModal
 │   │   └── exercises/           # ExerciseFilterBar (búsqueda + grupo muscular)
 │   ├── store/                   # ViewModels con Zustand
 │   │   ├── useAuthStore.ts      # Perfil local / cuenta, login, migración anon → cuenta, sesión vencida
@@ -132,6 +134,8 @@ overload-fit/
 │   │   ├── useExerciseStore.ts  # Catálogo
 │   │   ├── useProfileStore.ts   # Perfil (unidad, descanso, onboarding) y peso corporal
 │   │   ├── useSettingsStore.ts  # Preferencias del dispositivo (no se sincronizan)
+│   │   ├── useRecordsStore.ts   # Récords de la sesión en curso (aviso de "¡Nuevo récord!")
+│   │   ├── useExerciseNotesStore.ts # Notas por ejercicio
 │   │   └── useSyncStore.ts      # Estado de sincronización
 │   ├── db/                      # Capa de datos local (SQLite)
 │   │   ├── database.ts          # Apertura, migraciones (PRAGMA user_version) y seed
@@ -148,15 +152,17 @@ overload-fit/
 │   │   ├── syncService.ts       # Push de pendientes / pull incremental
 │   │   ├── syncTriggers.ts      # Cuándo sincronizar (abrir, reconexión, primer plano, login)
 │   │   └── restNotifications.ts # Notificación de fin de descanso
-│   ├── hooks/                   # useAppBootstrap, useAuthDeepLink
+│   ├── data/                    # Contenido estático propio: exerciseGuides (técnica del catálogo)
+│   ├── hooks/                   # useAppBootstrap, useAuthDeepLink, useExerciseDetail
 │   ├── theme/                   # Colores y tamaños (claro/oscuro)
 │   ├── types/types.ts           # Modelos de dominio
 │   └── utils/                   # Lógica pura: progressiveOverload, splitTemplates, nextSplitDay,
-│                                #   workoutMetrics, workoutSummary, units (kg/lb), bodyWeightStats, format, dates, logger, uuid
+│                                #   workoutMetrics, workoutSummary, personalRecords, exerciseProgress,
+│                                #   units (kg/lb), bodyWeightStats, format, dates, logger, uuid
 ├── scripts/                     # generate-supabase-seed.mts
 ├── supabase/
 │   ├── migrations/              # 0001_init (esquema + RLS), 0002_server_updated_at, 0003_linter_fixes,
-│   │                            #   0004_profiles_body_weight, 0005_user_profiles_user_index
+│   │                            #   0004_profiles_body_weight, 0005_user_profiles_user_index, 0006_exercise_notes
 │   └── seed.sql                 # Catálogo base (generado con `npm run seed:generate`)
 ├── assets/                      # Ícono, ícono adaptativo, monocromo, splash; brand/ con el logo original
 └── docs/

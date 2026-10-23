@@ -265,6 +265,8 @@ En **Historial** ves tus entrenamientos terminados, del más reciente al más an
 
 Deslizá hacia abajo para actualizar la lista. Al llegar al final se cargan los entrenamientos más viejos.
 
+Tocá una sesión para ver el **detalle**: cada ejercicio con todas sus series (las de calentamiento aparecen con una **C**), su volumen y el 1RM estimado. Desde ahí, tocá un ejercicio para abrir su ficha.
+
 ### Borrar entrenamientos
 
 - **Una sesión:** tocá el ícono de la **papelera** en esa sesión y confirmá.
@@ -282,6 +284,22 @@ En **Ejercicios** está el catálogo con más de 40 ejercicios, organizados por 
 - **Filtrar:** tocá un grupo muscular, o **Todos** para ver el catálogo completo.
 
 Cada ejercicio muestra su grupo muscular y el equipamiento (barra, mancuernas, máquina, polea o peso corporal).
+
+### Ficha de cada ejercicio
+
+Tocá un ejercicio en **Ejercicios** (o su nombre durante un entrenamiento) para abrir su ficha. Tiene tres pestañas:
+
+- **Resumen:** tus récords y un gráfico de tu evolución.
+  - **Mayor peso:** lo más pesado que levantaste en una serie.
+  - **1RM estimado:** el peso que podrías levantar una sola vez, calculado a partir de tu mejor serie (peso × (1 + reps / 30)).
+  - **Serie de más volumen** y **sesión de más volumen** (peso × repeticiones).
+  - En ejercicios sin peso (dominadas, plancha…) se muestra tu récord de **repeticiones**.
+- **Guía:** músculos que trabaja, cómo se hace paso a paso y un consejo clave. Abajo podés escribir **tu nota** (por ejemplo, la altura del asiento): aparece en la tarjeta del ejercicio cada vez que entrenás.
+- **Historial:** cada sesión en la que hiciste el ejercicio, con sus series.
+
+### ¡Nuevo récord!
+
+Durante el entrenamiento, si completás una serie que supera tu mejor marca en ese ejercicio, aparece un aviso verde arriba de la pantalla. La primera vez que hacés un ejercicio no cuenta como récord: todavía no hay con qué comparar.
 
 ---
 

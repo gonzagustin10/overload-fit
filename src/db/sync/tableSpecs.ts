@@ -112,6 +112,16 @@ export const TABLE_SPECS: readonly TableSpec[] = [
     timestampColumns: [...META],
     ownedBy: 't.user_id = $userId',
   },
+  {
+    table: 'exercise_notes',
+    columns: ['id', 'user_id', 'exercise_id', 'note', ...META],
+    booleanColumns: [],
+    jsonArrayColumns: [],
+    timestampColumns: [...META],
+    ownedBy: 't.user_id = $userId',
+    // La nota de un ejercicio propio espera a que el ejercicio esté subido (FK en Supabase).
+    parentPushed: `NOT EXISTS (SELECT 1 FROM exercises p WHERE p.id = t.exercise_id AND p.sync_status = 'pending')`,
+  },
 ];
 
 /** SQLite → Supabase: 0/1 → boolean, JSON → array. sync_status no viaja. */

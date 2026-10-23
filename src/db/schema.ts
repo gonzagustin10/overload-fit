@@ -133,8 +133,24 @@ CREATE TABLE IF NOT EXISTS body_weight_logs (
 CREATE INDEX IF NOT EXISTS idx_body_weight_logs_user ON body_weight_logs (user_id, logged_on);
 `;
 
+/**
+ * Nota del usuario por ejercicio (técnica, ajuste de la máquina…). Como el peso corporal, sin
+ * UNIQUE (usuario, ejercicio): dos dispositivos offline pueden crear la suya; al leer gana la
+ * última modificada.
+ */
+const MIGRATION_003 = `
+CREATE TABLE IF NOT EXISTS exercise_notes (
+  id           TEXT PRIMARY KEY NOT NULL,
+  user_id      TEXT NOT NULL,
+  exercise_id  TEXT NOT NULL REFERENCES exercises (id),
+  note         TEXT NOT NULL,
+  ${SYNC_COLUMNS}
+);
+CREATE INDEX IF NOT EXISTS idx_exercise_notes_user ON exercise_notes (user_id, exercise_id);
+`;
+
 /** Índice = versión destino - 1. Nunca editar una migración ya publicada: agregar una nueva. */
-export const MIGRATIONS: readonly string[] = [MIGRATION_001, MIGRATION_002];
+export const MIGRATIONS: readonly string[] = [MIGRATION_001, MIGRATION_002, MIGRATION_003];
 
 /** Tablas sincronizables, en orden de dependencia (padres antes que hijos). */
 export const SYNCED_TABLES = [
@@ -146,6 +162,7 @@ export const SYNCED_TABLES = [
   'set_logs',
   'user_profiles',
   'body_weight_logs',
+  'exercise_notes',
 ] as const;
 
 export type SyncedTable = (typeof SYNCED_TABLES)[number];

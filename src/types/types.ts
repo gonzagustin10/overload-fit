@@ -134,6 +134,14 @@ export type UserProfileInput = Partial<
 /** Fecha local del dispositivo, sin hora: "2026-10-23". */
 export type LocalDateString = string;
 
+/** Nota libre del usuario sobre un ejercicio (técnica, ajuste de la máquina…). */
+export interface ExerciseNote extends SyncMeta {
+  id: UUID;
+  userId: UUID;
+  exerciseId: UUID;
+  note: string;
+}
+
 export interface BodyWeightLog extends SyncMeta {
   id: UUID;
   userId: UUID;
