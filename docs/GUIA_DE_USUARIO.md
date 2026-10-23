@@ -282,6 +282,17 @@ Cuando marcás una serie como completada (✓), arranca automáticamente el **de
 
 ## 7. Historial
 
+### Racha y constancia
+
+Arriba del historial están tu **racha** y tu **constancia**:
+
+- **Racha:** los días seguidos que venís sosteniendo el hábito. Cada entrenamiento terminado suma el día, y podés descansar **hasta 2 días seguidos** sin perderla (esos días también cuentan). Si pasan **3 días sin entrenar**, vuelve a cero. También ves los días que entrenaste dentro de la racha y tu **mejor racha**.
+- En **Entrenar** aparece tu racha resumida; el último día para no perderla se pone en **rojo**.
+- **Aviso de racha en riesgo:** ese último día, a las 20 h, te llega una notificación si todavía no entrenaste. Se apaga en **Ajustes → Avisos**.
+- **Constancia:** un calendario con un cuadrado por día (verde = entrenaste) para el último mes, 3 meses, 6 meses o año, con los días entrenados y el promedio de veces por semana.
+
+### Tus sesiones
+
 En **Historial** ves tus entrenamientos terminados, del más reciente al más antiguo. Cada uno muestra:
 
 - **Fecha** y nombre del día (por ejemplo, "Torso A").

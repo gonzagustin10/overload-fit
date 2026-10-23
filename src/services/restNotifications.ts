@@ -28,7 +28,7 @@ let apiPromise: Promise<NotificationsApi | null> | null = null;
  * error apenas se importa (desde el SDK 53), y eso tiraba abajo toda la app: ahí no se
  * carga y la app funciona sin notificaciones. En un development build o APK sí se carga.
  */
-function loadNotifications(): Promise<NotificationsApi | null> {
+export function loadNotifications(): Promise<NotificationsApi | null> {
   apiPromise ??= (async () => {
     if (Platform.OS === 'android' && isRunningInExpoGo()) {
       log.warn('Expo Go: notificaciones del descanso deshabilitadas (usá el development build).');

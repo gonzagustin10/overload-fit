@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { StreakPill } from '../../components/history/StreakPill';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Chip } from '../../components/ui/Chip';
@@ -75,6 +76,8 @@ export default function TrainScreen() {
           <Button title="Continuar entrenamiento" icon="play" onPress={() => router.push('/workout')} />
         </Card>
       )}
+
+      <StreakPill />
 
       {activeSplit ? (
         <Card>

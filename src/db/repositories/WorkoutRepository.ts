@@ -174,6 +174,24 @@ export class WorkoutRepository {
     }));
   }
 
+  /**
+   * Inicio de cada sesión finalizada con al menos una serie completada (para rachas y
+   * constancia). El día local se calcula en el cliente, en la zona horaria del teléfono.
+   */
+  async getTrainingStarts(userId: UUID): Promise<ISODateString[]> {
+    const rows = await this.db.getAllAsync<{ started_at: string }>(
+      `SELECT w.started_at FROM workout_logs w
+       WHERE ${FINISHED_WORKOUT}
+         AND EXISTS (
+           SELECT 1 FROM set_logs s
+           WHERE s.workout_log_id = w.id AND s.deleted_at IS NULL AND s.is_completed = 1
+         )
+       ORDER BY w.started_at`,
+      { $userId: userId },
+    );
+    return rows.map((r) => r.started_at);
+  }
+
   /** Sesiones finalizadas, más recientes primero, con sus series agrupadas por ejercicio. */
   async getWorkoutLogs(userId: UUID, limit = 20, offset = 0): Promise<WorkoutDetail[]> {
     assertPageParam('limit', limit, 1, MAX_PAGE_SIZE);

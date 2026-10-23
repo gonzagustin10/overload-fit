@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { getDatabase } from '../db/database';
+import { syncStreakReminder } from '../services/streakNotifications';
 import { startSyncTriggers } from '../services/syncTriggers';
 import { toErrorMessage } from '../store/storeUtils';
 import { useAuthStore } from '../store/useAuthStore';
 import { useExerciseNotesStore } from '../store/useExerciseNotesStore';
+import { useHistoryStore } from '../store/useHistoryStore';
 import { useProfileStore } from '../store/useProfileStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useWorkoutStore } from '../store/useWorkoutStore';
+import { toLocalDate } from '../utils/dates';
 import { createLogger } from '../utils/logger';
+import { computeStreak } from '../utils/streak';
 
 const log = createLogger('app');
 
@@ -70,9 +74,24 @@ export function useAppBootstrap(): BootstrapState & { retry: () => void } {
       void useProfileStore.getState().load();
       void useExerciseNotesStore.getState().load();
     });
+    // Aviso de racha en riesgo: se reprograma cuando cambian los días entrenados o el ajuste.
+    const syncReminder = () =>
+      void syncStreakReminder(
+        computeStreak(useHistoryStore.getState().trainingDays, toLocalDate()),
+        useSettingsStore.getState().streakReminders,
+      );
+    const stopStreakFromHistory = useHistoryStore.subscribe((state, previous) => {
+      if (state.trainingDays !== previous.trainingDays) syncReminder();
+    });
+    const stopStreakFromSettings = useSettingsStore.subscribe((state, previous) => {
+      if (state.streakReminders !== previous.streakReminders) syncReminder();
+    });
+    void useHistoryStore.getState().refresh();
     return () => {
       stopSync();
       stopProfile();
+      stopStreakFromHistory();
+      stopStreakFromSettings();
     };
   }, [isReady]);
 

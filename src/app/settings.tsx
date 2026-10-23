@@ -8,6 +8,7 @@ import { Chip } from '../components/ui/Chip';
 import { Stepper } from '../components/ui/Stepper';
 import { MAX_REST_SECONDS } from '../db/repositories/ProfileRepository';
 import { useProfileStore } from '../store/useProfileStore';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { fontSize, spacing, useTheme } from '../theme/theme';
 import { EXPERIENCE_LEVELS, INJURIES, SEXES, TRAINING_LOCATIONS, WEIGHT_UNITS, type UserProfileInput } from '../types/types';
 import { formatWeight } from '../utils/format';
@@ -30,6 +31,8 @@ export default function SettingsScreen() {
   const latestWeight = useProfileStore((s) => s.bodyWeights[0] ?? null);
   const error = useProfileStore((s) => s.error);
   const updateProfile = useProfileStore((s) => s.updateProfile);
+  const streakReminders = useSettingsStore((s) => s.streakReminders);
+  const setStreakReminders = useSettingsStore((s) => s.setStreakReminders);
 
   // El error queda en el store y se muestra abajo.
   const update = (input: UserProfileInput) => void updateProfile(input).catch(() => undefined);
@@ -161,6 +164,23 @@ export default function SettingsScreen() {
             value={profile.rpeEnabled}
             onValueChange={(rpeEnabled) => update({ rpeEnabled })}
             accessibilityLabel="Registrar RPE en cada serie"
+            trackColor={{ true: colors.primary, false: colors.border }}
+          />
+        </View>
+      </Section>
+
+      <Section title="Avisos">
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            <Text style={[styles.label, { color: colors.text }]}>Racha en riesgo</Text>
+            <Text style={[styles.caption, { color: colors.textMuted }]}>
+              A las 20 h del último día en que podés entrenar sin perder tu racha.
+            </Text>
+          </View>
+          <Switch
+            value={streakReminders}
+            onValueChange={setStreakReminders}
+            accessibilityLabel="Aviso de racha en riesgo"
             trackColor={{ true: colors.primary, false: colors.border }}
           />
         </View>

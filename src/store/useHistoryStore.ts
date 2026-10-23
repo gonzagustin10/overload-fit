@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 
 import { getRepositories } from '../db/repositories';
-import type { UUID, WorkoutDetail } from '../types/types';
+import type { LocalDateString, UUID, WorkoutDetail } from '../types/types';
+import { toLocalDate } from '../utils/dates';
 import { requireUserId } from './useAuthStore';
 import { createRequestGuard, toErrorMessage } from './storeUtils';
 
@@ -9,6 +10,8 @@ const PAGE_SIZE = 20;
 
 interface HistoryState {
   workouts: WorkoutDetail[];
+  /** Días (locales) con al menos una sesión terminada, sin repetir, ordenados. Para rachas y constancia. */
+  trainingDays: LocalDateString[];
   isLoading: boolean;
   isLoadingMore: boolean;
   hasMore: boolean;
@@ -26,8 +29,15 @@ interface HistoryState {
 
 const loads = createRequestGuard();
 
+async function loadTrainingDays(): Promise<LocalDateString[]> {
+  const { workouts } = await getRepositories();
+  const starts = await workouts.getTrainingStarts(requireUserId());
+  return [...new Set(starts.map((iso) => toLocalDate(new Date(iso))))].sort();
+}
+
 export const useHistoryStore = create<HistoryState>()((set, get) => ({
   workouts: [],
+  trainingDays: [],
   isLoading: false,
   isLoadingMore: false,
   hasMore: true,
@@ -38,9 +48,9 @@ export const useHistoryStore = create<HistoryState>()((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const { workouts: repo } = await getRepositories();
-      const page = await repo.getWorkoutLogs(requireUserId(), PAGE_SIZE, 0);
+      const [page, trainingDays] = await Promise.all([repo.getWorkoutLogs(requireUserId(), PAGE_SIZE, 0), loadTrainingDays()]);
       if (loads.isLatest(request)) {
-        set({ workouts: page, hasMore: page.length === PAGE_SIZE, isLoading: false, isLoadingMore: false });
+        set({ workouts: page, trainingDays, hasMore: page.length === PAGE_SIZE, isLoading: false, isLoadingMore: false });
       }
     } catch (error) {
       if (loads.isLatest(request)) set({ isLoading: false, error: toErrorMessage(error) });
@@ -76,6 +86,7 @@ export const useHistoryStore = create<HistoryState>()((set, get) => ({
       // Invalida cargas en vuelo que todavía incluirían la sesión borrada.
       loads.next();
       set((state) => ({ workouts: state.workouts.filter((w) => w.id !== workoutId) }));
+      set({ trainingDays: await loadTrainingDays() });
     } catch (error) {
       set({ error: toErrorMessage(error) });
       throw error;
@@ -88,7 +99,7 @@ export const useHistoryStore = create<HistoryState>()((set, get) => ({
       const { workouts: repo } = await getRepositories();
       await repo.softDeleteAllWorkouts(requireUserId());
       loads.next();
-      set({ workouts: [], hasMore: false, isLoading: false, isLoadingMore: false });
+      set({ workouts: [], trainingDays: [], hasMore: false, isLoading: false, isLoadingMore: false });
     } catch (error) {
       set({ error: toErrorMessage(error) });
       throw error;

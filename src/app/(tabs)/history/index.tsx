@@ -3,6 +3,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { ConsistencyCalendar } from '../../../components/history/ConsistencyCalendar';
+import { StreakCard } from '../../../components/history/StreakCard';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
@@ -12,6 +14,8 @@ import { useProfileStore } from '../../../store/useProfileStore';
 import { fontSize, spacing, useTheme } from '../../../theme/theme';
 import type { WorkoutDetail } from '../../../types/types';
 import { formatKg, formatShortDate, minutesBetween } from '../../../utils/format';
+import { toLocalDate } from '../../../utils/dates';
+import { computeStreak } from '../../../utils/streak';
 import { calculateSessionMetrics } from '../../../utils/workoutMetrics';
 
 function summarize(workout: WorkoutDetail) {
@@ -33,6 +37,7 @@ export default function HistoryScreen() {
   const { colors } = useTheme();
   const unit = useProfileStore((s) => s.profile.weightUnit);
   const workouts = useHistoryStore((s) => s.workouts);
+  const trainingDays = useHistoryStore((s) => s.trainingDays);
   const isLoading = useHistoryStore((s) => s.isLoading);
   const isLoadingMore = useHistoryStore((s) => s.isLoadingMore);
   const error = useHistoryStore((s) => s.error);
@@ -110,6 +115,8 @@ export default function HistoryScreen() {
         ListHeaderComponent={
           workouts.length > 0 ? (
             <View style={styles.listHeader}>
+              <StreakCard streak={computeStreak(trainingDays, toLocalDate())} />
+              <ConsistencyCalendar trainingDays={trainingDays} />
               {error && <Text style={[styles.exercises, { color: colors.danger }]}>{error}</Text>}
               <Button
                 title="Borrar historial"

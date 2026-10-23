@@ -236,6 +236,17 @@ describe('WorkoutRepository', () => {
     });
   });
 
+  describe('getTrainingStarts', () => {
+    it('solo cuenta sesiones terminadas con alguna serie completada', async () => {
+      await repo.saveWorkout(workout(1), sets(JALON, 50, [10]), USER);
+      await repo.saveWorkout(workout(2), sets(JALON, 50, [10], { isCompleted: false }), USER);
+      await repo.saveWorkout(workout(3, false), sets(JALON, 50, [10]), USER);
+      await repo.saveWorkout(workout(4), sets(JALON, 50, [10]), OTHER_USER);
+
+      expect(await repo.getTrainingStarts(USER)).toEqual(['2026-10-01T10:00:00.000Z']);
+    });
+  });
+
   describe('getWorkoutDetail', () => {
     it('devuelve la sesión finalizada con las series agrupadas por ejercicio', async () => {
       const saved = await repo.saveWorkout(

@@ -15,10 +15,13 @@ interface SettingsState {
   onboardingDone: boolean;
   /** Última elección de "Calentar" al iniciar un entrenamiento (se recuerda para la próxima). */
   warmupEnabled: boolean;
+  /** Aviso a las 20 h del último día para no perder la racha. */
+  streakReminders: boolean;
   /** false hasta que se restauró desde AsyncStorage. */
   hasHydrated: boolean;
   markOnboardingDone: () => void;
   setWarmupEnabled: (enabled: boolean) => void;
+  setStreakReminders: (enabled: boolean) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -26,14 +29,20 @@ export const useSettingsStore = create<SettingsState>()(
     (set) => ({
       onboardingDone: false,
       warmupEnabled: false,
+      streakReminders: true,
       hasHydrated: false,
       markOnboardingDone: () => set({ onboardingDone: true }),
       setWarmupEnabled: (warmupEnabled) => set({ warmupEnabled }),
+      setStreakReminders: (streakReminders) => set({ streakReminders }),
     }),
     {
       name: 'device-settings',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ onboardingDone, warmupEnabled }) => ({ onboardingDone, warmupEnabled }),
+      partialize: ({ onboardingDone, warmupEnabled, streakReminders }) => ({
+        onboardingDone,
+        warmupEnabled,
+        streakReminders,
+      }),
       onRehydrateStorage: () => () => useSettingsStore.setState({ hasHydrated: true }),
     },
   ),

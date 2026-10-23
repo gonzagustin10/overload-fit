@@ -122,6 +122,7 @@ overload-fit/
 │   ├── components/              # UI reutilizable
 │   │   ├── ui/                  # Button, Card, TextField (con ojo), Stepper, ConfirmDialog, StateView…
 │   │   ├── charts/              # LineChart (react-native-svg)
+│   │   ├── history/             # StreakCard, StreakPill, ConsistencyCalendar
 │   │   ├── profile/             # LogBodyWeightDialog
 │   │   ├── routine/             # RoutineWizard, StructureStep, DaysStep, RoutineExerciseEditor, ExercisePickerModal
 │   │   ├── workout/             # ExerciseCard, SetRow, SetTypeSheet, SetPill, SessionPreview, RestTimerBanner,
@@ -152,7 +153,8 @@ overload-fit/
 │   │   ├── remoteStore.ts       # Lecturas/escrituras en Postgres
 │   │   ├── syncService.ts       # Push de pendientes / pull incremental
 │   │   ├── syncTriggers.ts      # Cuándo sincronizar (abrir, reconexión, primer plano, login)
-│   │   └── restNotifications.ts # Notificación de fin de descanso
+│   │   ├── restNotifications.ts # Notificación de fin de descanso
+│   │   └── streakNotifications.ts # Aviso de racha en riesgo
 │   ├── data/                    # Contenido estático propio: exerciseGuides (técnica del catálogo),
 │   │                            #   startingLoadCoefficients (peso inicial estimado), trainingConstraints
 │   │                            #   (equipamiento por lugar, ejercicios a cuidar por lesión)
@@ -161,7 +163,7 @@ overload-fit/
 │   ├── types/types.ts           # Modelos de dominio
 │   └── utils/                   # Lógica pura: progressiveOverload, splitTemplates, nextSplitDay,
 │                                #   workoutMetrics, workoutSummary, personalRecords, exerciseProgress, supersets,
-│                                #   warmup, sessionPreview, startingLoad,
+│                                #   warmup, sessionPreview, startingLoad, streak, consistency,
 │                                #   units (kg/lb), bodyWeightStats, format, dates, logger, uuid
 ├── scripts/                     # generate-supabase-seed.mts
 ├── supabase/
