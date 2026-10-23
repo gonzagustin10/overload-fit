@@ -126,7 +126,7 @@ overload-fit/
 │   │   ├── routine/             # RoutineWizard, StructureStep, DaysStep, RoutineExerciseEditor, ExercisePickerModal
 │   │   ├── workout/             # ExerciseCard, SetRow, SetTypeSheet, SetPill, SessionPreview, RestTimerBanner,
 │   │   │                        #   PersonalRecordBanner, WorkoutSummaryModal
-│   │   └── exercises/           # ExerciseFilterBar (búsqueda + grupo muscular)
+│   │   └── exercises/           # ExerciseFilterBar (búsqueda + grupo muscular), InjuryCaution
 │   ├── store/                   # ViewModels con Zustand
 │   │   ├── useAuthStore.ts      # Perfil local / cuenta, login, migración anon → cuenta, sesión vencida
 │   │   ├── useRoutineStore.ts   # Rutinas y borrador del asistente
@@ -154,7 +154,8 @@ overload-fit/
 │   │   ├── syncTriggers.ts      # Cuándo sincronizar (abrir, reconexión, primer plano, login)
 │   │   └── restNotifications.ts # Notificación de fin de descanso
 │   ├── data/                    # Contenido estático propio: exerciseGuides (técnica del catálogo),
-│   │                            #   startingLoadCoefficients (peso inicial estimado)
+│   │                            #   startingLoadCoefficients (peso inicial estimado), trainingConstraints
+│   │                            #   (equipamiento por lugar, ejercicios a cuidar por lesión)
 │   ├── hooks/                   # useAppBootstrap, useAuthDeepLink, useExerciseDetail
 │   ├── theme/                   # Colores y tamaños (claro/oscuro)
 │   ├── types/types.ts           # Modelos de dominio

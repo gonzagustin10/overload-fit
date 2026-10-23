@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { availableEquipment } from '../data/trainingConstraints';
 import { getRepositories, type Repositories } from '../db/repositories';
 import type {
   Exercise,
@@ -687,7 +688,11 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
       const repos = await getRepositories();
       const catalog = await repos.exercises.getAll(userId);
       const inSession = new Set(workout.exercises.map((ex) => ex.exercise.id));
-      const alternatives = getExerciseAlternatives(current.exercise, catalog, inSession);
+      const { trainingLocation, injuries } = useProfileStore.getState().profile;
+      const alternatives = getExerciseAlternatives(current.exercise, catalog, inSession, 5, {
+        equipment: availableEquipment(trainingLocation),
+        injuries,
+      });
 
       const suggestions = await computeSuggestions(
         repos,

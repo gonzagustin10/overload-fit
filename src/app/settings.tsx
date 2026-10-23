@@ -9,9 +9,15 @@ import { Stepper } from '../components/ui/Stepper';
 import { MAX_REST_SECONDS } from '../db/repositories/ProfileRepository';
 import { useProfileStore } from '../store/useProfileStore';
 import { fontSize, spacing, useTheme } from '../theme/theme';
-import { EXPERIENCE_LEVELS, SEXES, WEIGHT_UNITS, type UserProfileInput } from '../types/types';
+import { EXPERIENCE_LEVELS, INJURIES, SEXES, TRAINING_LOCATIONS, WEIGHT_UNITS, type UserProfileInput } from '../types/types';
 import { formatWeight } from '../utils/format';
-import { EXPERIENCE_LABELS, SEX_LABELS, WEIGHT_UNIT_LABELS } from '../utils/labels';
+import {
+  EXPERIENCE_LABELS,
+  INJURY_LABELS,
+  SEX_LABELS,
+  TRAINING_LOCATION_LABELS,
+  WEIGHT_UNIT_LABELS,
+} from '../utils/labels';
 
 const REST_STEP_SECONDS = 15;
 
@@ -56,6 +62,49 @@ export default function SettingsScreen() {
             />
           ))}
         </View>
+      </Section>
+
+      <Section title="Dónde entrenás">
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          Al reemplazar un ejercicio en la sesión, solo se ofrecen los que podés hacer con tu equipamiento.
+        </Text>
+        <View style={styles.chips}>
+          {TRAINING_LOCATIONS.map((location) => (
+            <Chip
+              key={location}
+              label={TRAINING_LOCATION_LABELS[location].title}
+              selected={profile.trainingLocation === location}
+              onPress={() => update({ trainingLocation: profile.trainingLocation === location ? null : location })}
+            />
+          ))}
+        </View>
+        {profile.trainingLocation && (
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            {TRAINING_LOCATION_LABELS[profile.trainingLocation].description}
+          </Text>
+        )}
+        <Text style={[styles.label, { color: colors.text }]}>Lesiones o molestias</Text>
+        <View style={styles.chips}>
+          {INJURIES.map((injury) => {
+            const selected = profile.injuries.includes(injury);
+            return (
+              <Chip
+                key={injury}
+                label={INJURY_LABELS[injury]}
+                selected={selected}
+                onPress={() =>
+                  update({
+                    injuries: selected ? profile.injuries.filter((i) => i !== injury) : [...profile.injuries, injury],
+                  })
+                }
+              />
+            );
+          })}
+        </View>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          Te avisamos en los ejercicios que conviene cuidar y quedan al final de los reemplazos. No reemplaza la indicación
+          de un profesional.
+        </Text>
       </Section>
 
       <Card onPress={() => router.push('/body-weight')} accessibilityLabel="Peso corporal">

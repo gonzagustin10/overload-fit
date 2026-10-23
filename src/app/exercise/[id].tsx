@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Chip } from '../../components/ui/Chip';
 import { LoadingView, StateView } from '../../components/ui/StateView';
+import { InjuryCaution } from '../../components/exercises/InjuryCaution';
 import { SetPill } from '../../components/workout/SetPill';
 import { TextField } from '../../components/ui/TextField';
 import { getExerciseGuide } from '../../data/exerciseGuides';
@@ -218,6 +219,7 @@ function GuideTab({ data, onSaveNote }: { data: ExerciseDetail; onSaveNote: (tex
     <>
       <Card>
         <Text style={[styles.subtitle, { color: colors.text }]}>Músculos</Text>
+        <InjuryCaution exerciseId={exercise.id} />
         <Text style={[styles.body, { color: colors.text }]}>
           <Text style={styles.bold}>Principal: </Text>
           {MUSCLE_GROUP_LABELS[exercise.muscleGroup]}

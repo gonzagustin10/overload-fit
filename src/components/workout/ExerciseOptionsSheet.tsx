@@ -2,12 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useProfileStore } from '../../store/useProfileStore';
 import type { ActiveExercise, ReplacementOption } from '../../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { Exercise } from '../../types/types';
 import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import { EQUIPMENT_LABELS } from '../../utils/labels';
 import { formatSuggestion } from '../../utils/workoutSummary';
+import { InjuryCaution } from '../exercises/InjuryCaution';
 
 interface ExerciseOptionsSheetProps {
   /** Ejercicio sobre el que se abrió el menú (null: cerrado). */
@@ -39,6 +41,7 @@ export function ExerciseOptionsSheet({
   onClose,
 }: ExerciseOptionsSheetProps) {
   const { colors } = useTheme();
+  const unit = useProfileStore((s) => s.profile.weightUnit);
   const [view, setView] = useState<SheetView>('menu');
   const [options, setOptions] = useState<ReplacementOption[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -120,8 +123,9 @@ export function ExerciseOptionsSheet({
                       <Text style={[styles.optionName, { color: colors.text }]}>{option.name}</Text>
                       <Text style={[styles.caption, { color: colors.textMuted }]}>
                         {EQUIPMENT_LABELS[option.equipment]} ·{' '}
-                        {exercise ? formatSuggestion(suggestion, exercise) : ''}
+                        {exercise ? formatSuggestion(suggestion, exercise, unit) : ''}
                       </Text>
+                      <InjuryCaution exerciseId={option.id} />
                     </Pressable>
                   ))}
                 </ScrollView>

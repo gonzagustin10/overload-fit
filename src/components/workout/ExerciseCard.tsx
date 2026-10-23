@@ -10,6 +10,7 @@ import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { ProgressionSuggestion, UUID } from '../../types/types';
 import { supersetLabel } from '../../utils/supersets';
 import { formatSuggestion } from '../../utils/workoutSummary';
+import { InjuryCaution } from '../exercises/InjuryCaution';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { SET_ROW_COLUMNS, SetRow } from './SetRow';
@@ -77,6 +78,7 @@ function ExerciseCardComponent({
       <Text style={[styles.meta, { color: colors.textMuted }]}>
         Objetivo {exercise.targetSets} × {exercise.repRangeMin}-{exercise.repRangeMax} reps · Descanso {exercise.restSeconds}s
       </Text>
+      <InjuryCaution exerciseId={exercise.exercise.id} />
       {note && (
         <View style={[styles.userNote, { backgroundColor: colors.surfaceMuted }]} accessibilityLabel={`Tu nota: ${note}`}>
           <Ionicons name="document-text-outline" size={14} color={colors.textMuted} />

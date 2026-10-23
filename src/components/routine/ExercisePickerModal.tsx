@@ -7,6 +7,7 @@ import { useExerciseStore } from '../../store/useExerciseStore';
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import type { Exercise, UUID } from '../../types/types';
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS } from '../../utils/labels';
+import { InjuryCaution } from '../exercises/InjuryCaution';
 import { ExerciseFilterBar, useFilteredExercises } from '../exercises/ExerciseFilterBar';
 import { Button } from '../ui/Button';
 import { StateView } from '../ui/StateView';
@@ -60,6 +61,7 @@ export function ExercisePickerModal({ visible, dayName, selectedIds, onToggle, o
           <Text style={[styles.meta, { color: colors.textMuted }]}>
             {MUSCLE_GROUP_LABELS[item.muscleGroup]} · {EQUIPMENT_LABELS[item.equipment]}
           </Text>
+          <InjuryCaution exerciseId={item.id} />
         </View>
         <Ionicons
           name={selected ? 'checkmark-circle' : 'add-circle-outline'}

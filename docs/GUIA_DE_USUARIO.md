@@ -51,6 +51,7 @@ En **Ajustes** podés:
 - Cambiar la **unidad de peso** (kg o lb). Tu historial no cambia: solo se muestra en la unidad elegida.
 - Elegir el **descanso por defecto** con el que se agregan ejercicios a una rutina.
 - Completar tu **sexo y experiencia** (se usan para estimar con qué peso empezar).
+- Indicar **dónde entrenás** (gimnasio completo, gimnasio chico, casa con mancuernas o sin equipamiento) y tus **lesiones o molestias** (espalda baja, rodilla, cadera, hombro, codo, muñeca). Los ejercicios que conviene cuidar se marcan con **⚠ Cuidado** en el catálogo de rutinas, en la sesión y en la ficha. Es un aviso general: no reemplaza la indicación de un profesional.
 - Entrar a **Peso corporal**: registrá tu peso por día y mirá su evolución (1, 3, 6 meses, 1 año o siempre).
 
 El ícono de **Cuenta**:
@@ -177,6 +178,8 @@ Cada ejercicio tiene un botón **⋮** arriba a la derecha con estas opciones:
 
 - **Subir / Bajar:** cambia el lugar del ejercicio en la sesión. Por ejemplo, si la máquina de cuádriceps está ocupada, subí los femorales y hacelos primero.
 - **Reemplazar ejercicio:** te muestra alternativas que trabajan lo mismo con otro equipamiento (por ejemplo, Sentadilla hack → Prensa de piernas, Sentadilla con barra o Sentadilla búlgara), cada una con su peso sugerido según tu historial. El reemplazo mantiene el objetivo del ejercicio original (series y rango). Solo se puede reemplazar un ejercicio que todavía no tiene series completadas.
+  - Si indicaste **dónde entrenás** en Ajustes, solo aparecen alternativas que podés hacer con ese equipamiento (por ejemplo, en "Casa con mancuernas" no se ofrecen máquinas ni barras).
+  - Si indicaste **lesiones o molestias**, los ejercicios que conviene cuidar aparecen al final, marcados con **⚠ Cuidado**.
 
 Estos cambios valen **solo para esa sesión**: tu rutina no se modifica y la próxima vez los ejercicios vuelven a su orden. El progreso de cada ejercicio sigue por separado; el que reemplazaste retoma desde la última vez que lo hiciste.
 

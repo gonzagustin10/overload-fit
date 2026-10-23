@@ -1,4 +1,4 @@
-import type { Equipment, ExperienceLevel, MuscleGroup, SetType, Sex, WeightUnit } from '../types/types';
+import type { Equipment, ExperienceLevel, Injury, MuscleGroup, SetType, Sex, TrainingLocation, WeightUnit } from '../types/types';
 
 export const MUSCLE_GROUP_LABELS: Readonly<Record<MuscleGroup, string>> = {
   chest: 'Pecho',
@@ -65,4 +65,20 @@ export const SET_TYPE_LABELS: Readonly<Record<SetType, { name: string; short: st
     short: 'F',
     description: 'Llegás al punto en que no podés completar otra repetición con buena técnica. Cuenta como una serie normal.',
   },
+};
+
+export const TRAINING_LOCATION_LABELS: Readonly<Record<TrainingLocation, { title: string; description: string }>> = {
+  commercial_gym: { title: 'Gimnasio completo', description: 'Barras, mancuernas, máquinas y poleas.' },
+  small_gym: { title: 'Gimnasio chico', description: 'Barras, mancuernas y poleas; pocas máquinas.' },
+  home_dumbbells: { title: 'Casa con mancuernas', description: 'Mancuernas, kettlebells o bandas.' },
+  bodyweight: { title: 'Sin equipamiento', description: 'Peso corporal y bandas.' },
+};
+
+export const INJURY_LABELS: Readonly<Record<Injury, string>> = {
+  back: 'Espalda baja',
+  knee: 'Rodilla',
+  hip: 'Cadera',
+  shoulder: 'Hombro',
+  elbow: 'Codo',
+  wrist: 'Muñeca',
 };

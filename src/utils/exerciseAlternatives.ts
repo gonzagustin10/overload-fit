@@ -1,4 +1,5 @@
-import type { Exercise, UUID } from '../types/types';
+import { injuryCautions } from '../data/trainingConstraints';
+import type { Equipment, Exercise, Injury, UUID } from '../types/types';
 
 /** Mismo formato de ID que el catálogo base (`src/db/seedExercises.ts`). */
 const id = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
@@ -73,14 +74,24 @@ const CURATED_BY_ID: ReadonlyMap<string, readonly string[]> = new Map(
  * secundarios (así entran también los ejercicios propios del usuario).
  *
  * @param excludeIds ejercicios que no se ofrecen (p. ej. los que ya están en la sesión).
+ * @param constraints equipamiento disponible (lo demás no se ofrece) y lesiones del usuario
+ *   (los ejercicios a cuidar quedan al final, no se ocultan).
  */
 export function getExerciseAlternatives(
   exercise: Exercise,
   catalog: readonly Exercise[],
   excludeIds: ReadonlySet<UUID> = new Set(),
   limit = 5,
+  constraints: { equipment?: ReadonlySet<Equipment>; injuries?: readonly Injury[] } = {},
 ): Exercise[] {
-  const available = catalog.filter((e) => e.id !== exercise.id && !excludeIds.has(e.id) && !e.deletedAt);
+  const { equipment, injuries = [] } = constraints;
+  const available = catalog.filter(
+    (e) =>
+      e.id !== exercise.id &&
+      !excludeIds.has(e.id) &&
+      !e.deletedAt &&
+      (!equipment || equipment.has(e.equipment)),
+  );
   const byId = new Map(available.map((e) => [e.id, e]));
 
   const curated = (CURATED_BY_ID.get(exercise.id) ?? [])
@@ -93,5 +104,9 @@ export function getExerciseAlternatives(
     .filter((e) => !chosen.has(e.id) && e.muscleGroup === exercise.muscleGroup)
     .sort((a, b) => shared(b) - shared(a) || a.name.localeCompare(b.name, 'es'));
 
-  return [...curated, ...sameMuscle].slice(0, limit);
+  const ranked = [...curated, ...sameMuscle];
+  // Orden estable: primero los que no hay que cuidar por una lesión.
+  const safe = ranked.filter((e) => injuryCautions(e.id, injuries).length === 0);
+  const cautious = ranked.filter((e) => injuryCautions(e.id, injuries).length > 0);
+  return [...safe, ...cautious].slice(0, limit);
 }
