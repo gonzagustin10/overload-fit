@@ -124,7 +124,7 @@ overload-fit/
 │   │   ├── charts/              # LineChart (react-native-svg)
 │   │   ├── history/             # StreakCard, StreakPill, ConsistencyCalendar
 │   │   ├── profile/             # LogBodyWeightDialog
-│   │   ├── routine/             # RoutineWizard, StructureStep, DaysStep, RoutineExerciseEditor, ExercisePickerModal
+│   │   ├── routine/             # RoutineWizard, StructureStep, PlanStep, DaysStep, RoutineExerciseEditor, ExercisePickerModal
 │   │   ├── workout/             # ExerciseCard, SetRow, SetTypeSheet, SetPill, SessionPreview, RestTimerBanner,
 │   │   │                        #   PersonalRecordBanner, WorkoutSummaryModal
 │   │   └── exercises/           # ExerciseFilterBar (búsqueda + grupo muscular), InjuryCaution
@@ -157,14 +157,15 @@ overload-fit/
 │   │   ├── streakNotifications.ts # Aviso de racha en riesgo
 │   │   └── workoutNotifications.ts # "¿Seguís entrenando?" y recordatorios semanales
 │   ├── data/                    # Contenido estático propio: exerciseGuides (técnica del catálogo),
-│   │                            #   startingLoadCoefficients (peso inicial estimado), trainingConstraints
+│   │                            #   startingLoadCoefficients (peso inicial estimado), trainingConstraints,
+│   │                            #   planTemplates (planes predefinidos)
 │   │                            #   (equipamiento por lugar, ejercicios a cuidar por lesión)
 │   ├── hooks/                   # useAppBootstrap, useAuthDeepLink, useExerciseDetail, useWorkoutCues (pantalla encendida, vibración, voz)
 │   ├── theme/                   # Colores y tamaños (claro/oscuro)
 │   ├── types/types.ts           # Modelos de dominio
 │   └── utils/                   # Lógica pura: progressiveOverload, splitTemplates, nextSplitDay,
 │                                #   workoutMetrics, workoutSummary, personalRecords, exerciseProgress, supersets,
-│                                #   warmup, sessionPreview, startingLoad, streak, consistency, workoutCues,
+│                                #   warmup, sessionPreview, startingLoad, streak, consistency, workoutCues, planBuilder,
 │                                #   units (kg/lb), bodyWeightStats, format, dates, logger, uuid
 ├── scripts/                     # generate-supabase-seed.mts
 ├── supabase/

@@ -68,6 +68,26 @@ Una rutina (o *split*) es tu plan semanal: qué días entrenás y qué ejercicio
 
 Andá a **Rutinas → Crear nuevo split**. El asistente tiene **dos pasos**.
 
+### Empezar desde un plan
+
+En el primer paso, tocá **Empezar desde un plan** para partir de una rutina ya armada. Hay nueve:
+
+| Plan | Para quién |
+|---|---|
+| **Full Body para empezar** | Principiantes, 3 días. |
+| **Torso / Pierna** | Intermedios, 4 días (fuerza y volumen). |
+| **Push / Pull / Legs (3 días)** | Intermedios. |
+| **Push / Pull / Legs (6 días)** | Intermedios con tiempo para entrenar casi todos los días. |
+| **Fuerza básica A/B** | Pocas repeticiones y grandes básicos, 3 días alternando dos sesiones. |
+| **Hipertrofia 5 días** | Un músculo principal por día. |
+| **Glúteo y pierna** | 4 días con foco en glúteos y piernas. |
+| **Casa con mancuernas** | Principiantes con un par de mancuernas. |
+| **Casa sin equipamiento** | Solo con tu peso corporal. |
+
+Podés tocar **Ver ejercicios** para revisar cada plan antes de elegirlo. Al tocar **Usar este plan** pasás directo al segundo paso con los días, las series, las repeticiones y los descansos ya cargados, y desde ahí lo editás como cualquier rutina.
+
+**Se adapta a tu equipamiento.** Si indicaste en **Ajustes** dónde entrenás (por ejemplo, "Casa con mancuernas"), los ejercicios que necesitan algo que no tenés se reemplazan por la mejor alternativa, y si no hay ninguna se quitan. Arriba del segundo paso te mostramos qué cambió. Si marcaste lesiones, se prefieren reemplazos que no haya que cuidar.
+
 ### Paso 1: Elegí la estructura
 
 Elegí una plantilla. La app crea los días automáticamente:
@@ -327,7 +347,7 @@ Antes de borrar, la app siempre te pide confirmación. **No se puede deshacer**,
 
 ## 8. Catálogo de ejercicios
 
-En **Ejercicios** está el catálogo con más de 40 ejercicios, organizados por grupo muscular: pecho, espalda, hombros, bíceps, tríceps, cuádriceps, isquiotibiales, glúteos, gemelos, core y cuerpo completo.
+En **Ejercicios** está el catálogo con más de 70 ejercicios (incluidos varios con mancuernas y con tu peso corporal), organizados por grupo muscular: pecho, espalda, hombros, bíceps, tríceps, cuádriceps, isquiotibiales, glúteos, gemelos, core y cuerpo completo.
 
 - **Buscar:** escribí parte del nombre. No hace falta poner tildes: "jalon" encuentra "Jalón al pecho".
 - **Filtrar:** tocá un grupo muscular, o **Todos** para ver el catálogo completo.

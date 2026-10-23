@@ -2,6 +2,7 @@ import { getRepositories, type Repositories } from '../../db/repositories';
 import { createRepositories } from '../../db/repositories/createRepositories';
 import { createTestDatabase } from '../../db/testing/createTestDatabase';
 import { useAuthStore } from '../useAuthStore';
+import { useProfileStore } from '../useProfileStore';
 import {
   DEFAULT_EXERCISE_CONFIG,
   getDraftValidationError,
@@ -303,5 +304,44 @@ describe('Validación y guardado', () => {
 
   it('las acciones del borrador fallan si no hay uno abierto', () => {
     expect(() => store().addExerciseToDraft('x', PRESS_INCLINADO)).toThrow('No hay una rutina en edición');
+  });
+});
+
+describe('startRoutineDraftFromPlan', () => {
+  afterEach(() => useProfileStore.setState(useProfileStore.getInitialState()));
+
+  it('arma el borrador con los días y ejercicios del plan y se guarda tal cual', async () => {
+    const adaptations = await store().startRoutineDraftFromPlan('torso-pierna-4');
+
+    expect(adaptations).toEqual([]);
+    const draft = requireDraft();
+    expect(draft).toMatchObject({ name: 'Torso / Pierna', template: 'upper_lower_4', isActive: true });
+    expect(draft.days.map((d) => d.name)).toEqual(['Torso A', 'Pierna A', 'Torso B', 'Pierna B']);
+    expect(draft.days[0]?.exercises[0]).toMatchObject({ targetSets: 4, repRangeMin: 5, repRangeMax: 8, restSeconds: 150 });
+    expect(store().draftBaseline).not.toBeNull();
+
+    const saved = await store().saveCurrentDraft();
+    const torsoB = saved.days[2];
+    expect(saved.days.map((d) => d.exercises.length)).toEqual([6, 6, 7, 6]);
+    // La superserie del plan (curl martillo + press francés) se guarda.
+    expect(torsoB?.exercises.map((e) => e.supersetGroup)).toEqual([null, null, null, null, null, 1, 1]);
+  });
+
+  it('adapta el plan al equipamiento del perfil y avisa qué cambió', async () => {
+    const profile = useProfileStore.getState().profile;
+    useProfileStore.setState({ profile: { ...profile, trainingLocation: 'home_dumbbells' } });
+
+    const adaptations = await store().startRoutineDraftFromPlan('torso-pierna-4');
+
+    expect(adaptations.length).toBeGreaterThan(0);
+    const names = await Promise.all(
+      requireDraft().days.flatMap((d) => d.exercises.map(async (e) => (await repos.exercises.getById(e.exerciseId))?.equipment)),
+    );
+    expect(names.every((equipment) => equipment === 'dumbbell' || equipment === 'bodyweight')).toBe(true);
+  });
+
+  it('un plan que no existe falla sin tocar el borrador', async () => {
+    await expect(store().startRoutineDraftFromPlan('no-existe')).rejects.toThrow('no existe');
+    expect(store().routineDraft).toBeNull();
   });
 });

@@ -391,6 +391,259 @@ const GUIDES: Readonly<Record<number, ExerciseGuide>> = {
     ],
     tip: 'La espalda no se redondea en ningún momento. Si pasa, el peso es demasiado.',
   },
+  // Ampliación del catálogo (fase 7)
+  // Flexiones
+  47: {
+    steps: [
+      'Apoyá las manos en el piso un poco más anchas que los hombros y los pies juntos o separados al ancho de la cadera.',
+      'Con el cuerpo en línea recta de la cabeza a los talones, bajá el pecho flexionando los codos a unos 45° del torso.',
+      'Bajá hasta que el pecho casi toque el piso y empujá hasta extender los brazos.',
+    ],
+    tip: 'Si todavía no podés, apoyá las manos en un banco o una pared: bajá la inclinación de a poco.',
+  },
+  // Press de banca con mancuernas
+  48: {
+    steps: [
+      'Sentate con una mancuerna en cada muslo y acostate llevándolas al pecho, con los pies firmes en el piso.',
+      'Con las palmas hacia adelante y los omóplatos juntos, empujá hasta que las mancuernas casi se toquen arriba.',
+      'Bajá controlando hasta sentir el estiramiento del pecho, con los codos algo por debajo de los hombros.',
+    ],
+    tip: 'Permite más recorrido que la barra: no rebotes abajo y mantené las muñecas rectas.',
+  },
+  // Aperturas con mancuernas
+  49: {
+    steps: [
+      'Acostado en el banco, sostené las mancuernas sobre el pecho con las palmas enfrentadas y los codos apenas flexionados.',
+      'Abrí los brazos en arco hasta sentir el estiramiento del pecho, sin bajar más allá de la altura del banco.',
+      'Volvé por el mismo arco apretando el pecho, como cerrando un abrazo.',
+    ],
+    tip: 'Usá poco peso: con carga de más el ejercicio se vuelve un press y pierde su razón de ser.',
+  },
+  // Aperturas en máquina (pec deck)
+  50: {
+    steps: [
+      'Ajustá el asiento para que las manijas queden a la altura del pecho y apoyá bien la espalda.',
+      'Con los codos levemente flexionados, juntá las manijas delante del pecho.',
+      'Volvé despacio hasta sentir el estiramiento, sin que las placas choquen.',
+    ],
+    tip: 'Hacé una pausa de un segundo con las manijas juntas para sentir el pecho.',
+  },
+  // Remo invertido
+  51: {
+    steps: [
+      'Acostate debajo de una barra firme (o una mesa resistente) y agarrala con las manos al ancho de los hombros.',
+      'Con el cuerpo recto de la cabeza a los talones, tirá del pecho hacia la barra juntando los omóplatos.',
+      'Bajá controlando hasta extender los brazos.',
+    ],
+    tip: 'Cuanto más horizontal el cuerpo, más difícil. Doblá las rodillas para hacerlo más fácil.',
+  },
+  // Remo en máquina
+  52: {
+    steps: [
+      'Ajustá el asiento y apoyá el pecho en la almohadilla, con los brazos extendidos agarrando las manijas.',
+      'Tirá llevando los codos hacia atrás y juntando los omóplatos.',
+      'Volvé despacio hasta extender los brazos, sin despegar el pecho.',
+    ],
+    tip: 'Pensá en llevar los codos atrás, no en tirar con las manos.',
+  },
+  // Press Arnold
+  53: {
+    steps: [
+      'Sentado, con las mancuernas a la altura del pecho y las palmas hacia vos.',
+      'Empujá hacia arriba girando las muñecas hasta que las palmas miren hacia adelante.',
+      'Terminá con los brazos extendidos y bajá invirtiendo el giro.',
+    ],
+    tip: 'Con poco peso y a ritmo lento: el giro es lo que lo diferencia del press común.',
+  },
+  // Flexiones en pica
+  54: {
+    steps: [
+      'Apoyá manos y pies en el piso formando una V invertida, con la cadera alta.',
+      'Flexioná los codos llevando la cabeza hacia el piso, entre las manos.',
+      'Empujá hasta volver a la posición inicial.',
+    ],
+    tip: 'Cuanto más verticales el torso, más trabaja el hombro. Subí los pies a un banco para hacerlo más difícil.',
+  },
+  // Fondos en banco
+  55: {
+    steps: [
+      'Sentate al borde de un banco, apoyá las manos al lado de la cadera y deslizá el cuerpo hacia adelante.',
+      'Flexioná los codos hacia atrás hasta que los brazos formen unos 90°.',
+      'Empujá con los tríceps hasta extender los brazos.',
+    ],
+    tip: 'No bajes más de 90° y mantené la espalda pegada al banco: protege los hombros.',
+  },
+  // Patada de tríceps con mancuerna
+  56: {
+    steps: [
+      'Con una rodilla y una mano apoyadas en un banco, llevá el codo de la otra mano pegado al torso, a la altura de la espalda.',
+      'Extendé el codo hacia atrás hasta estirar el brazo.',
+      'Volvé despacio hasta que el antebrazo quede vertical.',
+    ],
+    tip: 'Solo se mueve el antebrazo: el codo queda fijo.',
+  },
+  // Extensión de tríceps sobre la cabeza con mancuerna
+  57: {
+    steps: [
+      'Sentado o de pie, sostené una mancuerna con las dos manos por detrás de la cabeza.',
+      'Extendé los codos hasta estirar los brazos hacia arriba.',
+      'Bajá despacio hasta sentir el estiramiento del tríceps.',
+    ],
+    tip: 'Mantené los codos apuntando hacia adelante y cerca de las orejas.',
+  },
+  // Flexiones diamante
+  58: {
+    steps: [
+      'Apoyá las manos debajo del pecho, juntando los pulgares y los índices formando un rombo.',
+      'Bajá el pecho hacia las manos con los codos pegados al cuerpo.',
+      'Empujá hasta extender los brazos.',
+    ],
+    tip: 'Si te molestan las muñecas o los codos, hacelas con las manos un poco más abiertas.',
+  },
+  // Curl inclinado con mancuernas
+  59: {
+    steps: [
+      'Sentate en un banco inclinado a unos 45° con los brazos colgando, palmas hacia adelante.',
+      'Flexioná los codos subiendo las mancuernas sin mover los hombros.',
+      'Bajá despacio hasta estirar por completo el brazo.',
+    ],
+    tip: 'La posición estira el bíceps al máximo: usá menos peso que en un curl de pie.',
+  },
+  // Sentadilla goblet
+  60: {
+    steps: [
+      'Sostené una mancuerna vertical contra el pecho, con las dos manos debajo de la parte de arriba.',
+      'Con los pies al ancho de los hombros, bajá llevando la cadera atrás y abajo, manteniendo el pecho alto.',
+      'Bajá hasta que los muslos queden paralelos al piso y subí empujando con todo el pie.',
+    ],
+    tip: 'Los codos pasan entre las rodillas abajo: es una buena guía para abrir la cadera.',
+  },
+  // Zancadas con mancuernas
+  61: {
+    steps: [
+      'De pie, con una mancuerna en cada mano a los costados.',
+      'Da un paso largo hacia adelante y bajá hasta que ambas rodillas formen unos 90°.',
+      'Empujá con el pie de adelante para volver y alterná de pierna.',
+    ],
+    tip: 'La rodilla de adelante no pasa de la punta del pie y el torso se mantiene erguido.',
+  },
+  // Sentadilla con peso corporal
+  62: {
+    steps: [
+      'Pies al ancho de los hombros, puntas levemente hacia afuera y brazos al frente.',
+      'Bajá llevando la cadera atrás y abajo, con el pecho alto.',
+      'Bajá hasta que los muslos queden paralelos al piso y subí empujando con todo el pie.',
+    ],
+    tip: 'Cuando te resulte fácil, hacela más lenta (3 segundos bajando) o con pausa abajo.',
+  },
+  // Peso muerto rumano con mancuernas
+  63: {
+    steps: [
+      'De pie, con una mancuerna en cada mano delante de los muslos y las rodillas apenas flexionadas.',
+      'Llevá la cadera hacia atrás bajando las mancuernas pegadas a las piernas, con la espalda recta.',
+      'Bajá hasta sentir el estiramiento de los isquiotibiales y subí empujando la cadera hacia adelante.',
+    ],
+    tip: 'Las rodillas casi no se flexionan: el movimiento es una bisagra de cadera.',
+  },
+  // Puente de glúteos
+  64: {
+    steps: [
+      'Acostado boca arriba con las rodillas flexionadas y los pies apoyados al ancho de la cadera.',
+      'Empujá con los talones y subí la cadera hasta alinear hombros, cadera y rodillas.',
+      'Apretá los glúteos un segundo arriba y bajá controlado.',
+    ],
+    tip: 'Si lo sentís en la zona lumbar, acercá los pies a la cola y no arquees la espalda arriba.',
+  },
+  // Hip thrust con mancuerna
+  65: {
+    steps: [
+      'Apoyá la parte alta de la espalda en un banco y una mancuerna sobre la cadera, sujetándola con las dos manos.',
+      'Con los pies firmes, empujá la cadera hacia arriba hasta que el torso quede paralelo al piso.',
+      'Apretá los glúteos arriba y bajá controlado.',
+    ],
+    tip: 'Mentón hacia el pecho y costillas abajo: el movimiento sale de la cadera, no de la zona lumbar.',
+  },
+  // Subida al banco (step-up)
+  66: {
+    steps: [
+      'Parate frente a un banco o cajón firme, con una mancuerna en cada mano.',
+      'Apoyá todo un pie arriba y subí empujando con esa pierna, sin impulsarte con la de abajo.',
+      'Bajá controlado y completá las repeticiones antes de cambiar de pierna.',
+    ],
+    tip: 'Elegí una altura en que la rodilla quede cerca de los 90° arriba.',
+  },
+  // Elevación de talones con mancuernas
+  67: {
+    steps: [
+      'De pie sobre un escalón, con la punta de los pies apoyada y los talones en el aire, mancuernas a los costados.',
+      'Subí lo más alto posible sobre las puntas.',
+      'Bajá despacio hasta estirar bien los gemelos.',
+    ],
+    tip: 'Pausa de un segundo arriba y abajo: así no usás el rebote. Podés hacerlo a una pierna.',
+  },
+  // Patada de glúteo en polea
+  68: {
+    steps: [
+      'Colocá una tobillera en la polea baja y parate mirando la máquina, apoyando las manos.',
+      'Llevá la pierna hacia atrás con la rodilla casi extendida, apretando el glúteo.',
+      'Volvé despacio sin dejar caer la pila.',
+    ],
+    tip: 'No arquees la espalda para subir más la pierna: el rango termina cuando la cadera se mueve.',
+  },
+  // Abdominales (crunch)
+  69: {
+    steps: [
+      'Acostado boca arriba con las rodillas flexionadas y los pies apoyados, manos a los costados de la cabeza.',
+      'Enrollá el torso levantando los hombros del piso, llevando las costillas hacia la cadera.',
+      'Bajá despacio sin apoyar del todo la cabeza.',
+    ],
+    tip: 'No tires del cuello con las manos: el movimiento sale del abdomen.',
+  },
+  // Plancha lateral
+  70: {
+    steps: [
+      'Acostado de costado, apoyá el antebrazo debajo del hombro y las piernas extendidas, una sobre la otra.',
+      'Levantá la cadera hasta formar una línea recta de la cabeza a los pies.',
+      'Sostené la posición y repetí del otro lado.',
+    ],
+    tip: 'Anotá los segundos por lado. Si es muy difícil, apoyá la rodilla de abajo.',
+  },
+  // Bicho muerto (dead bug)
+  71: {
+    steps: [
+      'Acostado boca arriba, con los brazos extendidos hacia el techo y las rodillas dobladas a 90° sobre la cadera.',
+      'Bajá lento un brazo hacia atrás y la pierna contraria hacia adelante, sin despegar la zona lumbar del piso.',
+      'Volvé al centro y alterná.',
+    ],
+    tip: 'Si la espalda se arquea, achicá el recorrido: la lumbar siempre pegada al piso.',
+  },
+  // Swing con kettlebell
+  72: {
+    steps: [
+      'Pies al ancho de los hombros, con la kettlebell en el piso delante de vos. Agarrala con las dos manos y echala hacia atrás entre las piernas.',
+      'Empujá la cadera hacia adelante con fuerza hasta quedar erguido; la kettlebell sube sola hasta la altura del pecho.',
+      'Dejá que vuelva y absorbé el movimiento llevando de nuevo la cadera atrás.',
+    ],
+    tip: 'Es un movimiento de cadera, no de brazos: los brazos solo guían.',
+  },
+  // Press de hombros en máquina
+  73: {
+    steps: [
+      'Ajustá el asiento para que las manijas queden a la altura de los hombros y apoyá bien la espalda.',
+      'Empujá hacia arriba hasta casi extender los brazos.',
+      'Bajá controlando hasta la altura de los hombros.',
+    ],
+    tip: 'No bloquees los codos arriba: mantenés la tensión en el hombro.',
+  },
+  // Elevación de piernas acostado
+  74: {
+    steps: [
+      'Acostado boca arriba, con las manos debajo de la cadera o a los costados y la zona lumbar pegada al piso.',
+      'Subí las piernas juntas hasta formar 90° con el torso.',
+      'Bajá despacio sin que los talones toquen el piso.',
+    ],
+    tip: 'Si la espalda se despega al bajar, doblá un poco las rodillas.',
+  },
 };
 
 const GUIDES_BY_ID: ReadonlyMap<string, ExerciseGuide> = new Map(

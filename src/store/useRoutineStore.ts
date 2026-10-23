@@ -8,6 +8,8 @@ import type {
   UUID,
 } from '../types/types';
 import { generateDayNames, SPLIT_TEMPLATES } from '../utils/splitTemplates';
+import { getPlanTemplate } from '../data/planTemplates';
+import { buildPlan, type PlanAdaptation } from '../utils/planBuilder';
 import { normalizeSupersetGroups, toggleLinkWithNext } from '../utils/supersets';
 import { generateId } from '../utils/uuid';
 import { requireUserId } from './useAuthStore';
@@ -69,6 +71,11 @@ interface RoutineState {
 
   /** Paso 1: genera los días según la plantilla. Para 'custom' hacen falta los nombres. */
   startRoutineDraft: (template: SplitTemplateKey, customDayNames?: readonly string[]) => void;
+  /**
+   * Paso 1 alternativo: arma el borrador desde un plan predefinido, adaptado al equipamiento y las
+   * lesiones del perfil. Devuelve qué ejercicios se reemplazaron o se quitaron.
+   */
+  startRoutineDraftFromPlan: (planId: string) => Promise<PlanAdaptation[]>;
   /** Abre una rutina guardada en el asistente para editarla. */
   editSplit: (splitId: UUID) => void;
   /** Toma el borrador actual como punto de partida (nada sin guardar). */
@@ -218,6 +225,38 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
         days: dayNames.map((name) => ({ id: generateId(), name, exercises: [] })),
       };
       set({ error: null, routineDraft, draftBaseline: snapshotDraft(routineDraft) });
+    },
+
+    startRoutineDraftFromPlan: async (planId) => {
+      const plan = getPlanTemplate(planId);
+      if (!plan) throw new Error('El plan no existe.');
+      const { exercises } = await getRepositories();
+      const catalog = await exercises.getAll(requireUserId());
+      const { trainingLocation, injuries } = useProfileStore.getState().profile;
+      const built = buildPlan(plan, catalog, { trainingLocation, injuries });
+
+      const routineDraft: RoutineDraft = {
+        name: plan.name,
+        template: plan.template,
+        isActive: get().allSplits.length === 0,
+        days: built.days.map((day) => ({
+          id: generateId(),
+          name: day.name,
+          exercises: day.exercises.map((e) => ({
+            id: generateId(),
+            exerciseId: e.exerciseId,
+            targetSets: e.targetSets,
+            repRangeMin: e.repRangeMin,
+            repRangeMax: e.repRangeMax,
+            restSeconds: e.restSeconds,
+            weightIncrementKg: null,
+            notes: null,
+            supersetGroup: e.supersetGroup,
+          })),
+        })),
+      };
+      set({ error: null, routineDraft, draftBaseline: snapshotDraft(routineDraft) });
+      return built.adaptations;
     },
 
     editSplit: (splitId) => {

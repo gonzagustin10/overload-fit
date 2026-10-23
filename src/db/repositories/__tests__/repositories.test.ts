@@ -53,7 +53,7 @@ describe('ExerciseRepository', () => {
 
   it('devuelve el catálogo base completo', async () => {
     const all = await repo.getAll(USER);
-    expect(all).toHaveLength(46);
+    expect(all).toHaveLength(74);
     expect(all.every((e) => e.deletedAt === null)).toBe(true);
   });
 

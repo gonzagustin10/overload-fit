@@ -9,14 +9,17 @@ import { getDraftValidationError, isDraftDirty, useRoutineStore } from '../../st
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import type { UUID } from '../../types/types';
 import { getFriendlyErrorMessage } from '../../utils/errorMapper';
+import type { PlanAdaptation } from '../../utils/planBuilder';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { LoadingView, StateView } from '../ui/StateView';
 import { DaysStep } from './DaysStep';
+import { PlanAdaptationNotice } from './PlanAdaptationNotice';
+import { PlanStep } from './PlanStep';
 import { StructureStep, type StructureSelection } from './StructureStep';
 
 type WizardProps = { mode: 'new' } | { mode: 'edit'; splitId: UUID };
-type Step = 'structure' | 'days';
+type Step = 'structure' | 'plan' | 'days';
 
 /**
  * Asistente de 2 pasos para crear o editar una rutina.
@@ -31,6 +34,8 @@ export function RoutineWizard(props: WizardProps) {
   const [step, setStep] = useState<Step>(props.mode === 'edit' ? 'days' : 'structure');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  /** Qué se cambió al adaptar un plan al equipamiento (se muestra en el Paso 2). */
+  const [planAdaptations, setPlanAdaptations] = useState<PlanAdaptation[]>([]);
 
   const editSplitId = props.mode === 'edit' ? props.splitId : null;
   const guard = useUnsavedChangesGuard(isDraftDirty(draft, baseline));
@@ -62,10 +67,19 @@ export function RoutineWizard(props: WizardProps) {
     const sameStructure =
       current?.template === template &&
       (template !== 'custom' || current.days.length === customDayNames.length);
-    if (!sameStructure) store.startRoutineDraft(template, customDayNames);
+    if (!sameStructure) {
+      store.startRoutineDraft(template, customDayNames);
+      setPlanAdaptations([]);
+    }
     store.updateDraftDetails({ name });
     // El nombre del Paso 1 no cuenta como cambio: el punto de partida es el borrador recién armado.
     if (!sameStructure) store.markDraftPristine();
+    setStep('days');
+  };
+
+  const handleSelectPlan = async (planId: string): Promise<void> => {
+    const adaptations = await useRoutineStore.getState().startRoutineDraftFromPlan(planId);
+    setPlanAdaptations(adaptations);
     setStep('days');
   };
 
@@ -104,6 +118,18 @@ export function RoutineWizard(props: WizardProps) {
     return <StateView icon="alert-circle-outline" title="No se pudo abrir la rutina" message={loadError} actionLabel="Volver" onAction={() => router.back()} />;
   }
 
+  if (step === 'plan') {
+    return (
+      <>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <StepIndicator current={1} />
+          <PlanStep onSelect={handleSelectPlan} onBack={() => setStep('structure')} />
+        </ScrollView>
+        {unsavedDialog}
+      </>
+    );
+  }
+
   if (step === 'structure') {
     return (
       <>
@@ -112,6 +138,7 @@ export function RoutineWizard(props: WizardProps) {
           <StructureStep
             initial={draft ? { template: draft.template, name: draft.name, dayCount: draft.days.length } : undefined}
             onContinue={handleContinue}
+            onPickPlan={props.mode === 'new' ? () => setStep('plan') : undefined}
           />
         </ScrollView>
         {unsavedDialog}
@@ -127,6 +154,7 @@ export function RoutineWizard(props: WizardProps) {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {props.mode === 'new' && <StepIndicator current={2} />}
+        <PlanAdaptationNotice adaptations={planAdaptations} />
         <DaysStep draft={draft} />
       </ScrollView>
 

@@ -17,7 +17,7 @@ la app funciona 100% offline y la nube es un respaldo.
 - ✅ Tests de repositorios contra SQLite en memoria.
 
 ## Iteración 2 — Catálogo de ejercicios 🟡
-- ✅ Catálogo base (46 ejercicios) con filtro por grupo muscular y búsqueda sin tildes.
+- ✅ Catálogo base (74 ejercicios, con guía de técnica cada uno) con filtro por grupo muscular y búsqueda sin tildes.
 - ⬜ Pantalla para crear ejercicios propios (el repositorio ya lo soporta).
 
 ## Iteración 3 — Constructor de rutinas (Splits) ✅
@@ -39,6 +39,8 @@ la app funciona 100% offline y la nube es un respaldo.
 - ✅ Superseries: se arman en la rutina y en la sesión no hay descanso hasta el último del grupo.
 - ✅ RPE opcional por serie (se activa en Ajustes).
 - ✅ Vista previa del día: duración estimada, distribución muscular y calentamiento automático opcional.
+- ✅ Planes predefinidos (9, desde principiante hasta hipertrofia de 5 días, en gimnasio, casa con mancuernas y sin equipamiento),
+  adaptados al equipamiento y las lesiones del perfil (`src/data/planTemplates.ts`, `src/utils/planBuilder.ts`).
 - ✅ Reemplazos según el equipamiento disponible y avisos por lesión (`src/data/trainingConstraints.ts`).
 - ✅ Peso inicial estimado para ejercicios nuevos (coeficientes propios por ejercicio, sexo y experiencia; `src/data/startingLoadCoefficients.ts`).
 
@@ -80,4 +82,4 @@ la app funciona 100% offline y la nube es un respaldo.
 ## Después (backlog)
 - Deload automático tras varias sesiones sin progresar.
 - Progresión basada en RPE.
-- Plantillas con ejercicios precargados, exportar a CSV.
+- Exportar a CSV.

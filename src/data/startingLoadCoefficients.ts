@@ -93,6 +93,24 @@ const COEFFICIENTS: Readonly<Record<number, StartingLoadCoefficient>> = {
   // Core y cuerpo completo
   39: c(0.4, 0.6, 0.25, 0.4), // Crunch en polea
   42: c(1.25, 1.6, 0.9, 1.2, BAR), // Peso muerto convencional
+  // Ampliación del catálogo (fase 7)
+  48: c(0.28, 0.4, 0.15, 0.22), // Press de banca con mancuernas (por mancuerna)
+  49: c(0.1, 0.15, 0.06, 0.09), // Aperturas con mancuernas (por mancuerna)
+  50: c(0.3, 0.45, 0.18, 0.28), // Aperturas en máquina
+  52: c(0.6, 0.85, 0.4, 0.55), // Remo en máquina
+  53: c(0.17, 0.24, 0.09, 0.14), // Press Arnold (por mancuerna)
+  56: c(0.07, 0.1, 0.04, 0.06), // Patada de tríceps (por mancuerna)
+  57: c(0.15, 0.22, 0.09, 0.14), // Extensión sobre la cabeza con mancuerna (una mancuerna)
+  59: c(0.1, 0.15, 0.05, 0.09), // Curl inclinado (por mancuerna)
+  60: c(0.3, 0.45, 0.2, 0.3), // Sentadilla goblet (una mancuerna)
+  61: c(0.2, 0.3, 0.12, 0.18), // Zancadas con mancuernas (por mancuerna)
+  63: c(0.3, 0.42, 0.2, 0.3), // Peso muerto rumano con mancuernas (por mancuerna)
+  65: c(0.35, 0.55, 0.3, 0.5), // Hip thrust con mancuerna (una mancuerna)
+  66: c(0.17, 0.25, 0.1, 0.16), // Subida al banco (por mancuerna)
+  67: c(0.2, 0.3, 0.12, 0.2), // Elevación de talones con mancuernas (por mancuerna)
+  68: c(0.12, 0.18, 0.1, 0.16), // Patada de glúteo en polea
+  72: c(0.2, 0.3, 0.12, 0.2), // Swing con kettlebell (una kettlebell)
+  73: c(0.45, 0.65, 0.28, 0.4), // Press de hombros en máquina
 };
 
 const BY_ID: ReadonlyMap<string, StartingLoadCoefficient> = new Map(

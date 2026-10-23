@@ -28,17 +28,17 @@ const id = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).padS
  */
 const INJURY_CAUTIONS: Readonly<Record<Injury, readonly number[]>> = {
   // Carga axial y flexión de tronco cargada.
-  back: [10, 13, 27, 32, 42, 43, 45],
+  back: [10, 13, 27, 32, 42, 43, 45, 63, 72],
   // Flexión profunda o extensión cargada de rodilla.
-  knee: [27, 29, 30, 31],
+  knee: [27, 29, 30, 31, 60, 61, 62, 66],
   // Flexión profunda de cadera cargada.
-  hip: [27, 31, 42],
+  hip: [27, 31, 42, 60, 62],
   // Brazos por encima de la cabeza y estiramiento con carga en posición extrema.
-  shoulder: [1, 3, 6, 12, 13, 14, 25, 43],
+  shoulder: [1, 3, 6, 12, 13, 14, 25, 43, 47, 48, 53, 54, 55, 57, 73],
   // Extensión de codo con carga y agarres que tensan el codo.
-  elbow: [6, 20, 22, 24, 25, 26],
+  elbow: [6, 20, 22, 24, 25, 26, 55, 56, 57, 58],
   // Barra recta y apoyo sobre las muñecas.
-  wrist: [1, 6, 20, 24, 26, 41],
+  wrist: [1, 6, 20, 24, 26, 41, 47, 54, 55, 58, 70],
 };
 
 const CAUTIONS_BY_ID: ReadonlyMap<string, Injury[]> = (() => {

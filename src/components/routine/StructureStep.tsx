@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -28,10 +29,12 @@ export interface StructureSelection {
 interface StructureStepProps {
   initial?: { template: SplitTemplateKey; name: string; dayCount: number };
   onContinue: (selection: StructureSelection) => void;
+  /** Abre la lista de planes predefinidos (solo al crear una rutina nueva). */
+  onPickPlan?: () => void;
 }
 
 /** Paso 1: plantilla base + nombre del split. */
-export function StructureStep({ initial, onContinue }: StructureStepProps) {
+export function StructureStep({ initial, onContinue, onPickPlan }: StructureStepProps) {
   const { colors } = useTheme();
   const [template, setTemplate] = useState<SplitTemplateKey>(initial?.template ?? 'upper_lower_4');
   const [name, setName] = useState(initial?.name ?? SPLIT_TEMPLATES.upper_lower_4.name);
@@ -48,7 +51,22 @@ export function StructureStep({ initial, onContinue }: StructureStepProps) {
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.heading, { color: colors.text }]}>Elegí la estructura</Text>
+      {onPickPlan && (
+        <Card onPress={onPickPlan} accessibilityLabel="Empezar desde un plan predefinido">
+          <View style={styles.row}>
+            <Ionicons name="sparkles-outline" size={22} color={colors.primary} />
+            <View style={styles.planText}>
+              <Text style={[styles.templateName, { color: colors.text }]}>Empezar desde un plan</Text>
+              <Text style={[styles.caption, { color: colors.textMuted }]}>
+                Rutinas ya armadas, adaptadas a tu equipamiento. Después las editás como quieras.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+          </View>
+        </Card>
+      )}
+
+      <Text style={[styles.heading, { color: colors.text }]}>O elegí la estructura</Text>
       <Text style={[styles.caption, { color: colors.textMuted }]}>
         Se crean los días automáticamente. En el siguiente paso asignás los ejercicios.
       </Text>
@@ -111,5 +129,6 @@ const styles = StyleSheet.create({
   caption: { fontSize: fontSize.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   templateName: { flex: 1, fontSize: fontSize.md, fontWeight: '700' },
+  planText: { flex: 1 },
   customDays: { alignItems: 'flex-start', marginTop: spacing.xs },
 });
