@@ -55,6 +55,8 @@ function RootLayout() {
     <>
       <Stack
         screenOptions={{
+          // Las pantallas dibujan su propio ScreenHeader (título grande, "Volver"), como en v0.
+          headerShown: false,
           headerStyle: { backgroundColor: colors.background },
           headerShadowVisible: false,
           headerTitleStyle: { fontFamily: fontFamily.bold, color: colors.text },
@@ -68,15 +70,15 @@ function RootLayout() {
         </Stack.Protected>
         <Stack.Protected guard={!needsOnboarding}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="workout" options={{ title: 'Sesión en curso', headerBackTitle: 'Inicio' }} />
-          <Stack.Screen name="settings" options={{ title: 'Ajustes', headerBackTitle: 'Inicio' }} />
-          <Stack.Screen name="import" options={{ title: 'Importar historial', headerBackTitle: 'Ajustes' }} />
-          <Stack.Screen name="ranks" options={{ title: 'Rangos de fuerza', headerBackTitle: 'Historial' }} />
-          <Stack.Screen name="body-weight" options={{ title: 'Tu peso', headerBackTitle: 'Ajustes' }} />
-          <Stack.Screen name="exercise/[id]" options={{ title: 'Ejercicio', headerBackTitle: 'Volver' }} />
-          <Stack.Screen name="session/[id]" options={{ title: 'Sesión', headerBackTitle: 'Volver' }} />
+          <Stack.Screen name="workout" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="import" />
+          <Stack.Screen name="ranks" />
+          <Stack.Screen name="body-weight" />
+          <Stack.Screen name="exercise/[id]" />
+          <Stack.Screen name="session/[id]" />
         </Stack.Protected>
-        <Stack.Screen name="account" options={{ title: 'Cuenta', presentation: 'modal' }} />
+        <Stack.Screen name="account" options={{ title: 'Cuenta', presentation: 'modal', headerShown: true }} />
       </Stack>
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </>

@@ -81,17 +81,17 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  md: { minHeight: 46, paddingHorizontal: spacing.lg },
-  lg: { minHeight: 56, paddingHorizontal: spacing.xl },
+  md: { minHeight: 44, paddingHorizontal: spacing.lg },
+  lg: { minHeight: 48, paddingHorizontal: 20 },
   fullWidth: { alignSelf: 'stretch' },
   content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  title: { fontSize: fontSize.md, fontWeight: '700' },
-  titleLg: { fontSize: fontSize.lg },
+  title: { fontSize: fontSize.sm, fontWeight: '600' },
+  titleLg: { fontSize: 15, fontWeight: '700' },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   disabled: { opacity: 0.5 },
 });

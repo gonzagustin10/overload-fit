@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, type PressableProps } from 'react-native';
 
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { radius, useTheme } from '../../theme/theme';
 import { Text } from './Text';
 
 interface ChipProps extends Pick<PressableProps, 'onLongPress' | 'delayLongPress' | 'accessibilityActions' | 'onAccessibilityAction' | 'accessibilityHint'> {
@@ -23,7 +23,7 @@ export function Chip({ label, selected = false, onPress, ...pressableProps }: Ch
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: selected ? colors.primary : colors.surfaceMuted,
+          backgroundColor: selected ? colors.primary : colors.surface,
           borderColor: selected ? colors.primary : colors.border,
         },
         pressed && styles.pressed,
@@ -38,9 +38,10 @@ const styles = StyleSheet.create({
   chip: {
     borderRadius: radius.pill,
     borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
   },
-  label: { fontSize: fontSize.sm, fontWeight: '600' },
+  label: { fontSize: 13, fontWeight: '600' },
   pressed: { opacity: 0.8 },
 });
