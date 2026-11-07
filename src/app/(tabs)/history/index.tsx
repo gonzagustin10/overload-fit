@@ -4,21 +4,26 @@ import { useCallback, useMemo, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { ConsistencyCalendar } from '../../../components/history/ConsistencyCalendar';
+import { EmptyHistory } from '../../../components/history/EmptyHistory';
 import { StreakCard } from '../../../components/history/StreakCard';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
+import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { SectionTitle } from '../../../components/ui/SectionTitle';
 import { StateView } from '../../../components/ui/StateView';
+import { Text } from '../../../components/ui/Text';
 import { useSessionRecords } from '../../../hooks/useSessionRecords';
 import { useHistoryStore } from '../../../store/useHistoryStore';
 import { useProfileStore } from '../../../store/useProfileStore';
 import { fontSize, radius, spacing, useTheme } from '../../../theme/theme';
 import type { WorkoutDetail } from '../../../types/types';
-import { formatKg, formatShortDate, minutesBetween } from '../../../utils/format';
+import { countTrainingDaysInMonth, monthOf, type MonthRef } from '../../../utils/consistency';
 import { toLocalDate } from '../../../utils/dates';
+import { formatKg, formatShortDate, minutesBetween } from '../../../utils/format';
+import { capitalizeDate, formatMinutes } from '../../../utils/historyFormat';
 import { computeStreak } from '../../../utils/streak';
 import { calculateSessionMetrics } from '../../../utils/workoutMetrics';
-import { Text } from '../../../components/ui/Text';
 
 function summarize(workout: WorkoutDetail) {
   let workingSets = 0;
@@ -33,6 +38,22 @@ function summarize(workout: WorkoutDetail) {
     volumeKg,
     minutes: workout.finishedAt ? minutesBetween(workout.startedAt, workout.finishedAt) : 0,
   };
+}
+
+/** Botón "Importar" del encabezado (h-11, ícono 16, texto 14 semibold naranja). */
+function ImportAction() {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Importar historial desde otra app"
+      onPress={() => router.push('/import')}
+      style={({ pressed }) => [styles.importAction, pressed && { opacity: 0.6 }]}
+    >
+      <Ionicons name="cloud-upload-outline" size={16} color={colors.primary} />
+      <Text style={[styles.importText, { color: colors.primary }]}>Importar</Text>
+    </Pressable>
+  );
 }
 
 export default function HistoryScreen() {
@@ -54,6 +75,13 @@ export default function HistoryScreen() {
   const sessionRecords = useSessionRecords(workouts, recordsSignature);
   const recordCounts = useMemo(() => new Map([...sessionRecords].map(([id, byExercise]) => [id, byExercise.size])), [sessionRecords]);
   const handleLoadMore = useCallback(() => void loadMore(), [loadMore]);
+
+  // Subtítulo "N sesiones en <mes>": sigue al mes que se mira en el calendario.
+  const today = toLocalDate();
+  const [month, setMonth] = useState<MonthRef>(() => monthOf(today));
+  const monthCount = countTrainingDaysInMonth(trainingDays, month, today);
+  const monthName = new Date(month.year, month.month, 1).toLocaleDateString('es-AR', { month: 'long' });
+  const subtitle = `${monthCount} ${monthCount === 1 ? 'sesión' : 'sesiones'} en ${monthName}`;
 
   /** Sesión a borrar, o 'all' para borrar todo el historial. */
   const [toDelete, setToDelete] = useState<WorkoutDetail | 'all' | null>(null);
@@ -82,44 +110,51 @@ export default function HistoryScreen() {
     const { workingSets, volumeKg, minutes } = summarize(item);
     const prs = recordCounts.get(item.id) ?? 0;
     return (
-      <Card
-        onPress={() => router.push({ pathname: '/session/[id]', params: { id: item.id } })}
-        accessibilityLabel={`${item.splitDayName}, ${formatShortDate(item.startedAt)}. Ver detalle`}
-      >
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text style={[styles.date, { color: colors.textMuted }]}>{formatShortDate(item.startedAt)}</Text>
-            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
-              {item.splitDayName}
-            </Text>
-          </View>
-          {prs > 0 && (
-            <View style={[styles.prBadge, { backgroundColor: colors.primaryMuted }]} accessible accessibilityLabel={`${prs} ${prs === 1 ? 'ejercicio con récord' : 'ejercicios con récord'}`}>
-              <Ionicons name="trophy" size={12} color={colors.primaryStrong} />
-              <Text mono style={[styles.prText, { color: colors.primaryStrong }]}>
-                {prs} PR
+      <View style={styles.item}>
+        <Card
+          style={styles.panel}
+          onPress={() => router.push({ pathname: '/session/[id]', params: { id: item.id } })}
+          accessibilityLabel={`${item.splitDayName}, ${formatShortDate(item.startedAt)}. Ver detalle`}
+        >
+          <View style={styles.header}>
+            <View style={styles.headerText}>
+              <Text style={[styles.date, { color: colors.textMuted }]}>{capitalizeDate(formatShortDate(item.startedAt))}</Text>
+              <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+                {item.splitDayName}
               </Text>
             </View>
-          )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Borrar sesión ${item.splitDayName}`}
-            hitSlop={8}
-            onPress={() => setToDelete(item)}
-            style={styles.iconButton}
-          >
-            <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
-          </Pressable>
-        </View>
-        <View style={styles.stats}>
-          <Stat icon="time-outline" label="Duración" value={`${minutes} min`} />
-          <Stat icon="layers-outline" label="Series" value={String(workingSets)} />
-          <Stat icon="barbell-outline" label="Volumen" value={formatKg(volumeKg, unit)} />
-        </View>
-        <Text style={[styles.exercises, { color: colors.text }]} numberOfLines={1}>
-          {item.exercises.map((g) => g.exercise.name).join(' · ')}
-        </Text>
-      </Card>
+            {prs > 0 && (
+              <View
+                style={[styles.prBadge, { backgroundColor: colors.successMuted }]}
+                accessible
+                accessibilityLabel={`${prs} ${prs === 1 ? 'ejercicio con récord' : 'ejercicios con récord'}`}
+              >
+                <Ionicons name="trophy" size={14} color={colors.success} />
+                <Text mono style={[styles.prText, { color: colors.success }]}>
+                  {prs} {prs === 1 ? 'PR' : 'PRs'}
+                </Text>
+              </View>
+            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Borrar sesión ${item.splitDayName}`}
+              hitSlop={12}
+              onPress={() => setToDelete(item)}
+              style={styles.iconButton}
+            >
+              <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
+            </Pressable>
+          </View>
+          <View style={styles.stats}>
+            <Stat icon="time-outline" label="Duración" value={formatMinutes(minutes)} />
+            <Stat icon="barbell-outline" label="Volumen" value={formatKg(volumeKg, unit)} />
+            <Stat icon="layers-outline" label="Series" value={`${workingSets} series`} />
+          </View>
+          <Text style={[styles.exercises, { color: colors.text }]} numberOfLines={1}>
+            {item.exercises.map((g) => g.exercise.name).join(' · ')}
+          </Text>
+        </Card>
+      </View>
     );
   };
 
@@ -134,29 +169,42 @@ export default function HistoryScreen() {
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
-          workouts.length > 0 ? (
-            <View style={styles.listHeader}>
-              <StreakCard streak={computeStreak(trainingDays, toLocalDate())} />
+          <>
+            <ScreenHeader title="Historial" subtitle={subtitle} action={<ImportAction />} />
+            <View style={styles.headerBlock}>
+              <StreakCard streak={computeStreak(trainingDays, today)} />
+              {error && workouts.length > 0 && <Text style={[styles.exercises, { color: colors.danger }]}>{error}</Text>}
               <ConsistencyCalendar
                 trainingDays={trainingDays}
                 workouts={workouts}
                 hasMore={hasMore}
                 onLoadMore={handleLoadMore}
                 recordCounts={recordCounts}
+                onMonthChange={setMonth}
               />
-              <Card onPress={() => router.push('/ranks')} accessibilityLabel="Rangos de fuerza. Ver tu nivel en cada ejercicio y músculo">
-                <View style={styles.header}>
-                  <View style={[styles.rankIcon, { backgroundColor: colors.primaryMuted }]}>
-                    <Ionicons name="shield-half-outline" size={22} color={colors.primaryStrong} />
-                  </View>
-                  <View style={styles.rankText}>
-                    <Text style={[styles.title, { color: colors.text }]}>Rangos de fuerza</Text>
-                    <Text style={[styles.caption, { color: colors.textMuted }]}>Tu nivel en cada ejercicio y músculo</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              <View>
+                <SectionTitle>Sesiones recientes</SectionTitle>
+              </View>
+            </View>
+          </>
+        }
+        ListFooterComponent={
+          <View style={styles.footer}>
+            {isLoadingMore && <ActivityIndicator color={colors.primary} />}
+            {/* Secundario (no está en v0, se conserva): rangos y borrar historial. */}
+            <Card onPress={() => router.push('/ranks')} accessibilityLabel="Rangos de fuerza. Ver tu nivel en cada ejercicio y músculo">
+              <View style={styles.header}>
+                <View style={[styles.rankIcon, { backgroundColor: colors.primaryMuted }]}>
+                  <Ionicons name="shield-half-outline" size={22} color={colors.primaryStrong} />
                 </View>
-              </Card>
-              {error && <Text style={[styles.exercises, { color: colors.danger }]}>{error}</Text>}
+                <View style={styles.headerText}>
+                  <Text style={[styles.title, { color: colors.text }]}>Rangos de fuerza</Text>
+                  <Text style={[styles.caption, { color: colors.textMuted }]}>Tu nivel en cada ejercicio y músculo</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </View>
+            </Card>
+            {workouts.length > 0 && (
               <Button
                 title="Borrar historial"
                 icon="trash-outline"
@@ -164,25 +212,24 @@ export default function HistoryScreen() {
                 onPress={() => setToDelete('all')}
                 style={styles.clearAll}
               />
-            </View>
-          ) : null
+            )}
+          </View>
         }
-        ListFooterComponent={isLoadingMore ? <ActivityIndicator color={colors.primary} /> : null}
         ListEmptyComponent={
           isLoading ? null : error ? (
-            <StateView
-              icon="alert-circle-outline"
-              title="No se pudo cargar el historial"
-              message={error}
-              actionLabel="Reintentar"
-              onAction={refresh}
-            />
+            <View style={styles.item}>
+              <StateView
+                icon="alert-circle-outline"
+                title="No se pudo cargar el historial"
+                message={error}
+                actionLabel="Reintentar"
+                onAction={refresh}
+              />
+            </View>
           ) : (
-            <StateView
-              icon="time-outline"
-              title="Todavía no hay entrenamientos"
-              message="Cuando finalices tu primera sesión la vas a ver acá."
-            />
+            <View style={styles.item}>
+              <EmptyHistory onImport={() => router.push('/import')} />
+            </View>
           )
         }
       />
@@ -217,21 +264,27 @@ function Stat({ icon, label, value }: { icon: ComponentProps<typeof Ionicons>['n
 }
 
 const styles = StyleSheet.create({
-  list: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
-  listHeader: { gap: spacing.md },
-  rankText: { flex: 1 },
+  list: { paddingBottom: spacing.xl, flexGrow: 1 },
+  /** space-y-5 px-4 de v0. */
+  headerBlock: { paddingHorizontal: spacing.lg, gap: 20 },
+  /** space-y-2.5 entre sesiones. */
+  item: { paddingHorizontal: spacing.lg, paddingBottom: 10 },
+  panel: { gap: 0 },
+  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.md },
+  importAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.sm, borderRadius: radius.md },
+  importText: { fontSize: fontSize.sm, fontWeight: '600' },
   rankIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   clearAll: { alignSelf: 'flex-end' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  headerText: { flex: 1, gap: 2 },
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  headerText: { flex: 1, minWidth: 0 },
+  iconButton: { width: 24, height: 28, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: fontSize.md, fontWeight: '700' },
-  date: { fontSize: fontSize.xs, fontWeight: '600', textTransform: 'capitalize' },
-  stats: { flexDirection: 'row', gap: spacing.lg },
+  date: { fontSize: fontSize.xs, fontWeight: '600' },
+  stats: { flexDirection: 'row', gap: spacing.lg, marginTop: spacing.sm },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  statValue: { fontSize: fontSize.xs },
-  exercises: { fontSize: 13 },
+  statValue: { fontSize: fontSize.xs, fontWeight: '500' },
+  exercises: { fontSize: 13, marginTop: spacing.sm },
   caption: { fontSize: fontSize.sm },
-  prBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
-  prText: { fontSize: 11, fontWeight: '700' },
+  prBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  prText: { fontSize: fontSize.xs, fontWeight: '700' },
 });

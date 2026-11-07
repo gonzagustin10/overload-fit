@@ -43,58 +43,67 @@ export function DoneStep({ summary, onViewHistory, onRestart }: { summary: Impor
   const { colors } = useTheme();
   const hasProblems = summary.failedWorkouts > 0 || summary.cancelled;
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.badgeWrap}>
-        <View style={[styles.badge, { backgroundColor: hasProblems ? colors.danger : colors.success }]}>
-          <Ionicons name={hasProblems ? 'alert' : 'checkmark'} size={36} color={colors.background} />
-        </View>
-      </View>
-      <Text style={[styles.heading, { color: colors.text }]}>
-        {summary.cancelled ? 'Importación cancelada' : summary.failedWorkouts > 0 ? 'Importación incompleta' : '¡Listo!'}
+  const details = (
+    <Card>
+      <Text style={[styles.label, { color: colors.text }]}>
+        {summary.importedWorkouts} {summary.importedWorkouts === 1 ? 'entrenamiento importado' : 'entrenamientos importados'} ({summary.importedSets} series)
       </Text>
-
-      <Card>
-        <Text style={[styles.label, { color: colors.text }]}>
-          {summary.importedWorkouts} {summary.importedWorkouts === 1 ? 'entrenamiento importado' : 'entrenamientos importados'} ({summary.importedSets} series)
+      {summary.createdExercises > 0 && (
+        <Text style={[styles.caption, { color: colors.text }]}>
+          {summary.createdExercises} {summary.createdExercises === 1 ? 'ejercicio propio creado' : 'ejercicios propios creados'}.
         </Text>
-        {summary.createdExercises > 0 && (
-          <Text style={[styles.caption, { color: colors.text }]}>
-            {summary.createdExercises} {summary.createdExercises === 1 ? 'ejercicio propio creado' : 'ejercicios propios creados'}.
-          </Text>
-        )}
-        {summary.skippedExercises.length > 0 && (
-          <Text style={[styles.caption, { color: colors.textMuted }]}>
-            Omitidos ({summary.skippedSets > 0 ? `${summary.skippedSets} series` : 'sin series'}): {summary.skippedExercises.join(', ')}.
-          </Text>
-        )}
-        {summary.emptyWorkouts > 0 && (
-          <Text style={[styles.caption, { color: colors.textMuted }]}>
-            {summary.emptyWorkouts} {summary.emptyWorkouts === 1 ? 'entrenamiento no se guardó' : 'entrenamientos no se guardaron'} porque no quedó ninguna serie.
-          </Text>
-        )}
-        {summary.failedWorkouts > 0 && (
-          <Text style={[styles.caption, { color: colors.danger }]}>
-            {summary.failedWorkouts} no se pudieron guardar{summary.firstError ? ` (${summary.firstError})` : ''}. Volvé a importar el mismo archivo para reintentar: lo ya guardado no se duplica.
-          </Text>
-        )}
-      </Card>
-
-      {summary.importedWorkouts > 0 && (
+      )}
+      {summary.skippedExercises.length > 0 && (
         <Text style={[styles.caption, { color: colors.textMuted }]}>
+          Omitidos ({summary.skippedSets > 0 ? `${summary.skippedSets} series` : 'sin series'}): {summary.skippedExercises.join(', ')}.
+        </Text>
+      )}
+      {summary.emptyWorkouts > 0 && (
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          {summary.emptyWorkouts} {summary.emptyWorkouts === 1 ? 'entrenamiento no se guardó' : 'entrenamientos no se guardaron'} porque no quedó ninguna serie.
+        </Text>
+      )}
+      {summary.failedWorkouts > 0 && (
+        <Text style={[styles.caption, { color: colors.danger }]}>
+          {summary.failedWorkouts} no se pudieron guardar{summary.firstError ? ` (${summary.firstError})` : ''}. Volvé a importar el mismo archivo para reintentar: lo ya guardado no se duplica.
+        </Text>
+      )}
+    </Card>
+  );
+
+  return (
+    <View style={styles.done}>
+      <View style={[styles.badge, { backgroundColor: hasProblems ? colors.danger : colors.success }]}>
+        <Ionicons name={hasProblems ? 'alert-circle-outline' : 'checkmark-circle-outline'} size={32} color={colors.background} />
+      </View>
+      <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
+        {summary.cancelled ? 'Importación cancelada' : summary.failedWorkouts > 0 ? 'Importación incompleta' : '¡Importación completa!'}
+      </Text>
+      {summary.importedWorkouts > 0 && (
+        <Text style={[styles.doneText, { color: colors.textMuted }]}>
+          Sumamos {summary.importedWorkouts} {summary.importedWorkouts === 1 ? 'sesión' : 'sesiones'} a tu historial y recalculamos tus PRs y rangos.
+        </Text>
+      )}
+      {/* Si algo falló, el detalle va antes del botón para que no se pase por alto. */}
+      {hasProblems && <View style={styles.doneButton}>{details}</View>}
+      <Button title="Ver historial" size="lg" fullWidth onPress={onViewHistory} style={styles.doneButton} />
+      <Button title="Importar otro archivo" variant="secondary" fullWidth onPress={onRestart} />
+      {!hasProblems && <View style={styles.doneButton}>{details}</View>}
+      {summary.importedWorkouts > 0 && (
+        <Text style={[styles.doneText, { color: colors.textMuted }]}>
           Tus pesos sugeridos ya parten de este historial, y se respaldan en la nube si tenés cuenta.
         </Text>
       )}
-      <Button title="Ver historial" icon="time-outline" size="lg" fullWidth onPress={onViewHistory} />
-      <Button title="Importar otro archivo" variant="secondary" fullWidth onPress={onRestart} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { gap: spacing.md, alignItems: 'stretch' },
-  heading: { fontSize: fontSize.xl, fontWeight: '800', textAlign: 'center' },
-  badgeWrap: { alignItems: 'center', paddingTop: spacing.lg },
+  done: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
+  doneButton: { alignSelf: 'stretch', marginTop: spacing.md },
+  heading: { fontSize: fontSize.xl, fontWeight: '700', textAlign: 'center' },
+  doneText: { fontSize: fontSize.sm, textAlign: 'center' },
   badge: { width: 64, height: 64, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   caption: { fontSize: fontSize.sm },
   label: { fontSize: fontSize.md, fontWeight: '700' },

@@ -5,25 +5,28 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { ImportSource } from '../../utils/import/types';
 import { Card } from '../ui/Card';
+import { SectionTitle } from '../ui/SectionTitle';
 import { Text } from '../ui/Text';
 
-const SOURCES: readonly { source: ImportSource; name: string; steps: readonly string[] }[] = [
-  {
-    source: 'hevy',
-    name: 'Hevy',
-    steps: [
-      'Abrí Hevy y andá a tu Perfil → Ajustes (⚙).',
-      'Entrá en "Exportar e importar datos" y tocá "Exportar datos".',
-      'Elegí exportar tus entrenamientos y guardá el archivo CSV en el teléfono (o en Drive).',
-    ],
-  },
+const SOURCES: readonly { source: ImportSource; name: string; desc: string; steps: readonly string[] }[] = [
   {
     source: 'strong',
     name: 'Strong',
+    desc: 'Ajustes → Exportar datos',
     steps: [
       'Abrí Strong y andá a tu Perfil → Ajustes (⚙).',
       'Tocá la opción para exportar los datos de Strong.',
       'Guardá el archivo CSV en el teléfono (o en Drive).',
+    ],
+  },
+  {
+    source: 'hevy',
+    name: 'Hevy',
+    desc: 'Perfil → Exportar entrenamientos',
+    steps: [
+      'Abrí Hevy y andá a tu Perfil → Ajustes (⚙).',
+      'Entrá en "Exportar e importar datos" y tocá "Exportar datos".',
+      'Elegí exportar tus entrenamientos y guardá el archivo CSV en el teléfono (o en Drive).',
     ],
   },
 ];
@@ -34,38 +37,65 @@ interface SourceStepProps {
   onChoose: (source: ImportSource) => void;
 }
 
-/** Paso 1: de qué app venís y cómo exportar el historial. */
+/** Paso 1 (igual a v0): origen, zona punteada para elegir el CSV; abajo, cómo exportar. */
 export function SourceStep({ busy, error, onChoose }: SourceStepProps) {
   const { colors } = useTheme();
   const [source, setSource] = useState<ImportSource>('strong');
   const current = SOURCES.find((s) => s.source === source) ?? SOURCES[0]!;
   return (
     <View style={styles.container}>
-      <Text style={[styles.heading, { color: colors.text }]}>Importá tu historial</Text>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>
-        Traé tus entrenamientos anteriores para que la app sugiera tus pesos desde el primer día. Elegí la app de la que venís.
-      </Text>
-
-      <View style={styles.sources} accessibilityRole="radiogroup" accessibilityLabel="App de origen">
-        {SOURCES.map(({ source: id, name: label }) => {
-          const active = id === source;
-          return (
-            <Pressable
-              key={id}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: active }}
-              onPress={() => setSource(id)}
-              style={[
-                styles.sourceOption,
-                { backgroundColor: colors.surface, borderColor: active ? colors.primary : colors.border },
-              ]}
-            >
-              <Text style={[styles.name, { color: colors.text }]}>{label}</Text>
-            </Pressable>
-          );
-        })}
+      <View>
+        <SectionTitle>Origen</SectionTitle>
+        <View style={styles.sources} accessibilityRole="radiogroup" accessibilityLabel="App de origen">
+          {SOURCES.map(({ source: id, name, desc }) => {
+            const active = id === source;
+            return (
+              <Pressable
+                key={id}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: active }}
+                onPress={() => setSource(id)}
+                style={[styles.sourceOption, { backgroundColor: colors.surface, borderColor: active ? colors.primary : 'transparent' }]}
+              >
+                <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
+                <Text style={[styles.desc, { color: colors.textMuted }]}>{desc}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Elegí tu archivo CSV"
+        accessibilityState={{ disabled: busy, busy }}
+        disabled={busy}
+        onPress={() => onChoose(source)}
+        style={({ pressed }) => [
+          styles.dropZone,
+          { borderColor: colors.border, backgroundColor: pressed ? colors.primaryMuted : `${colors.surface}80`, opacity: busy ? 0.6 : 1 },
+        ]}
+      >
+        <View style={[styles.iconBox, { backgroundColor: colors.primaryMuted }]}>
+          {busy ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <Ionicons name="cloud-upload-outline" size={28} color={colors.primaryStrong} />
+          )}
+        </View>
+        <View style={styles.dropTexts}>
+          <Text style={[styles.dropTitle, { color: colors.text }]}>Elegí tu archivo CSV</Text>
+          <Text style={[styles.desc2, { color: colors.textMuted }]}>Tocá para buscarlo en tu teléfono</Text>
+        </View>
+      </Pressable>
+
+      {error && (
+        <Text style={[styles.desc2, { color: colors.danger }]} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      )}
+
+      {/* Secundario (no está en v0, se conserva): cómo exportar y aviso de que no se pisa nada. */}
       <Card>
         <Text style={[styles.label, { color: colors.text }]}>Cómo exportar desde {current.name}</Text>
         {current.steps.map((step, i) => (
@@ -75,39 +105,11 @@ export function SourceStep({ busy, error, onChoose }: SourceStepProps) {
                 {i + 1}
               </Text>
             </View>
-            <Text style={[styles.caption, styles.stepText, { color: colors.text }]}>{step}</Text>
+            <Text style={[styles.desc2, styles.stepText, { color: colors.text }]}>{step}</Text>
           </View>
         ))}
       </Card>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Tocá para elegir un archivo CSV"
-        accessibilityState={{ disabled: busy, busy }}
-        disabled={busy}
-        onPress={() => onChoose(source)}
-        style={({ pressed }) => [
-          styles.dropZone,
-          { borderColor: colors.primary, backgroundColor: pressed ? colors.primaryMuted : colors.surface, opacity: busy ? 0.6 : 1 },
-        ]}
-      >
-        {busy ? (
-          <ActivityIndicator color={colors.primary} />
-        ) : (
-          <View style={[styles.iconBox, { backgroundColor: colors.primaryMuted }]}>
-            <Ionicons name="cloud-upload-outline" size={26} color={colors.primaryStrong} />
-          </View>
-        )}
-        <Text style={[styles.dropTitle, { color: colors.text }]}>Tocá para elegir un archivo CSV</Text>
-        <Text style={[styles.caption, { color: colors.textMuted }]}>Exportación de {current.name}</Text>
-      </Pressable>
-
-      {error && (
-        <Text style={[styles.caption, { color: colors.danger }]} accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      )}
-      <Text style={[styles.caption, { color: colors.textMuted }]}>
+      <Text style={[styles.hint, { color: colors.textMuted }]}>
         No se borra ni se modifica nada de lo que ya tenés: solo se agregan sesiones nuevas. Antes de guardar vas a ver un resumen.
       </Text>
     </View>
@@ -115,27 +117,27 @@ export function SourceStep({ busy, error, onChoose }: SourceStepProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.md },
-  heading: { fontSize: fontSize.xl, fontWeight: '800' },
-  caption: { fontSize: fontSize.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  name: { fontSize: fontSize.lg, fontWeight: '700' },
+  /** space-y-5 de v0. */
+  container: { gap: 20 },
+  name: { fontSize: fontSize.md, fontWeight: '700' },
+  desc: { fontSize: fontSize.xs },
+  desc2: { fontSize: fontSize.sm },
+  hint: { fontSize: fontSize.xs },
   label: { fontSize: fontSize.md, fontWeight: '700' },
   sources: { flexDirection: 'row', gap: spacing.sm },
-  sourceOption: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, borderWidth: 2, paddingVertical: spacing.md },
+  sourceOption: { flex: 1, borderRadius: radius.lg, borderWidth: 2, padding: spacing.md, gap: 2 },
   dropZone: {
-    minHeight: 160,
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    borderRadius: radius.xl,
+    gap: spacing.md,
+    borderRadius: radius.lg,
     borderWidth: 2,
     borderStyle: 'dashed',
     paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.xl,
+    paddingVertical: 40,
   },
-  dropTitle: { fontSize: fontSize.md, fontWeight: '700', textAlign: 'center' },
-  iconBox: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  dropTexts: { alignItems: 'center' },
+  dropTitle: { fontSize: fontSize.md, fontWeight: '600', textAlign: 'center' },
+  iconBox: { width: 56, height: 56, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   num: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   numText: { fontSize: 11, fontWeight: '700' },

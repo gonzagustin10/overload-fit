@@ -2,6 +2,7 @@ import {
   buildMonthGrid,
   canGoToNextMonth,
   computeConsistency,
+  countTrainingDaysInMonth,
   dayIntensity,
   groupActivityByDay,
   monthOf,
@@ -83,5 +84,14 @@ describe('heatmap mensual', () => {
     );
     expect(days.get('2026-10-01')).toEqual({ sessions: 2, volumeKg: 150 });
     expect(days.get('2026-10-02')).toEqual({ sessions: 1, volumeKg: 10 });
+  });
+});
+
+describe('countTrainingDaysInMonth', () => {
+  it('cuenta días distintos del mes, sin repetidos ni futuros', () => {
+    const days = ['2026-09-30', '2026-10-01', '2026-10-01', '2026-10-05', '2026-10-25'] as const;
+    expect(countTrainingDaysInMonth(days, { year: 2026, month: 9 }, '2026-10-23')).toBe(2);
+    expect(countTrainingDaysInMonth(days, { year: 2026, month: 8 }, '2026-10-23')).toBe(1);
+    expect(countTrainingDaysInMonth([], { year: 2026, month: 9 }, '2026-10-23')).toBe(0);
   });
 });

@@ -151,3 +151,13 @@ export function groupActivityByDay<T extends { startedAt: string; volumeKg: numb
   }
   return days;
 }
+
+/** Cantidad de días distintos con entrenamiento dentro del mes (hasta `today`, para el subtítulo "N sesiones en <mes>"). */
+export function countTrainingDaysInMonth(
+  trainingDays: readonly LocalDateString[],
+  ref: MonthRef,
+  today: LocalDateString,
+): number {
+  const prefix = firstDayOfMonth(ref).slice(0, 7);
+  return new Set(trainingDays.filter((d) => d.startsWith(prefix) && d <= today)).size;
+}

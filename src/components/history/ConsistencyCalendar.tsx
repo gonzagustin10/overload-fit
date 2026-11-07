@@ -28,11 +28,15 @@ import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
 import { Text } from '../ui/Text';
 
-const GAP = 4;
-const CELL_HEIGHT = 44;
-const WEEKDAY_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-/** Opacidad (hex) del color de acento por intensidad 1–4. */
-const INTENSITY_ALPHA: Readonly<Record<Intensity, string>> = { 0: '', 1: '55', 2: '88', 3: 'BB', 4: 'FF' };
+/** gap-1.5 de v0. */
+const GAP = 6;
+/** Igual que v0: L M M J V S D. */
+const WEEKDAY_LABELS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+type Level = 0 | 1 | 2 | 3;
+/** v0 tiene 4 niveles (muted, primary/30, primary/60, primary). Se pliegan los 5 niveles de dayIntensity. */
+const DISPLAY_LEVEL: Readonly<Record<Intensity, Level>> = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 3 };
+/** Opacidad (hex) del color de acento: 30 % y 60 %. */
+const LEVEL_ALPHA: Readonly<Record<Level, string>> = { 0: '', 1: '4D', 2: '99', 3: '' };
 
 interface CalendarSession {
   id: UUID;
@@ -51,13 +55,15 @@ interface ConsistencyCalendarProps {
   onLoadMore: () => void;
   /** Cantidad de ejercicios con récord por sesión (insignia de PR). */
   recordCounts?: ReadonlyMap<UUID, number>;
+  /** Avisa el mes que se está mirando (para el subtítulo "N sesiones en <mes>"). */
+  onMonthChange?: (month: MonthRef) => void;
 }
 
 const monthLabel = ({ year, month }: MonthRef): string =>
   new Date(year, month, 1).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
 
-/** Constancia: métricas por período y heatmap mensual con sus sesiones por día. */
-export function ConsistencyCalendar({ trainingDays, workouts, hasMore, onLoadMore, recordCounts }: ConsistencyCalendarProps) {
+/** Heatmap mensual (panel de v0) con sus sesiones por día y, abajo, la constancia por período. */
+export function ConsistencyCalendar({ trainingDays, workouts, hasMore, onLoadMore, recordCounts, onMonthChange }: ConsistencyCalendarProps) {
   const { colors } = useTheme();
   const unit = useProfileStore((s) => s.profile.weightUnit);
   const today = toLocalDate();
@@ -100,37 +106,24 @@ export function ConsistencyCalendar({ trainingDays, workouts, hasMore, onLoadMor
     if (hasMore && (!oldestLoaded || oldestLoaded > firstDayOfMonth(month))) onLoadMore();
   }, [hasMore, oldestLoaded, month, onLoadMore]);
 
+  useEffect(() => {
+    onMonthChange?.(month);
+  }, [month, onMonthChange]);
+
   const goTo = (delta: number) => {
     setMonth((m) => shiftMonth(m, delta));
     setSelected(null);
   };
   const daySessions = selected ? sessions.filter((s) => s.day === selected) : [];
   const selectedLoading = selected !== null && daySessions.length === 0 && hasMore;
+  const levelColor = (level: Level) => (level > 0 ? `${colors.primary}${LEVEL_ALPHA[level]}` : colors.surfaceMuted);
+  const canNext = canGoToNextMonth(month, today);
 
   return (
-    <Card>
-      <Text style={[styles.title, { color: colors.text }]}>Constancia</Text>
-      <View style={styles.chips}>
-        {CONSISTENCY_PERIODS.map((p) => (
-          <Chip key={p} label={CONSISTENCY_PERIOD_LABELS[p]} selected={p === period} onPress={() => setPeriod(p)} />
-        ))}
-      </View>
-      <Text
-        mono
-        style={[styles.metric, { color: colors.text }]}
-        accessibilityLabel={`Entrenaste ${trainedDays} de los últimos ${totalDays} días, ${perWeek.toLocaleString('es-AR')} veces por semana en promedio.`}
-      >
-        {trainedDays}/{totalDays} días · {perWeek.toLocaleString('es-AR')}×/semana
-      </Text>
-
+    <Card style={styles.panel}>
       <View style={styles.monthRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Mes anterior"
-          onPress={() => goTo(-1)}
-          style={styles.navButton}
-        >
-          <Ionicons name="chevron-back" size={20} color={colors.text} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Mes anterior" onPress={() => goTo(-1)} style={styles.navButton}>
+          <Ionicons name="chevron-back" size={20} color={colors.textMuted} />
         </Pressable>
         <Text style={[styles.monthLabel, { color: colors.text }]} accessibilityLiveRegion="polite">
           {monthLabel(month)}
@@ -138,19 +131,19 @@ export function ConsistencyCalendar({ trainingDays, workouts, hasMore, onLoadMor
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Mes siguiente"
-          accessibilityState={{ disabled: !canGoToNextMonth(month, today) }}
-          disabled={!canGoToNextMonth(month, today)}
+          accessibilityState={{ disabled: !canNext }}
+          disabled={!canNext}
           onPress={() => goTo(1)}
-          style={[styles.navButton, !canGoToNextMonth(month, today) && styles.disabled]}
+          style={[styles.navButton, !canNext && styles.disabled]}
         >
-          <Ionicons name="chevron-forward" size={20} color={colors.text} />
+          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
         </Pressable>
       </View>
 
       <View style={{ gap: GAP }}>
         <View style={[styles.row, { gap: GAP }]}>
-          {WEEKDAY_LABELS.map((label) => (
-            <Text key={label} style={[styles.weekday, { color: colors.textMuted }]}>
+          {WEEKDAY_LABELS.map((label, i) => (
+            <Text key={i} style={[styles.weekday, { color: colors.textMuted }]}>
               {label}
             </Text>
           ))}
@@ -162,8 +155,9 @@ export function ConsistencyCalendar({ trainingDays, workouts, hasMore, onLoadMor
               const isTrained = trained.has(cell.date);
               // Un día entrenado cuyo detalle todavía no se cargó cuenta como 1 sesión.
               const known = activity.get(cell.date);
-              const level = dayIntensity(known ?? (isTrained ? { sessions: 1, volumeKg: 0 } : undefined), maxVolumeKg);
+              const level = DISPLAY_LEVEL[dayIntensity(known ?? (isTrained ? { sessions: 1, volumeKg: 0 } : undefined), maxVolumeKg)];
               const isSelected = selected === cell.date;
+              const isToday = cell.date === today;
               const day = Number(cell.date.slice(8));
               return (
                 <Pressable
@@ -173,19 +167,17 @@ export function ConsistencyCalendar({ trainingDays, workouts, hasMore, onLoadMor
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected, disabled: cell.future }}
                   accessibilityLabel={`${day} de ${monthLabel(month)}: ${isTrained ? 'entrenaste' : 'descanso'}`}
-                  style={[
+                  style={({ pressed }) => [
                     styles.cell,
-                    {
-                      backgroundColor: level > 0 ? `${colors.primary}${INTENSITY_ALPHA[level]}` : colors.surfaceMuted,
-                      borderColor: isSelected ? colors.text : cell.date === today ? colors.primary : 'transparent',
-                      opacity: cell.future ? 0.35 : 1,
-                    },
+                    { backgroundColor: levelColor(level), opacity: cell.future ? 0.3 : 1 },
+                    pressed && styles.pressed,
                   ]}
                 >
-                  <Text
-                    mono
-                    style={[styles.dayNumber, { color: level >= 3 ? colors.primaryText : colors.text }]}
-                  >
+                  {/* ring-2 con ring-offset-2 de v0: aro 2 px, separado 2 px de la celda. */}
+                  {(isSelected || isToday) && (
+                    <View pointerEvents="none" style={[styles.ring, { borderColor: isSelected ? colors.primary : colors.text }]} />
+                  )}
+                  <Text mono style={[styles.dayNumber, { color: level >= 2 ? colors.primaryText : colors.text }]}>
                     {day}
                   </Text>
                 </Pressable>
@@ -195,27 +187,21 @@ export function ConsistencyCalendar({ trainingDays, workouts, hasMore, onLoadMor
         ))}
       </View>
 
-      <View style={styles.legend}>
+      <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Text style={[styles.caption, { color: colors.textMuted }]}>Menos</Text>
-        {([0, 1, 2, 3, 4] as const).map((level) => (
-          <View
-            key={level}
-            style={[
-              styles.legendDot,
-              { backgroundColor: level > 0 ? `${colors.primary}${INTENSITY_ALPHA[level]}` : colors.surfaceMuted },
-            ]}
-          />
+        {([0, 1, 2, 3] as const).map((level) => (
+          <View key={level} style={[styles.legendDot, { backgroundColor: levelColor(level) }]} />
         ))}
         <Text style={[styles.caption, { color: colors.textMuted }]}>Más</Text>
       </View>
 
       {selected && (
-        <View style={[styles.daySection, { borderTopColor: colors.border }]}>
+        <View style={[styles.extra, { borderTopColor: colors.border }]}>
           <Text style={[styles.dayTitle, { color: colors.text }]}>
             {new Date(`${selected}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}
           </Text>
           {daySessions.length === 0 ? (
-            <Text style={[styles.caption, { color: colors.textMuted }]}>
+            <Text style={[styles.captionMd, { color: colors.textMuted }]}>
               {selectedLoading ? 'Cargando sesiones…' : trained.has(selected) ? 'No se encontraron sesiones de ese día.' : 'Día de descanso.'}
             </Text>
           ) : (
@@ -233,15 +219,15 @@ export function ConsistencyCalendar({ trainingDays, workouts, hasMore, onLoadMor
                     <Text style={[styles.sessionName, { color: colors.text }]} numberOfLines={1}>
                       {s.name}
                     </Text>
-                    <Text mono style={[styles.caption, { color: colors.textMuted }]}>
+                    <Text mono style={[styles.captionMd, { color: colors.textMuted }]}>
                       {s.sets} series · {formatKg(s.volumeKg, unit)}
                     </Text>
                   </View>
                   {prs > 0 && (
-                    <View style={[styles.prBadge, { backgroundColor: colors.primaryMuted }]}>
-                      <Ionicons name="trophy" size={12} color={colors.primaryStrong} />
-                      <Text mono style={[styles.prText, { color: colors.primaryStrong }]}>
-                        {prs} PR
+                    <View style={[styles.prBadge, { backgroundColor: colors.successMuted }]}>
+                      <Ionicons name="trophy" size={14} color={colors.success} />
+                      <Text mono style={[styles.prText, { color: colors.success }]}>
+                        {prs} {prs === 1 ? 'PR' : 'PRs'}
                       </Text>
                     </View>
                   )}
@@ -252,33 +238,46 @@ export function ConsistencyCalendar({ trainingDays, workouts, hasMore, onLoadMor
           )}
         </View>
       )}
+
+      {/* Secundario (no está en v0, se conserva): constancia por período. */}
+      <View style={[styles.extra, { borderTopColor: colors.border }]}>
+        <Text style={[styles.dayTitle, { color: colors.text, textTransform: 'none' }]}>Constancia</Text>
+        <View style={styles.chips}>
+          {CONSISTENCY_PERIODS.map((p) => (
+            <Chip key={p} label={CONSISTENCY_PERIOD_LABELS[p]} selected={p === period} onPress={() => setPeriod(p)} />
+          ))}
+        </View>
+        <Text
+          mono
+          style={[styles.metric, { color: colors.text }]}
+          accessibilityLabel={`Entrenaste ${trainedDays} de los últimos ${totalDays} días, ${perWeek.toLocaleString('es-AR')} veces por semana en promedio.`}
+        >
+          {trainedDays}/{totalDays} días · {perWeek.toLocaleString('es-AR')}×/semana
+        </Text>
+      </View>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: fontSize.md, fontWeight: '700' },
+  panel: { gap: 0 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   metric: { fontSize: fontSize.sm, fontWeight: '700' },
-  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
   monthLabel: { fontSize: fontSize.md, fontWeight: '700', textTransform: 'capitalize' },
-  navButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  navButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
   disabled: { opacity: 0.3 },
   row: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '600' },
-  cell: {
-    flex: 1,
-    height: CELL_HEIGHT,
-    borderRadius: radius.sm,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayNumber: { fontSize: fontSize.xs, fontWeight: '700' },
-  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs },
-  legendDot: { width: 12, height: 12, borderRadius: 3 },
+  weekday: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '600', paddingBottom: spacing.xs },
+  cell: { flex: 1, aspectRatio: 1, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  pressed: { transform: [{ scale: 0.9 }] },
+  ring: { position: 'absolute', top: -4, left: -4, right: -4, bottom: -4, borderRadius: 12, borderWidth: 2 },
+  dayNumber: { fontSize: fontSize.xs, fontWeight: '600' },
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, marginTop: spacing.md },
+  legendDot: { width: 12, height: 12, borderRadius: 4 },
   caption: { fontSize: 11 },
-  daySection: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md, gap: spacing.sm },
+  captionMd: { fontSize: fontSize.xs },
+  extra: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: spacing.md, paddingTop: spacing.md, gap: spacing.sm },
   dayTitle: { fontSize: fontSize.sm, fontWeight: '700', textTransform: 'capitalize' },
   sessionRow: {
     minHeight: 48,
@@ -291,6 +290,6 @@ const styles = StyleSheet.create({
   },
   sessionText: { flex: 1, gap: 2 },
   sessionName: { fontSize: fontSize.sm, fontWeight: '700' },
-  prBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
-  prText: { fontSize: 11, fontWeight: '700' },
+  prBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  prText: { fontSize: fontSize.xs, fontWeight: '700' },
 });

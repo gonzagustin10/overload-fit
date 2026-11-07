@@ -4,18 +4,22 @@ import { StyleSheet, View } from 'react-native';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { useMemo } from 'react';
 
+import { useExerciseStore } from '../../store/useExerciseStore';
 import { useProfileStore } from '../../store/useProfileStore';
 import { WEIGHT_UNITS, type WeightUnit } from '../../types/types';
 import { formatWeight } from '../../utils/format';
+import { buildMappingRows } from '../../utils/import/mappingRows';
 import { buildPreviewRows } from '../../utils/import/previewRows';
 import type { ImportAnalysis } from '../../utils/import/analyzeImport';
 import { WEIGHT_UNIT_LABELS } from '../../utils/labels';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
+import { SectionTitle } from '../ui/SectionTitle';
 import { Text } from '../ui/Text';
 
 const PREVIEW_ROWS = 6;
+const MAPPING_ROWS = 8;
 
 const formatDate = (iso: string | null): string =>
   iso ? new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
@@ -37,19 +41,71 @@ export function PreviewStep({ fileName, analysis, fileUnit, onUnitChange, error,
   const unit = useProfileStore((s) => s.profile.weightUnit);
   const { totals, warnings, unmatched, matched, duplicateCount } = analysis;
   const rows = useMemo(() => buildPreviewRows(analysis.workouts, PREVIEW_ROWS), [analysis.workouts]);
+  const catalog = useExerciseStore((s) => s.catalog);
+  const mappingRows = useMemo(
+    () => buildMappingRows(analysis.workouts, matched, (id) => catalog[id]?.name, MAPPING_ROWS),
+    [analysis.workouts, matched, catalog],
+  );
   const pending = unmatched.length;
   const nothingNew = totals.workouts === 0;
+  const matchedCount = matched.size;
+  const exerciseTotal = matchedCount + pending;
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.heading, { color: colors.text }]}>Revisá lo que encontramos</Text>
       <Card style={styles.fileCard}>
-        <Ionicons name="document-text-outline" size={28} color={colors.success} />
-        <Text style={[styles.caption, styles.fileName, { color: colors.text }]} numberOfLines={1}>
-          {fileName}
-        </Text>
+        <Ionicons name="document-text-outline" size={32} color={colors.success} />
+        <View style={styles.fileText}>
+          <Text style={[styles.fileName, { color: colors.text }]} numberOfLines={1}>
+            {fileName}
+          </Text>
+          <Text style={[styles.fileMeta, { color: colors.textMuted }]}>
+            {totals.workouts} {totals.workouts === 1 ? 'sesión' : 'sesiones'} · {totals.sets.toLocaleString('es-AR')} series ·{' '}
+            {totals.exercises} ejercicios
+          </Text>
+        </View>
       </Card>
 
+      {!nothingNew && (
+        <View>
+          <SectionTitle>Vista previa y mapeo</SectionTitle>
+          <Card style={styles.mapPanel}>
+            {mappingRows.map((r, i) => (
+              <View
+                key={i}
+                style={[styles.mapRow, i < mappingRows.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}
+              >
+                <View style={styles.mapTop}>
+                  <Text style={[styles.mapMeta, { color: colors.textMuted }]} numberOfLines={1}>
+                    {new Date(r.date).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })} · {r.workout}
+                  </Text>
+                  <Text mono style={[styles.mapMeta, { color: colors.textMuted }]}>
+                    {r.sets} series
+                  </Text>
+                </View>
+                <View style={styles.mapBottom}>
+                  <Text mono style={[styles.mapFrom, { color: colors.textMuted }]} numberOfLines={1}>
+                    {r.exercise}
+                  </Text>
+                  <Ionicons name="arrow-forward" size={14} color={colors.primary} accessibilityLabel="se importa como" />
+                  <Text style={[styles.mapTo, { color: r.mapped ? colors.text : colors.warning }]} numberOfLines={1}>
+                    {r.mapped ?? 'Sin emparejar'}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </Card>
+          <Text style={[styles.mapCaption, { color: colors.textMuted }]}>
+            {pending === 0
+              ? `Los ${exerciseTotal} ejercicios se mapearon automáticamente.`
+              : `${matchedCount} de ${exerciseTotal} ejercicios se mapearon automáticamente. ${
+                  pending === 1 ? 'El restante necesita' : `Los ${pending} restantes necesitan`
+                } tu ayuda: elegí con cuál se emparejan, creálos como propios u omitilos.`}
+          </Text>
+        </View>
+      )}
+
+      {/* Secundario (no está en v0, se conserva): totales, avisos y detalle de series. */}
       <Card>
         <View style={styles.stats}>
           <Stat label="Entrenamientos" value={String(totals.workouts)} />
@@ -116,22 +172,6 @@ export function PreviewStep({ fileName, analysis, fileUnit, onUnitChange, error,
         </Card>
       )}
 
-      {!nothingNew && (
-        <Card>
-          <Text style={[styles.label, { color: colors.text }]}>Ejercicios</Text>
-          <Text style={[styles.caption, { color: colors.text }]}>
-            {matched.size} {matched.size === 1 ? 'coincide' : 'coinciden'} con los de la app.
-          </Text>
-          {pending > 0 ? (
-            <Text style={[styles.caption, { color: colors.primary }]}>
-              {pending} {pending === 1 ? 'necesita' : 'necesitan'} tu ayuda: elegí con cuál se emparejan, crealos como propios u omitilos.
-            </Text>
-          ) : (
-            <Text style={[styles.caption, { color: colors.success }]}>Todos se emparejaron solos.</Text>
-          )}
-        </Card>
-      )}
-
       {(warnings.distanceOnlySets > 0 || warnings.invalidSets > 0 || warnings.unreadableRows > 0) && (
         <Card>
           <Text style={[styles.label, { color: colors.text }]}>No se importa</Text>
@@ -152,18 +192,37 @@ export function PreviewStep({ fileName, analysis, fileUnit, onUnitChange, error,
       {error && <Text style={[styles.caption, { color: colors.danger }]}>{error}</Text>}
 
       {nothingNew ? (
-        <Text style={[styles.caption, { color: colors.textMuted }]}>
-          Todo lo del archivo ya está en tu historial, así que no hay nada para importar.
-        </Text>
-      ) : pending > 0 ? (
         <>
-          <Button title={`Resolver ${pending} ${pending === 1 ? 'ejercicio' : 'ejercicios'}`} icon="arrow-forward" size="lg" fullWidth onPress={onResolve} />
-          <Button title="Importar sin resolver (se omiten esos ejercicios)" variant="secondary" fullWidth onPress={onImport} />
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            Todo lo del archivo ya está en tu historial, así que no hay nada para importar.
+          </Text>
+          <Button title="Cambiar archivo" variant="secondary" size="lg" fullWidth onPress={onBack} />
         </>
       ) : (
-        <Button title={`Importar ${totals.workouts} ${totals.workouts === 1 ? 'entrenamiento' : 'entrenamientos'}`} icon="checkmark" size="lg" fullWidth onPress={onImport} />
+        <>
+          <View style={styles.buttons}>
+            <Button title="Cambiar archivo" variant="secondary" size="lg" onPress={onBack} style={styles.btnSecondary} />
+            {pending > 0 ? (
+              <Button
+                title={`Resolver ${pending} ${pending === 1 ? 'ejercicio' : 'ejercicios'}`}
+                size="lg"
+                onPress={onResolve}
+                style={styles.btnPrimary}
+              />
+            ) : (
+              <Button
+                title={`Importar ${totals.workouts} ${totals.workouts === 1 ? 'sesión' : 'sesiones'}`}
+                size="lg"
+                onPress={onImport}
+                style={styles.btnPrimary}
+              />
+            )}
+          </View>
+          {pending > 0 && (
+            <Button title="Importar sin resolver (se omiten esos ejercicios)" variant="secondary" fullWidth onPress={onImport} />
+          )}
+        </>
       )}
-      <Button title="Elegir otro archivo" variant="secondary" fullWidth onPress={onBack} />
     </View>
   );
 }
@@ -181,12 +240,25 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.md },
-  heading: { fontSize: fontSize.xl, fontWeight: '800' },
+  container: { gap: 20 },
   caption: { fontSize: fontSize.sm },
   label: { fontSize: fontSize.md, fontWeight: '700' },
-  fileCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  fileName: { flex: 1, fontWeight: '600' },
+  fileCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
+  fileText: { flex: 1, minWidth: 0 },
+  fileName: { fontSize: fontSize.sm, fontWeight: '600' },
+  fileMeta: { fontSize: fontSize.xs },
+  mapPanel: { padding: 0, gap: 0, overflow: 'hidden' },
+  mapRow: { paddingHorizontal: spacing.md, paddingVertical: 10 },
+  mapTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  mapMeta: { fontSize: 11, fontWeight: '600', flexShrink: 1 },
+  mapBottom: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 4 },
+  mapFrom: { flex: 1, fontSize: fontSize.xs },
+  mapTo: { flex: 1, textAlign: 'right', fontSize: fontSize.sm, fontWeight: '600' },
+  mapCaption: { marginTop: spacing.sm, paddingHorizontal: spacing.xs, fontSize: fontSize.xs },
+  buttons: { flexDirection: 'row', gap: spacing.sm },
+  btnSecondary: { flex: 1 },
+  btnPrimary: { flex: 2 },
+
   stats: { flexDirection: 'row', gap: spacing.sm },
   stat: { flex: 1, alignItems: 'center', gap: 2, borderRadius: radius.md, paddingVertical: spacing.md },
   statValue: { fontSize: fontSize.xl, fontWeight: '700' },
