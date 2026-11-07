@@ -14,6 +14,7 @@ import { Chip } from '../ui/Chip';
 import { DraggableChipRow } from '../ui/DraggableChipRow';
 import { StateView } from '../ui/StateView';
 import { TextField } from '../ui/TextField';
+import { DraggableList } from './DraggableList';
 import { ExercisePickerModal } from './ExercisePickerModal';
 import { RoutineExerciseEditor } from './RoutineExerciseEditor';
 import { Text } from '../ui/Text';
@@ -38,6 +39,12 @@ export function DaysStep({ draft }: DaysStepProps) {
     moveExerciseInDraft,
     toggleSupersetInDraft,
   } = useRoutineStore.getState();
+
+  /** Lleva un ejercicio a una posición moviéndolo de a un lugar (cada paso normaliza las superseries). */
+  const moveExerciseTo = (dayId: string, exerciseId: string, fromIndex: number, toIndex: number) => {
+    const direction = toIndex > fromIndex ? 1 : -1;
+    for (let i = 0; i < Math.abs(toIndex - fromIndex); i += 1) moveExerciseInDraft(dayId, exerciseId, direction);
+  };
 
   const [selectedDayId, setSelectedDayId] = useState(draft.days[0]?.id ?? null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -82,7 +89,10 @@ export function DaysStep({ draft }: DaysStepProps) {
         contentContainerStyle={styles.dayTabs}
       >
         <DraggableChipRow
-          items={draft.days.map((d) => ({ id: d.id, label: `${d.name || 'Sin nombre'} (${d.exercises.length})` }))}
+          items={draft.days.map((d) => ({
+            id: d.id,
+            label: `${d.name || 'Sin nombre'} (${d.exercises.length})`,
+          }))}
           selectedId={day?.id ?? null}
           onSelect={setSelectedDayId}
           onMove={(dayId, toIndex) => moveDayInDraft(dayId, toIndex)}
@@ -129,45 +139,71 @@ export function DaysStep({ draft }: DaysStepProps) {
               message={`Agregá los ejercicios que vas a hacer en "${day.name || 'este día'}".`}
             />
           ) : (
-            day.exercises.map((e, index) => {
-              const exercise = catalog[e.exerciseId];
-              const isLast = index === day.exercises.length - 1;
-              const linked = isLinkedWithNext(day.exercises, index);
-              return (
-                <View key={e.id} style={styles.exerciseBlock}>
-                  <RoutineExerciseEditor
-                    name={exercise?.name ?? 'Ejercicio'}
-                    subtitle={exercise ? MUSCLE_GROUP_LABELS[exercise.muscleGroup] : undefined}
-                    config={e}
-                    index={index}
-                    total={day.exercises.length}
-                    onChange={(config) => updateExerciseInDraft(day.id, e.exerciseId, config)}
-                    onMove={(direction) => moveExerciseInDraft(day.id, e.exerciseId, direction)}
-                    onRemove={() => removeExerciseFromDraft(day.id, e.exerciseId)}
-                  />
-                  {!isLast && (
-                    <Pressable
-                      accessibilityRole="switch"
-                      accessibilityState={{ checked: linked }}
-                      accessibilityLabel="Superserie con el siguiente ejercicio"
-                      accessibilityHint="Se hacen alternados, sin descanso entre ellos."
-                      onPress={() => toggleSupersetInDraft(day.id, index)}
-                      hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-                      style={[
-                        styles.link,
-                        { borderColor: linked ? colors.primary : colors.border },
-                        linked && { backgroundColor: colors.primaryMuted },
-                      ]}
-                    >
-                      <Ionicons name={linked ? 'link' : 'unlink-outline'} size={16} color={linked ? colors.primary : colors.textMuted} />
-                      <Text style={[styles.linkText, { color: linked ? colors.primary : colors.textMuted }]}>
-                        {linked ? 'En superserie con el siguiente' : 'Hacer superserie con el siguiente'}
-                      </Text>
-                    </Pressable>
-                  )}
-                </View>
-              );
-            })
+            <DraggableList
+              items={day.exercises}
+              getId={(e) => e.exerciseId}
+              onMove={(exerciseId, toIndex) =>
+                moveExerciseTo(
+                  day.id,
+                  exerciseId,
+                  day.exercises.findIndex((x) => x.exerciseId === exerciseId),
+                  toIndex,
+                )
+              }
+              renderItem={(e, index, handle) => {
+                const exercise = catalog[e.exerciseId];
+                const isLast = index === day.exercises.length - 1;
+                const linked = isLinkedWithNext(day.exercises, index);
+                return (
+                  <View style={styles.exerciseBlock}>
+                    <RoutineExerciseEditor
+                      name={exercise?.name ?? 'Ejercicio'}
+                      subtitle={exercise ? MUSCLE_GROUP_LABELS[exercise.muscleGroup] : undefined}
+                      config={e}
+                      index={index}
+                      total={day.exercises.length}
+                      onChange={(config) => updateExerciseInDraft(day.id, e.exerciseId, config)}
+                      onMove={(direction) => moveExerciseInDraft(day.id, e.exerciseId, direction)}
+                      dragHandle={handle}
+                      onRemove={() => removeExerciseFromDraft(day.id, e.exerciseId)}
+                    />
+                    {!isLast && (
+                      <Pressable
+                        accessibilityRole="switch"
+                        accessibilityState={{ checked: linked }}
+                        accessibilityLabel="Superserie con el siguiente ejercicio"
+                        accessibilityHint="Se hacen alternados, sin descanso entre ellos."
+                        onPress={() => toggleSupersetInDraft(day.id, index)}
+                        hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                        style={[
+                          styles.link,
+                          {
+                            borderColor: linked ? colors.primary : colors.border,
+                          },
+                          linked && { backgroundColor: colors.primaryMuted },
+                        ]}
+                      >
+                        <Ionicons
+                          name={linked ? 'link' : 'unlink-outline'}
+                          size={16}
+                          color={linked ? colors.primary : colors.textMuted}
+                        />
+                        <Text
+                          style={[
+                            styles.linkText,
+                            {
+                              color: linked ? colors.primary : colors.textMuted,
+                            },
+                          ]}
+                        >
+                          {linked ? 'En superserie con el siguiente' : 'Hacer superserie con el siguiente'}
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                );
+              }}
+            />
           )}
 
           <Pressable
@@ -198,7 +234,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   caption: { fontSize: fontSize.sm },
   dayTabs: { gap: spacing.sm, paddingVertical: spacing.xs },
-  dayHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  dayHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
   removeDay: { marginTop: 22 },
   exerciseBlock: { gap: spacing.sm },
   addExercise: {

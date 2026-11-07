@@ -19,7 +19,7 @@ import { PlanStep } from './PlanStep';
 import { StructureStep, type StructureSelection } from './StructureStep';
 import { Text } from '../ui/Text';
 
-type WizardProps = { mode: 'new' } | { mode: 'edit'; splitId: UUID };
+type WizardProps = { mode: 'new'; initialPlanId?: string } | { mode: 'edit'; splitId: UUID };
 type Step = 'structure' | 'plan' | 'days';
 
 /**
@@ -39,6 +39,9 @@ export function RoutineWizard(props: WizardProps) {
   const [planAdaptations, setPlanAdaptations] = useState<PlanAdaptation[]>([]);
 
   const editSplitId = props.mode === 'edit' ? props.splitId : null;
+  const initialPlanId = props.mode === 'new' ? props.initialPlanId : undefined;
+  /** Mientras se arma el borrador del plan preseleccionado (llegó desde la lista de planes). */
+  const [preloadingPlan, setPreloadingPlan] = useState(initialPlanId !== undefined);
   const guard = useUnsavedChangesGuard(isDraftDirty(draft, baseline));
 
   useEffect(() => {
@@ -61,13 +64,33 @@ export function RoutineWizard(props: WizardProps) {
     })();
   }, [editSplitId]);
 
+  useEffect(() => {
+    if (!initialPlanId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const adaptations = await useRoutineStore.getState().startRoutineDraftFromPlan(initialPlanId);
+        if (cancelled) return;
+        setPlanAdaptations(adaptations);
+        setStep('days');
+      } catch {
+        // Si el plan no se puede armar, se cae al selector de planes (que muestra el error al reintentar).
+        if (!cancelled) setStep('plan');
+      } finally {
+        if (!cancelled) setPreloadingPlan(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialPlanId]);
+
   const handleContinue = ({ template, name, customDayNames }: StructureSelection) => {
     const store = useRoutineStore.getState();
     const current = store.routineDraft;
     // Si vuelve atrás sin cambiar la estructura, se conserva lo cargado en el Paso 2.
     const sameStructure =
-      current?.template === template &&
-      (template !== 'custom' || current.days.length === customDayNames.length);
+      current?.template === template && (template !== 'custom' || current.days.length === customDayNames.length);
     if (!sameStructure) {
       store.startRoutineDraft(template, customDayNames);
       setPlanAdaptations([]);
@@ -116,8 +139,18 @@ export function RoutineWizard(props: WizardProps) {
   );
 
   if (loadError) {
-    return <StateView icon="alert-circle-outline" title="No se pudo abrir la rutina" message={loadError} actionLabel="Volver" onAction={() => router.back()} />;
+    return (
+      <StateView
+        icon="alert-circle-outline"
+        title="No se pudo abrir la rutina"
+        message={loadError}
+        actionLabel="Volver"
+        onAction={() => router.back()}
+      />
+    );
   }
+
+  if (preloadingPlan) return <LoadingView label="Armando tu plan…" />;
 
   if (step === 'plan') {
     return (
@@ -137,7 +170,15 @@ export function RoutineWizard(props: WizardProps) {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <StepIndicator current={1} />
           <StructureStep
-            initial={draft ? { template: draft.template, name: draft.name, dayCount: draft.days.length } : undefined}
+            initial={
+              draft
+                ? {
+                    template: draft.template,
+                    name: draft.name,
+                    dayCount: draft.days.length,
+                  }
+                : undefined
+            }
             onContinue={handleContinue}
             onPickPlan={props.mode === 'new' ? () => setStep('plan') : undefined}
           />
@@ -159,7 +200,10 @@ export function RoutineWizard(props: WizardProps) {
         <DaysStep draft={draft} />
       </ScrollView>
 
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <SafeAreaView
+        edges={['bottom']}
+        style={[styles.footer, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      >
         {(saveError ?? validationError) && (
           <Text style={[styles.caption, { color: saveError ? colors.danger : colors.textMuted }]}>
             {saveError ?? validationError}
@@ -190,7 +234,15 @@ function StepIndicator({ current }: { current: 1 | 2 }) {
     <View style={styles.stepWrap}>
       <View style={styles.stepBars}>
         {[1, 2].map((n) => (
-          <View key={n} style={[styles.stepBar, { backgroundColor: n <= current ? colors.primary : colors.surfaceMuted }]} />
+          <View
+            key={n}
+            style={[
+              styles.stepBar,
+              {
+                backgroundColor: n <= current ? colors.primary : colors.surfaceMuted,
+              },
+            ]}
+          />
         ))}
       </View>
       <Text style={[styles.step, { color: colors.primary }]}>
@@ -203,7 +255,12 @@ function StepIndicator({ current }: { current: 1 | 2 }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-  step: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  step: {
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
   stepWrap: { gap: spacing.sm },
   stepBars: { flexDirection: 'row', gap: spacing.xs },
   stepBar: { flex: 1, height: 4, borderRadius: radius.pill },

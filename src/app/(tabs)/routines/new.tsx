@@ -1,5 +1,8 @@
+import { useLocalSearchParams } from 'expo-router';
+
 import { RoutineWizard } from '../../../components/routine/RoutineWizard';
 
 export default function NewRoutineScreen() {
-  return <RoutineWizard mode="new" />;
+  const { plan } = useLocalSearchParams<{ plan?: string }>();
+  return <RoutineWizard mode="new" initialPlanId={typeof plan === 'string' ? plan : undefined} />;
 }
