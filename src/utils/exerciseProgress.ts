@@ -38,3 +38,48 @@ export function progressSeries(
     .filter((p): p is { x: number; y: number } => p.y !== null)
     .sort((a, b) => a.x - b.x);
 }
+
+export const PROGRESS_RANGES = ['1m', '3m', '6m', 'all'] as const;
+export type ProgressRange = (typeof PROGRESS_RANGES)[number];
+
+export const PROGRESS_RANGE_LABELS: Readonly<Record<ProgressRange, string>> = {
+  '1m': '1 m',
+  '3m': '3 m',
+  '6m': '6 m',
+  all: 'Todo',
+};
+
+const DAY_MS = 86_400_000;
+const RANGE_DAYS: Readonly<Record<Exclude<ProgressRange, 'all'>, number>> = { '1m': 30, '3m': 90, '6m': 180 };
+
+/** Puntos dentro del rango (contando hacia atrás desde `now`). 'all' devuelve todo. */
+export function filterByRange<T extends { x: number }>(points: readonly T[], range: ProgressRange, now: number = Date.now()): T[] {
+  if (range === 'all') return [...points];
+  const from = now - RANGE_DAYS[range] * DAY_MS;
+  return points.filter((p) => p.x >= from);
+}
+
+export interface SessionTrend {
+  /** Sesiones en los últimos `days` días. */
+  current: number;
+  /** Sesiones en los `days` días anteriores a esos. */
+  previous: number;
+  /** current - previous. */
+  delta: number;
+  /** null si no hay período anterior con datos con el cual comparar. */
+  percent: number | null;
+}
+
+/** Cantidad de sesiones del período reciente contra el período anterior de igual duración. */
+export function sessionTrend(history: readonly ExerciseHistoryEntry[], now: number = Date.now(), days = 30): SessionTrend {
+  const span = days * DAY_MS;
+  let current = 0;
+  let previous = 0;
+  for (const h of history) {
+    const t = Date.parse(h.startedAt);
+    if (Number.isNaN(t) || t > now) continue;
+    if (t >= now - span) current += 1;
+    else if (t >= now - 2 * span) previous += 1;
+  }
+  return { current, previous, delta: current - previous, percent: previous > 0 ? Math.round(((current - previous) / previous) * 100) : null };
+}

@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { ExerciseThumb } from '../../../components/exercises/ExerciseThumb';
+import { ExerciseListSkeleton } from '../../../components/exercises/Skeleton';
 import { ExerciseFilterBar, useFilteredExercises } from '../../../components/exercises/ExerciseFilterBar';
 import { Badge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
@@ -69,7 +70,9 @@ export default function ExercisesScreen() {
           ) : null
         }
         ListEmptyComponent={
-          isLoading ? null : error ? (
+          isLoading ? (
+            <ExerciseListSkeleton />
+          ) : error ? (
             <StateView
               icon="alert-circle-outline"
               title="No se pudieron cargar los ejercicios"
@@ -78,7 +81,7 @@ export default function ExercisesScreen() {
               onAction={() => loadExercises()}
             />
           ) : (
-            <StateView icon="search-outline" title="Sin resultados" message="Probá con otro nombre o grupo muscular." />
+            <StateView icon="search-outline" title="Sin resultados" message="Probá con otro nombre, músculo o equipamiento." />
           )
         }
       />

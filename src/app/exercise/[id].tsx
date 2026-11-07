@@ -8,7 +8,8 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Chip } from '../../components/ui/Chip';
-import { LoadingView, StateView } from '../../components/ui/StateView';
+import { StateView } from '../../components/ui/StateView';
+import { ExerciseDetailSkeleton } from '../../components/exercises/Skeleton';
 import { ExerciseThumb } from '../../components/exercises/ExerciseThumb';
 import { InjuryCaution } from '../../components/exercises/InjuryCaution';
 import { ExerciseRankCard } from '../../components/ranks/ExerciseRankCard';
@@ -22,10 +23,17 @@ import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import {
   availableMetrics,
+  filterByRange,
   PROGRESS_METRIC_LABELS,
+  PROGRESS_RANGE_LABELS,
+  PROGRESS_RANGES,
   progressSeries,
+  sessionTrend,
   type ProgressMetric,
+  type ProgressRange,
+  type SessionTrend,
 } from '../../utils/exerciseProgress';
+import { formatAxisDate } from '../../utils/chartAxis';
 import { formatKg, formatShortDate, formatWeight } from '../../utils/format';
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS } from '../../utils/labels';
 import { Text } from '../../components/ui/Text';
@@ -43,7 +51,7 @@ export default function ExerciseDetailScreen() {
   const [tab, setTab] = useState<Tab>('summary');
   const { colors } = useTheme();
 
-  if (state.status === 'loading') return <LoadingView />;
+  if (state.status === 'loading') return <ExerciseDetailSkeleton />;
   if (state.status === 'not_found') {
     return <StateView icon="help-circle-outline" title="No encontramos este ejercicio" actionLabel="Volver" onAction={() => router.back()} />;
   }
@@ -91,7 +99,10 @@ function SummaryTab({ data }: { data: ExerciseDetail }) {
   const metrics = availableMetrics(data.history);
   const [selected, setSelected] = useState<ProgressMetric | null>(null);
   const metric = selected && metrics.includes(selected) ? selected : (metrics[0] ?? 'reps');
-  const points = progressSeries(data.history, metric);
+  const [range, setRange] = useState<ProgressRange>('all');
+  const allPoints = progressSeries(data.history, metric);
+  const points = filterByRange(allPoints, range);
+  const trend = sessionTrend(data.history);
   const { records } = data;
 
   if (data.history.length === 0) {
@@ -124,6 +135,7 @@ function SummaryTab({ data }: { data: ExerciseDetail }) {
 
       <Text style={[styles.section, { color: colors.textMuted }]}>Tus récords</Text>
       <View style={styles.grid}>
+        <SessionsTile total={data.history.length} trend={trend} />
         {records.heaviest && (
           <RecordCard
             label="Mayor peso"
@@ -178,17 +190,63 @@ function SummaryTab({ data }: { data: ExerciseDetail }) {
             ))}
           </View>
         )}
-        <LineChart
-          points={points}
-          formatY={formatY}
-          accessibilityLabel={`${PROGRESS_METRIC_LABELS[metric]} en las últimas ${points.length} sesiones.`}
-        />
+        <View style={styles.tabs} accessibilityRole="tablist">
+          {PROGRESS_RANGES.map((r) => (
+            <Chip key={r} label={PROGRESS_RANGE_LABELS[r]} selected={r === range} onPress={() => setRange(r)} />
+          ))}
+        </View>
+        {points.length === 0 ? (
+          <Text style={[styles.caption, styles.noData, { color: colors.textMuted }]}>Sin sesiones en este rango.</Text>
+        ) : (
+          <LineChart
+            points={points}
+            formatY={formatY}
+            formatX={formatAxisDate}
+            accessibilityLabel={`${PROGRESS_METRIC_LABELS[metric]}: ${points.length} ${points.length === 1 ? 'sesión' : 'sesiones'} (${PROGRESS_RANGE_LABELS[range]}).`}
+          />
+        )}
         <Text mono style={[styles.caption, { color: colors.textMuted }]}>
           {points.length} {points.length === 1 ? 'sesión' : 'sesiones'} · {PROGRESS_METRIC_LABELS[metric]}
           {metric === 'reps' ? '' : ` (${unit})`}
         </Text>
       </Card>
     </>
+  );
+}
+
+function SessionsTile({ total, trend }: { total: number; trend: SessionTrend }) {
+  const { colors } = useTheme();
+  // Sin período anterior con datos no hay contra qué comparar: se oculta la tendencia.
+  const showTrend = trend.previous > 0;
+  const up = trend.delta > 0;
+  const flat = trend.delta === 0;
+  const tone = flat ? colors.textMuted : up ? colors.success : colors.danger;
+  const sign = up ? '+' : '';
+  const trendText = `${sign}${trend.delta} vs 30 d previos`;
+  return (
+    <View
+      style={[styles.record, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}
+      accessible
+      accessibilityLabel={`Sesiones: ${total}${showTrend ? `, ${trendText}` : ''}`}
+    >
+      <View style={styles.recordHead}>
+        <Ionicons name="calendar-outline" size={14} color={colors.primary} />
+        <Text style={[styles.recordLabel, { color: colors.textMuted }]} numberOfLines={1}>
+          Sesiones
+        </Text>
+      </View>
+      <Text mono style={[styles.recordValue, { color: colors.text }]} numberOfLines={1}>
+        {total}
+      </Text>
+      {showTrend && (
+        <View style={styles.recordHead}>
+          <Ionicons name={flat ? 'remove-outline' : up ? 'trending-up-outline' : 'trending-down-outline'} size={12} color={tone} />
+          <Text mono style={[styles.recordDetail, { color: tone }]} numberOfLines={1}>
+            {trendText}
+          </Text>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -376,6 +434,7 @@ const styles = StyleSheet.create({
   recordLabel: { flexShrink: 1, fontSize: 11, fontWeight: '600' },
   recordValue: { fontSize: fontSize.xl, fontWeight: '700' },
   recordDetail: { fontSize: 11 },
+  noData: { textAlign: 'center', paddingVertical: spacing.xl },
   empty: { alignItems: 'center', paddingVertical: spacing.xl },
   emptyIcon: { width: 48, height: 48, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
   muscleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

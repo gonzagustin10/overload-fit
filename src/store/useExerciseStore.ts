@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import { getRepositories } from '../db/repositories';
-import type { Exercise, MuscleGroup, NewCustomExercise, UUID } from '../types/types';
+import type { Equipment, Exercise, MuscleGroup, NewCustomExercise, UUID } from '../types/types';
 import { useAuthStore, requireUserId } from './useAuthStore';
 import { createRequestGuard, toErrorMessage } from './storeUtils';
 
@@ -12,9 +12,12 @@ interface ExerciseState {
   catalog: Record<UUID, Exercise>;
   /** null → todos los grupos. */
   selectedMuscleGroup: MuscleGroup | null;
+  /** Filtro de equipamiento (solo en memoria, se aplica sobre la lista visible). null → todos. */
+  selectedEquipment: Equipment | null;
   isLoading: boolean;
   error: string | null;
 
+  setEquipment: (equipment: Equipment | null) => void;
   /** Sin argumento recarga con el filtro actual; `null` quita el filtro. */
   loadExercises: (muscleGroup?: MuscleGroup | null) => Promise<void>;
   /** Carga el catálogo completo (sin tocar el filtro ni la lista visible). */
@@ -39,8 +42,11 @@ export const useExerciseStore = create<ExerciseState>()((set, get) => ({
   exercises: [],
   catalog: {},
   selectedMuscleGroup: null,
+  selectedEquipment: null,
   isLoading: false,
   error: null,
+
+  setEquipment: (equipment) => set({ selectedEquipment: equipment }),
 
   loadExercises: async (muscleGroup) => {
     const group = muscleGroup === undefined ? get().selectedMuscleGroup : muscleGroup;

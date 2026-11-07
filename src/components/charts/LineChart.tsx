@@ -3,6 +3,7 @@ import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Polyline, Stop } from 'react-native-svg';
 
 import { fontSize, useTheme } from '../../theme/theme';
+import { axisTicks } from '../../utils/chartAxis';
 import { Text } from '../ui/Text';
 
 export interface ChartPoint {
@@ -18,12 +19,19 @@ interface LineChartProps {
   formatY?: (value: number) => string;
   /** Descripción para lectores de pantalla (el gráfico en sí no es accesible). */
   accessibilityLabel: string;
+  /** Si se pasa, muestra etiquetas de fecha bajo el gráfico: recibe el valor X y el ancho total del rango X. */
+  formatX?: (x: number, spanX: number) => string;
+  /** Cantidad de etiquetas del eje X (por defecto 3). */
+  xTickCount?: number;
 }
+
+const X_LABEL_HEIGHT = 18;
+const X_LABEL_WIDTH = 56;
 
 const PADDING = { top: 16, bottom: 8, left: 8, right: 8 };
 
 /** Gráfico de línea simple: escala Y ajustada a los datos con un margen, sin dependencias de charts. */
-export function LineChart({ points, height = 180, formatY = String, accessibilityLabel }: LineChartProps) {
+export function LineChart({ points, height = 180, formatY = String, accessibilityLabel, formatX, xTickCount = 3 }: LineChartProps) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(Math.max(0, e.nativeEvent.layout.width));
@@ -39,8 +47,9 @@ export function LineChart({ points, height = 180, formatY = String, accessibilit
   const minX = sorted[0]?.x ?? 0;
   const spanX = (sorted[sorted.length - 1]?.x ?? 0) - minX;
 
+  const padBottom = PADDING.bottom + (formatX ? X_LABEL_HEIGHT : 0);
   const innerWidth = width - PADDING.left - PADDING.right;
-  const innerHeight = height - PADDING.top - PADDING.bottom;
+  const innerHeight = height - PADDING.top - padBottom;
   const toX = (x: number) => PADDING.left + (spanX === 0 ? innerWidth / 2 : ((x - minX) / spanX) * innerWidth);
   const toY = (y: number) => PADDING.top + (1 - (y - minY) / (maxY - minY)) * innerHeight;
 
@@ -108,8 +117,27 @@ export function LineChart({ points, height = 180, formatY = String, accessibilit
       <Text mono style={[styles.axisLabel, styles.axisTop, { color: colors.textMuted }]} numberOfLines={1}>
         {formatY(rawMax)}
       </Text>
+      {formatX &&
+        width > 0 &&
+        sorted.length > 0 &&
+        axisTicks(minX, minX + spanX, Math.min(xTickCount, sorted.length)).map((tick, i) => {
+          // Etiquetas centradas en su punto, sin salirse de los bordes del gráfico.
+          const left = Math.min(Math.max(toX(tick) - X_LABEL_WIDTH / 2, 0), Math.max(0, width - X_LABEL_WIDTH));
+          return (
+            <Text
+              key={i}
+              mono
+              style={[styles.xLabel, { left, width: X_LABEL_WIDTH, color: colors.textMuted }]}
+              numberOfLines={1}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            >
+              {formatX(tick, spanX)}
+            </Text>
+          );
+        })}
       {rawMax !== rawMin && (
-        <Text mono style={[styles.axisLabel, styles.axisBottom, { color: colors.textMuted }]} numberOfLines={1}>
+        <Text mono style={[styles.axisLabel, styles.axisBottom, formatX ? { bottom: X_LABEL_HEIGHT } : null, { color: colors.textMuted }]} numberOfLines={1}>
           {formatY(rawMin)}
         </Text>
       )}
@@ -122,4 +150,5 @@ const styles = StyleSheet.create({
   axisLabel: { position: 'absolute', left: 8, fontSize: fontSize.xs - 1 },
   axisTop: { top: 0 },
   axisBottom: { bottom: 0 },
+  xLabel: { position: 'absolute', bottom: 0, textAlign: 'center', fontSize: fontSize.xs - 1 },
 });
