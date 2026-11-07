@@ -20,6 +20,8 @@ interface SetRowProps {
   displayNumber: number;
   /** Muestra el campo RPE (ajuste del perfil). */
   showRpe: boolean;
+  /** Texto de la columna "Anterior" (kg×reps de la última sesión, o "—"). */
+  previous: string;
   onUpdate: (setId: UUID, fields: SetUpdate) => void;
   onToggleComplete: (setId: UUID, completed: boolean) => void;
   onRemove: (setId: UUID) => void;
@@ -109,7 +111,7 @@ function RpeCell({ value, label, done, onChange }: { value: number | null; label
 const badgeText = (setType: SetType, displayNumber: number): string =>
   setType === 'normal' ? String(displayNumber) : SET_TYPE_LABELS[setType].short;
 
-function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, onUpdate, onToggleComplete, onRemove }: SetRowProps) {
+function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, previous, onUpdate, onToggleComplete, onRemove }: SetRowProps) {
   const { colors } = useTheme();
   const [typeSheetOpen, setTypeSheetOpen] = useState(false);
   const label = `${exerciseName}, serie ${set.setNumber}`;
@@ -130,6 +132,15 @@ function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, onUp
           {badgeText(set.setType, displayNumber)}
         </Text>
       </Pressable>
+
+      <Text
+        mono
+        style={[styles.previous, { color: colors.textMuted }]}
+        numberOfLines={1}
+        accessibilityLabel={previous === '—' ? `${label}: sin sesión anterior` : `${label}: sesión anterior ${previous.replace('×', ' por ')}`}
+      >
+        {previous}
+      </Text>
 
       <NumericCell
         value={toDisplayWeight(set.weightKg, unit)}
@@ -193,13 +204,13 @@ function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, onUp
 /** Memoizada: con estado inmutable, solo se re-renderiza la serie que cambió. */
 export const SetRow = memo(SetRowComponent);
 
-export const SET_ROW_COLUMNS = { set: 32, rpe: 48, check: 44, remove: 24 } as const;
+export const SET_ROW_COLUMNS = { set: 32, previous: 52, rpe: 48, check: 44, remove: 24 } as const;
 
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: 6,
     paddingVertical: 6,
     paddingHorizontal: spacing.xs,
     borderRadius: radius.md,
@@ -211,6 +222,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  previous: { width: SET_ROW_COLUMNS.previous, fontSize: 11, textAlign: 'center' },
   setBadgeText: { fontSize: fontSize.xs, fontWeight: '700' },
   input: {
     flex: 1,

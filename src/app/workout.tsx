@@ -7,22 +7,79 @@ import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { StateView } from '../components/ui/StateView';
 import { ExerciseCard } from '../components/workout/ExerciseCard';
+import { ExerciseNavigator } from '../components/workout/ExerciseNavigator';
 import { ExerciseOptionsSheet } from '../components/workout/ExerciseOptionsSheet';
 import { PersonalRecordBanner } from '../components/workout/PersonalRecordBanner';
 import { RestTimerBanner } from '../components/workout/RestTimerBanner';
 import { WorkoutSummaryModal, type RankChangeView } from '../components/workout/WorkoutSummaryModal';
 import { useWorkoutCues } from '../hooks/useWorkoutCues';
 import { rankChangesForSummary } from '../services/rankSummary';
+import { getRepositories } from '../db/repositories';
+import { requireUserId } from '../store/useAuthStore';
 import { useRecordsStore } from '../store/useRecordsStore';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { useWorkoutStore, type ActiveExercise, type SetUpdate } from '../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../theme/theme';
 import type { UUID } from '../types/types';
 import { getFriendlyErrorMessage } from '../utils/errorMapper';
+import { toLocalDate } from '../utils/dates';
 import { formatClock } from '../utils/format';
+import { sessionPrs, type SessionPr } from '../utils/sessionPrs';
+import { computeStreak, type StreakInfo } from '../utils/streak';
 import { countIncompleteSets, summarizeWorkout, type WorkoutSummary } from '../utils/workoutSummary';
 import { Text } from '../components/ui/Text';
 
 type Dialog = 'finish' | 'discard' | null;
+
+interface SummaryState {
+  workoutId: string;
+  dayName: string;
+  data: WorkoutSummary;
+  rankChanges: RankChangeView[];
+  records: SessionPr[];
+  streak: StreakInfo | null;
+}
+
+/** Racha con la sesión recién guardada incluida. Si falla la lectura devuelve null. */
+async function streakAfterSession(): Promise<StreakInfo | null> {
+  try {
+    const { workouts } = await getRepositories();
+    const starts = await workouts.getTrainingStarts(requireUserId());
+    const today = toLocalDate(new Date());
+    return computeStreak([...starts.map((iso) => toLocalDate(new Date(iso))), today], today);
+  } catch {
+    return null;
+  }
+}
+
+/** Interruptor rápido del encabezado (pantalla encendida, voz, vibración). */
+function HeaderToggle({
+  icon,
+  iconOff,
+  label,
+  value,
+  onToggle,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  iconOff: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  value: boolean;
+  onToggle: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      onPress={onToggle}
+      hitSlop={4}
+      style={styles.headerToggle}
+    >
+      <Ionicons name={value ? icon : iconOff} size={22} color={value ? colors.primary : colors.textMuted} />
+    </Pressable>
+  );
+}
 
 export default function WorkoutScreen() {
   const { colors } = useTheme();
@@ -37,8 +94,15 @@ export default function WorkoutScreen() {
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<{ dayName: string; data: WorkoutSummary; rankChanges: RankChangeView[] } | null>(null);
+  const [summary, setSummary] = useState<SummaryState | null>(null);
   const [optionsFor, setOptionsFor] = useState<UUID | null>(null);
+  // Ejercicio visible: se sigue por id (mover o reordenar no cambia de ejercicio); al
+  // reemplazarlo se pasa a su reemplazo.
+  const [currentId, setCurrentId] = useState<UUID | null>(() => activeWorkout?.exercises[0]?.exercise.id ?? null);
+
+  const keepScreenOn = useSettingsStore((s) => s.keepScreenOn);
+  const voiceCues = useSettingsStore((s) => s.voiceCues);
+  const restVibration = useSettingsStore((s) => s.restVibration);
 
   // Historial para detectar récords; al reemplazar un ejercicio se carga el del nuevo.
   const exerciseIds = activeWorkout?.exercises.map((e) => e.exercise.id).join(',') ?? '';
@@ -107,11 +171,15 @@ export default function WorkoutScreen() {
       const exercises = new Map((activeWorkout?.exercises ?? []).map((e) => [e.exercise.id, e.exercise] as const));
       const saved = await useWorkoutStore.getState().finishWorkout();
       useRecordsStore.getState().reset();
+      const streak = await streakAfterSession();
       setDialog(null);
       setSummary({
+        workoutId: saved.id,
         dayName,
         data: summarizeWorkout(saved),
         rankChanges: rankChangesForSummary(history, saved, exercises),
+        records: sessionPrs(history, saved, exercises),
+        streak,
       });
     } catch (error) {
       setDialog(null);
@@ -166,6 +234,12 @@ export default function WorkoutScreen() {
       dayName={summary?.dayName ?? ''}
       summary={summary?.data ?? null}
       rankChanges={summary?.rankChanges}
+      streak={summary?.streak}
+      records={summary?.records}
+      onViewHistory={() => {
+        setSummary(null);
+        router.replace('/history');
+      }}
       onClose={() => {
         setSummary(null);
         router.replace('/');
@@ -194,6 +268,13 @@ export default function WorkoutScreen() {
   }
 
   const error = actionError ?? storeError;
+  const foundIndex = activeWorkout.exercises.findIndex((ex) => ex.exercise.id === currentId);
+  const currentIndex = Math.max(0, foundIndex);
+  const currentExercise = activeWorkout.exercises[currentIndex];
+  const selectExercise = (index: number) => {
+    const target = activeWorkout.exercises[index];
+    if (target) setCurrentId(target.exercise.id);
+  };
   const optionsIndex = activeWorkout.exercises.findIndex((ex) => ex.exercise.id === optionsFor);
   const optionsExercise = activeWorkout.exercises[optionsIndex] ?? null;
 
@@ -203,20 +284,52 @@ export default function WorkoutScreen() {
         options={{
           title: activeWorkout.splitDayName,
           headerRight: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Opciones del entrenamiento"
-              onPress={() => setDialog('discard')}
-              hitSlop={10}
-            >
-              <Ionicons name="ellipsis-horizontal-circle-outline" size={26} color={colors.text} />
-            </Pressable>
+            <View style={styles.headerRight}>
+              <HeaderToggle
+                icon="phone-portrait"
+                iconOff="phone-portrait-outline"
+                label="Mantener pantalla encendida"
+                value={keepScreenOn}
+                onToggle={() => useSettingsStore.getState().updateSettings({ keepScreenOn: !keepScreenOn })}
+              />
+              <HeaderToggle
+                icon="volume-high"
+                iconOff="volume-mute"
+                label="Avisos por voz"
+                value={voiceCues}
+                onToggle={() => useSettingsStore.getState().updateSettings({ voiceCues: !voiceCues })}
+              />
+              <HeaderToggle
+                icon="notifications"
+                iconOff="notifications-off-outline"
+                label="Vibración al terminar el descanso"
+                value={restVibration}
+                onToggle={() => useSettingsStore.getState().updateSettings({ restVibration: !restVibration })}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Finalizar y guardar el entrenamiento"
+                onPress={requestFinish}
+                style={[styles.finishButton, { backgroundColor: colors.success }]}
+              >
+                <Text style={[styles.finishText, { color: colors.background }]}>Finalizar</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Opciones del entrenamiento"
+                onPress={() => setDialog('discard')}
+                hitSlop={10}
+                style={styles.headerToggle}
+              >
+                <Ionicons name="ellipsis-horizontal-circle-outline" size={26} color={colors.text} />
+              </Pressable>
+            </View>
           ),
         }}
       />
 
       <FlatList
-        data={activeWorkout.exercises}
+        data={currentExercise ? [currentExercise] : []}
         keyExtractor={(ex) => ex.exercise.id}
         renderItem={renderExercise}
         contentContainerStyle={[styles.list, isResting && styles.listWithTimer]}
@@ -262,6 +375,7 @@ export default function WorkoutScreen() {
                 </Text>
               </View>
             )}
+            <ExerciseNavigator exercises={activeWorkout.exercises} index={currentIndex} onSelect={selectExercise} />
           </View>
         }
         ListFooterComponent={
@@ -283,7 +397,10 @@ export default function WorkoutScreen() {
         onMoveUp={() => optionsFor && moveExercise(optionsFor, optionsIndex - 1)}
         onMoveDown={() => optionsFor && moveExercise(optionsFor, optionsIndex + 1)}
         loadReplacements={() => useWorkoutStore.getState().getReplacementOptions(optionsFor ?? '')}
-        onReplace={(replacement) => useWorkoutStore.getState().replaceExercise(optionsFor ?? '', replacement)}
+        onReplace={(replacement) => {
+          if (optionsFor === currentId) setCurrentId(replacement.id);
+          return useWorkoutStore.getState().replaceExercise(optionsFor ?? '', replacement);
+        }}
         onClose={() => setOptionsFor(null)}
       />
 
@@ -313,6 +430,10 @@ export default function WorkoutScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  headerToggle: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  finishButton: { minHeight: 44, minWidth: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginHorizontal: spacing.xs },
+  finishText: { fontSize: 13, fontWeight: '800' },
   list: { padding: spacing.lg, gap: spacing.md },
   // Deja lugar para que el banner del descanso no tape la última tarjeta.
   listWithTimer: { paddingBottom: 220 },

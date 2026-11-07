@@ -7,6 +7,7 @@ import { createRepositories } from '../../db/repositories/createRepositories';
 import { createTestDatabase } from '../../db/testing/createTestDatabase';
 import { getRestNotifier } from '../../services/restNotifications';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { useWorkoutStore } from '../../store/useWorkoutStore';
 
 // Stack.Screen se reemplaza por sus controles de header, para poder interactuar con ellos.
@@ -90,9 +91,14 @@ it('muestra cabecera, cronómetro y las insignias de progresión', () => {
 
   expect(screen.getAllByText('Torso A').length).toBeGreaterThan(0);
   expect(screen.getByText('00:00:00')).toBeOnTheScreen();
+  // La sesión muestra un ejercicio por vez: se recorren con Siguiente.
   expect(screen.getByText('Subí a 42.5 kg (+2.5) × 6-8 reps')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
   expect(screen.getByText('Mantené 50 kg e intentá 11/11/10 reps')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
   expect(screen.getByText('Primera vez: elegí un peso para 12-15 reps')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Anterior' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Anterior' }));
 
   act(() => { jest.advanceTimersByTime(65_000); });
   expect(screen.getByText('00:01:05')).toBeOnTheScreen();
@@ -126,7 +132,13 @@ it('completar una serie dispara el temporizador de descanso con sus controles', 
   act(() => { jest.advanceTimersByTime(10_000); });
   expect(screen.getByText('1:50')).toBeOnTheScreen();
 
-  fireEvent.press(screen.getByText('+30 s'));
+  expect(screen.getByText('Siguiente: Press inclinado con mancuernas · Serie 2')).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByText('+15 s'));
+  expect(screen.getByText('2:05')).toBeOnTheScreen();
+  fireEvent.press(screen.getByText('−15 s'));
+  fireEvent.press(screen.getByText('+15 s'));
+  fireEvent.press(screen.getByText('+15 s'));
   expect(screen.getByText('2:20')).toBeOnTheScreen();
 
   fireEvent.press(screen.getByText('Pausar'));
@@ -134,9 +146,73 @@ it('completar una serie dispara el temporizador de descanso con sus controles', 
   expect(screen.getByText('2:20')).toBeOnTheScreen();
   fireEvent.press(screen.getByText('Reanudar'));
 
-  fireEvent.press(screen.getByText('Omitir descanso'));
+  fireEvent.press(screen.getByText('Saltar'));
   expect(screen.queryByTestId('rest-timer')).toBeNull();
   await flushSaves();
+});
+
+it('el descanso se minimiza a una píldora y vuelve a expandirse', async () => {
+  render(<WorkoutScreen />);
+  fireEvent.press(screen.getByLabelText(`Completar ${PRESS}, serie 1`));
+  expect(screen.getByTestId('rest-ring')).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByLabelText('Minimizar temporizador'));
+  expect(screen.queryByTestId('rest-timer')).toBeNull();
+  expect(screen.getByTestId('rest-timer-pill')).toBeOnTheScreen();
+  expect(screen.getByText('2:00')).toBeOnTheScreen();
+  act(() => { jest.advanceTimersByTime(5_000); });
+  expect(screen.getByText('1:55')).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByTestId('rest-timer-pill'));
+  expect(screen.getByTestId('rest-timer')).toBeOnTheScreen();
+  await flushSaves();
+});
+
+it('la columna Anterior muestra kg×reps de la última sesión por número de serie', () => {
+  render(<WorkoutScreen />);
+  // Press: 8 reps con 40 kg en las tres series de la semana pasada.
+  expect(screen.getByLabelText(`${PRESS}, serie 1: sesión anterior 40 por 8`)).toBeOnTheScreen();
+  expect(screen.getByLabelText(`${PRESS}, serie 3: sesión anterior 40 por 8`)).toBeOnTheScreen();
+
+  // Vuelos nunca se hizo: sin dato.
+  fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
+  expect(screen.getAllByLabelText(/sin sesión anterior/).length).toBe(2);
+});
+
+it('navega entre ejercicios con Anterior/Siguiente y desde la lista', () => {
+  render(<WorkoutScreen />);
+  expect(screen.getByLabelText(`Peso en kg, ${PRESS}, serie 1`)).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Peso en kg, Jalón al pecho, serie 1')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
+  expect(screen.getByLabelText('Peso en kg, Jalón al pecho, serie 1')).toBeOnTheScreen();
+  expect(screen.queryByLabelText(`Peso en kg, ${PRESS}, serie 1`)).toBeNull();
+
+  fireEvent.press(screen.getByLabelText('Ver todos los ejercicios'));
+  fireEvent.press(screen.getByLabelText(/^Elegir Vuelos laterales/));
+  expect(screen.getByLabelText('Peso en kg, Vuelos laterales, serie 1')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+});
+
+it('los interruptores del encabezado actualizan los ajustes del dispositivo', () => {
+  useSettingsStore.getState().updateSettings({ keepScreenOn: true, voiceCues: false, restVibration: true });
+  render(<WorkoutScreen />);
+
+  fireEvent.press(screen.getByLabelText('Mantener pantalla encendida'));
+  fireEvent.press(screen.getByLabelText('Avisos por voz'));
+  fireEvent.press(screen.getByLabelText('Vibración al terminar el descanso'));
+
+  expect(useSettingsStore.getState()).toMatchObject({ keepScreenOn: false, voiceCues: true, restVibration: false });
+  expect(screen.getByLabelText('Avisos por voz')).toHaveProp('accessibilityState', { checked: true });
+  useSettingsStore.getState().updateSettings({ keepScreenOn: true, voiceCues: false, restVibration: true });
+});
+
+it('el botón Finalizar del encabezado pide confirmación igual que el del pie', () => {
+  render(<WorkoutScreen />);
+  fireEvent.press(screen.getByLabelText('Finalizar y guardar el entrenamiento'));
+  expect(screen.getByText('¿Finalizar entrenamiento?')).toBeOnTheScreen();
 });
 
 it('agrega una serie duplicando la última y elimina series', async () => {
@@ -164,9 +240,14 @@ it('al finalizar con series pendientes pide confirmación y muestra el resumen',
   expect(screen.getByText('¿Finalizar entrenamiento?')).toBeOnTheScreen();
   expect(screen.getByText(/Tenés 6 series sin marcar/)).toBeOnTheScreen();
 
-  fireEvent.press(screen.getByText('Finalizar'));
+  // "Finalizar" está también en el encabezado: el del diálogo es el último del árbol.
+  fireEvent.press(screen.getAllByText('Finalizar').at(-1)!);
 
   expect(await screen.findByText('¡Entrenamiento completado!')).toBeOnTheScreen();
+  expect(screen.getByText('¡Racha: 1 día!')).toBeOnTheScreen();
+  // 45 kg > 40 kg previos: récord de peso en el press.
+  expect(screen.getByText('¡Nuevo PR!')).toBeOnTheScreen();
+  expect(screen.getByText('Mayor peso · 1RM estimado')).toBeOnTheScreen();
   // 2 series completadas: 45×6 + 42.5×6 = 525 kg en 30 minutos.
   expect(screen.getByText('525 kg')).toBeOnTheScreen();
   expect(screen.getByText('30 min')).toBeOnTheScreen();
@@ -174,8 +255,8 @@ it('al finalizar con series pendientes pide confirmación y muestra el resumen',
   expect(store().activeWorkout).toBeNull();
   expect(await repos.workouts.getActiveWorkout(USER)).toBeNull();
 
-  fireEvent.press(screen.getByText('Volver al inicio'));
-  expect(router.replace).toHaveBeenCalledWith('/');
+  fireEvent.press(screen.getByText('Ver en historial'));
+  expect(router.replace).toHaveBeenCalledWith('/history');
 });
 
 it('finaliza sin confirmación si todas las series están marcadas', async () => {

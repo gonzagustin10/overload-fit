@@ -1,13 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useExerciseNotesStore } from '../../store/useExerciseNotesStore';
+import { useRecordsStore } from '../../store/useRecordsStore';
 import { useProfileStore } from '../../store/useProfileStore';
 import type { ActiveExercise, SetUpdate } from '../../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { ProgressionSuggestion, UUID } from '../../types/types';
+import { formatPreviousSet, lastSessionSets } from '../../utils/previousSets';
 import { supersetLabel } from '../../utils/supersets';
 import { formatSuggestion } from '../../utils/workoutSummary';
 import { InjuryCaution } from '../exercises/InjuryCaution';
@@ -40,6 +42,8 @@ function ExerciseCardComponent({
   const unit = useProfileStore((s) => s.profile.weightUnit);
   const showRpe = useProfileStore((s) => s.profile.rpeEnabled);
   const note = useExerciseNotesStore((s) => s.notes[exercise.exercise.id]);
+  const history = useRecordsStore((s) => s.historySets[exercise.exercise.id]);
+  const previousSets = useMemo(() => lastSessionSets(history), [history]);
   const name = exercise.exercise.name;
   const done = exercise.sets.filter((s) => s.isCompleted).length;
   const allDone = done === exercise.sets.length && done > 0;
@@ -108,6 +112,7 @@ function ExerciseCardComponent({
 
       <View style={styles.columns}>
         <Text style={[styles.column, styles.setColumn, { color: colors.textMuted }]}>Serie</Text>
+        <Text style={[styles.column, styles.previousColumn, { color: colors.textMuted }]}>Anterior</Text>
         <Text style={[styles.column, styles.flex, { color: colors.textMuted }]}>{unit}</Text>
         <Text style={[styles.column, styles.flex, { color: colors.textMuted }]}>Reps</Text>
         {showRpe && <Text style={[styles.column, styles.rpeColumn, { color: colors.textMuted }]}>RPE</Text>}
@@ -123,6 +128,7 @@ function ExerciseCardComponent({
           unit={unit}
           displayNumber={displayNumbers[index] ?? set.setNumber}
           showRpe={showRpe}
+          previous={formatPreviousSet(previousSets, displayNumbers[index] ?? 0, unit)}
           onUpdate={onUpdateSet}
           onToggleComplete={onToggleSet}
           onRemove={onRemoveSet}
@@ -161,9 +167,10 @@ const styles = StyleSheet.create({
   note: { fontSize: fontSize.xs, fontStyle: 'italic' },
   userNote: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, borderRadius: radius.md, padding: spacing.md },
   userNoteText: { flex: 1, fontSize: fontSize.sm },
-  columns: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xs, marginTop: spacing.xs },
+  columns: { flexDirection: 'row', gap: 6, paddingHorizontal: spacing.xs, marginTop: spacing.xs },
   column: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, textAlign: 'center', textTransform: 'uppercase' },
   setColumn: { width: SET_ROW_COLUMNS.set },
+  previousColumn: { width: SET_ROW_COLUMNS.previous },
   checkColumn: { width: SET_ROW_COLUMNS.check },
   rpeColumn: { width: SET_ROW_COLUMNS.rpe },
   superset: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
