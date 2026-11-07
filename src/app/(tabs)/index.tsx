@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { StreakPill } from '../../components/history/StreakPill';
@@ -16,56 +16,16 @@ import { useSettingsStore } from '../../store/useSettingsStore';
 import { useWorkoutStore } from '../../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { getFriendlyErrorMessage } from '../../utils/errorMapper';
-import { addDays, toLocalDate } from '../../utils/dates';
-import { formatDuration, formatKg, minutesBetween } from '../../utils/format';
+import { formatDuration } from '../../utils/format';
+import { toLocalDate } from '../../utils/dates';
 import { getNextSplitDay } from '../../utils/nextSplitDay';
 import { Text } from '../../components/ui/Text';
-import type { WorkoutDetail } from '../../types/types';
-
-interface WeekStats {
-  sessions: number;
-  volumeKg: number;
-  minutes: number;
-}
-
-/** Resumen de la semana en curso (lunes a hoy) a partir de lo ya cargado en el historial. */
-function computeWeekStats(workouts: readonly WorkoutDetail[]): WeekStats {
-  const today = toLocalDate();
-  const monday = addDays(today, -((new Date().getDay() + 6) % 7));
-  let sessions = 0;
-  let volumeKg = 0;
-  let minutes = 0;
-  for (const w of workouts) {
-    if (!w.finishedAt || toLocalDate(new Date(w.startedAt)) < monday) continue;
-    sessions += 1;
-    minutes += minutesBetween(w.startedAt, w.finishedAt);
-    for (const group of w.exercises) {
-      for (const set of group.sets) {
-        if (set.isCompleted && !set.isWarmup) volumeKg += set.weightKg * set.reps;
-      }
-    }
-  }
-  return { sessions, volumeKg, minutes };
-}
-
-function formatMinutes(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')} h` : `${m} min`;
-}
-
-function StatTile({ icon, label, value }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; value: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.tile, { backgroundColor: colors.surfaceMuted }]}>
-      <Ionicons name={icon} size={16} color={colors.primary} />
-      <Text mono style={[styles.tileValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      <Text style={[styles.tileLabel, { color: colors.textMuted }]}>{label}</Text>
-    </View>
-  );
-}
+import { HomeHeader } from '../../components/home/HomeHeader';
+import { QuickAccess } from '../../components/home/QuickAccess';
+import { RecentPrs } from '../../components/home/RecentPrs';
+import { WeeklySummary } from '../../components/home/WeeklySummary';
+import { computeRecentPrs } from '../../utils/recentPrs';
+import { computeWeeklyStats } from '../../utils/weeklyStats';
 
 export default function TrainScreen() {
   const { colors } = useTheme();
@@ -77,7 +37,10 @@ export default function TrainScreen() {
 
   const weightUnit = useProfileStore((s) => s.profile.weightUnit);
   const workouts = useHistoryStore((s) => s.workouts);
-  const weekStats = computeWeekStats(workouts);
+  const weeks = useMemo(() => computeWeeklyStats(workouts), [workouts]);
+  const recentPrs = useMemo(() => computeRecentPrs(workouts), [workouts]);
+  const displayName = useSettingsStore((s) => s.displayName);
+  const weeklyGoal = useSettingsStore((s) => s.weeklyGoal);
   const lastTrainedDayId = useHistoryStore((s) => s.workouts[0]?.splitDayId ?? null);
   const refreshHistory = useHistoryStore((s) => s.refresh);
 
@@ -94,9 +57,23 @@ export default function TrainScreen() {
   useFocusEffect(
     useCallback(() => {
       void loadActiveSplit();
-      void refreshHistory();
+      // Tras la primera página, trae páginas hasta cubrir las últimas 6 semanas (y los PRs recientes).
+      void (async () => {
+        await refreshHistory();
+        const windowStart = weeks[0]?.weekStart ?? '';
+        for (let i = 0; i < 10; i++) {
+          const { workouts: loaded, hasMore, loadMore } = useHistoryStore.getState();
+          const oldest = loaded[loaded.length - 1];
+          if (!hasMore || (oldest && toLocalDate(new Date(oldest.startedAt)) < windowStart)) break;
+          await loadMore();
+        }
+      })();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [loadActiveSplit, refreshHistory]),
   );
+
+  // Meta semanal: la configurada; si es 0, los días de la rutina activa; si tampoco, sin meta.
+  const sessionGoal = weeklyGoal > 0 ? weeklyGoal : activeSplit?.days.length || null;
 
   const suggestedDay = activeSplit ? getNextSplitDay(activeSplit.days, lastTrainedDayId) : null;
   const selectedDay =
@@ -115,6 +92,8 @@ export default function TrainScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      <HomeHeader displayName={displayName} />
+
       {activeWorkout && (
         <Card highlighted onPress={() => router.push('/workout')} accessibilityLabel="Continuar sesión en curso">
           <View style={styles.row}>
@@ -198,21 +177,11 @@ export default function TrainScreen() {
         )
       )}
 
-      {weekStats.sessions > 0 && (
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Resumen semanal</Text>
-            <Text style={[styles.caption, { color: colors.textMuted }]}>Esta semana</Text>
-          </View>
-          <Card>
-            <View style={styles.tiles}>
-              <StatTile icon="barbell-outline" label="Volumen" value={formatKg(weekStats.volumeKg, weightUnit)} />
-              <StatTile icon="albums-outline" label="Sesiones" value={String(weekStats.sessions)} />
-              <StatTile icon="time-outline" label="Tiempo" value={formatMinutes(weekStats.minutes)} />
-            </View>
-          </Card>
-        </View>
-      )}
+      <WeeklySummary weeks={weeks} weightUnit={weightUnit} sessionGoal={sessionGoal} />
+
+      <RecentPrs prs={recentPrs} weightUnit={weightUnit} />
+
+      <QuickAccess />
     </ScrollView>
   );
 }
@@ -226,12 +195,5 @@ const styles = StyleSheet.create({
   timer: { fontSize: fontSize.lg, fontWeight: '700' },
   caption: { fontSize: fontSize.sm },
   iconBox: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  section: { gap: spacing.sm },
-  sectionHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  sectionTitle: { fontSize: fontSize.md, fontWeight: '700' },
-  tiles: { flexDirection: 'row', gap: spacing.sm },
-  tile: { flex: 1, gap: 2, borderRadius: radius.md, padding: spacing.md },
-  tileValue: { fontSize: fontSize.md, fontWeight: '700' },
-  tileLabel: { fontSize: 11 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginVertical: spacing.xs },
 });

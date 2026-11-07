@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useHistoryStore } from '../../store/useHistoryStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { addDays, toLocalDate } from '../../utils/dates';
+import { formatTimeLeftToday } from '../../utils/dayCountdown';
 import { computeStreak } from '../../utils/streak';
 import { Text } from '../ui/Text';
 
@@ -39,7 +40,7 @@ export function StreakPill() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${days}${atRisk ? ', en riesgo: entrená hoy' : ''}. Ver historial`}
+      accessibilityLabel={`${days}${atRisk ? `, en riesgo: te quedan ${formatTimeLeftToday()} para entrenar` : ''}. Ver historial`}
       onPress={() => router.push('/history')}
       style={({ pressed }) => [
         styles.card,
@@ -109,7 +110,8 @@ export function StreakPill() {
           <Text style={[styles.bannerText, { color: atRisk ? colors.danger : colors.success }]}>
             {atRisk ? (
               <>
-                <Text style={styles.bannerStrong}>Racha en riesgo.</Text> ¡Entrená hoy para no perderla!
+                <Text style={styles.bannerStrong}>Racha en riesgo.</Text> Todavía no entrenaste hoy: te quedan{' '}
+                {formatTimeLeftToday()} para entrenar.
               </>
             ) : (
               `¡Racha asegurada por hoy! Mañana vas por el día ${streak.currentDays + 1}.`
