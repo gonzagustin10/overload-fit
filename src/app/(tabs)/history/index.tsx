@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { ConsistencyCalendar } from '../../../components/history/ConsistencyCalendar';
 import { StreakCard } from '../../../components/history/StreakCard';
@@ -17,6 +17,7 @@ import { formatKg, formatShortDate, minutesBetween } from '../../../utils/format
 import { toLocalDate } from '../../../utils/dates';
 import { computeStreak } from '../../../utils/streak';
 import { calculateSessionMetrics } from '../../../utils/workoutMetrics';
+import { Text } from '../../../components/ui/Text';
 
 function summarize(workout: WorkoutDetail) {
   let workingSets = 0;

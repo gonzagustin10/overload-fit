@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
@@ -8,6 +8,7 @@ import { formatKg } from '../../utils/format';
 import type { WorkoutSummary } from '../../utils/workoutSummary';
 import { RankBadge } from '../ranks/RankBadge';
 import { Button } from '../ui/Button';
+import { Text } from '../ui/Text';
 
 interface WorkoutSummaryModalProps {
   visible: boolean;

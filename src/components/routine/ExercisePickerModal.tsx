@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useExerciseStore } from '../../store/useExerciseStore';
@@ -11,6 +11,7 @@ import { InjuryCaution } from '../exercises/InjuryCaution';
 import { ExerciseFilterBar, useFilteredExercises } from '../exercises/ExerciseFilterBar';
 import { Button } from '../ui/Button';
 import { StateView } from '../ui/StateView';
+import { Text } from '../ui/Text';
 
 interface ExercisePickerModalProps {
   visible: boolean;

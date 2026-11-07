@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { SET_TYPES, type SetType } from '../../types/types';
 import { SET_TYPE_LABELS } from '../../utils/labels';
+import { Text } from '../ui/Text';
 
 interface SetTypeSheetProps {
   visible: boolean;

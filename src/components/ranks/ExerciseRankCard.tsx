@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { getStartingLoadCoefficient } from '../../data/startingLoadCoefficients';
 import { useRankContext } from '../../hooks/useRanks';
@@ -9,6 +9,7 @@ import { computeRank, RANK_TIERS, rankIncrementKg, type BestLift } from '../../u
 import { Card } from '../ui/Card';
 import { RankBadge } from './RankBadge';
 import { RankRequirements } from './RankRequirements';
+import { Text } from '../ui/Text';
 
 interface ExerciseRankCardProps {
   exercise: Exercise;

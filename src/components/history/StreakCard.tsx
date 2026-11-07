@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { parseLocalDate } from '../../utils/dates';
 import { MAX_REST_DAYS, type StreakInfo } from '../../utils/streak';
 import { Card } from '../ui/Card';
+import { Text } from '../ui/Text';
 
 function statusText(streak: StreakInfo): string {
   switch (streak.status) {

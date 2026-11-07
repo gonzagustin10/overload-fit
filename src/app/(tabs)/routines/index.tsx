@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
@@ -12,6 +12,7 @@ import { useRoutineStore } from '../../../store/useRoutineStore';
 import { fontSize, spacing, useTheme } from '../../../theme/theme';
 import type { SplitWithDays } from '../../../types/types';
 import { SPLIT_TEMPLATES } from '../../../utils/splitTemplates';
+import { Text } from '../../../components/ui/Text';
 
 export default function RoutinesScreen() {
   const { colors } = useTheme();

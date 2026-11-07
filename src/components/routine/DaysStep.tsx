@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useExerciseStore } from '../../store/useExerciseStore';
 import { MAX_DRAFT_DAYS, useRoutineStore, type RoutineDraft } from '../../store/useRoutineStore';
@@ -16,6 +16,7 @@ import { StateView } from '../ui/StateView';
 import { TextField } from '../ui/TextField';
 import { ExercisePickerModal } from './ExercisePickerModal';
 import { RoutineExerciseEditor } from './RoutineExerciseEditor';
+import { Text } from '../ui/Text';
 
 interface DaysStepProps {
   draft: RoutineDraft;

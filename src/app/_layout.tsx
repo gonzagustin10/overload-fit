@@ -11,7 +11,8 @@ import { useAuthDeepLink } from '../hooks/useAuthDeepLink';
 import { initMonitoring, wrapRootComponent } from '../services/monitoring';
 import { selectNeedsOnboarding, useProfileStore } from '../store/useProfileStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { useTheme } from '../theme/theme';
+import { useAppFonts } from '../theme/fonts';
+import { fontFamily, useTheme } from '../theme/theme';
 
 // Antes de renderizar nada, para captar también los errores del arranque.
 initMonitoring();
@@ -24,16 +25,17 @@ export const unstable_settings = {
 
 function RootLayout() {
   const bootstrap = useAppBootstrap();
+  const fonts = useAppFonts();
   const { colors, isDark } = useTheme();
   useAuthDeepLink(bootstrap.status === 'ready');
   const profile = useProfileStore((s) => s.profile);
   const deviceOnboardingDone = useSettingsStore((s) => s.onboardingDone);
   const needsOnboarding = selectNeedsOnboarding(profile, deviceOnboardingDone);
 
-  if (bootstrap.status !== 'ready') {
+  if (bootstrap.status !== 'ready' || !fonts.ready) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {bootstrap.status === 'loading' ? (
+        {bootstrap.status === 'loading' || bootstrap.status === 'ready' ? (
           <LoadingView label="Preparando tus datos…" />
         ) : (
           <StateView
@@ -53,7 +55,9 @@ function RootLayout() {
     <>
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.surface },
+          headerStyle: { backgroundColor: colors.background },
+          headerShadowVisible: false,
+          headerTitleStyle: { fontFamily: fontFamily.bold, color: colors.text },
           headerTintColor: colors.text,
           contentStyle: { backgroundColor: colors.background },
         }}

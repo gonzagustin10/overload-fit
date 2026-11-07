@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import { WEIGHT_UNITS, type WeightUnit } from '../../types/types';
@@ -7,6 +7,7 @@ import { WEIGHT_UNIT_LABELS } from '../../utils/labels';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
+import { Text } from '../ui/Text';
 
 const formatDate = (iso: string | null): string =>
   iso ? new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';

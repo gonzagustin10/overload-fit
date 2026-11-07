@@ -6,7 +6,7 @@ import { Pressable, View, type ColorValue } from 'react-native';
 
 import { useAuthStore } from '../../store/useAuthStore';
 import { useSyncStore } from '../../store/useSyncStore';
-import { spacing, useTheme } from '../../theme/theme';
+import { fontFamily, spacing, useTheme } from '../../theme/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -48,7 +48,10 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        headerStyle: { backgroundColor: colors.surface },
+        tabBarLabelStyle: { fontFamily: fontFamily.semibold, fontSize: 11 },
+        headerStyle: { backgroundColor: colors.background },
+        headerShadowVisible: false,
+        headerTitleStyle: { fontFamily: fontFamily.bold, color: colors.text },
         headerTintColor: colors.text,
         sceneStyle: { backgroundColor: colors.background },
       }}
@@ -56,7 +59,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Entrenar',
+          title: 'Inicio',
           tabBarIcon: tabIcon('barbell', 'barbell-outline'),
           headerRight: () => <HeaderActions />,
         }}

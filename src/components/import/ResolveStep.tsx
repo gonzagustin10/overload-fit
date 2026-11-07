@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { ImportChoice } from '../../services/importService';
 import { useExerciseStore } from '../../store/useExerciseStore';
@@ -11,6 +11,7 @@ import { ExercisePickerModal } from '../routine/ExercisePickerModal';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
+import { Text } from '../ui/Text';
 
 interface ResolveStepProps {
   unmatched: readonly UnmatchedExercise[];

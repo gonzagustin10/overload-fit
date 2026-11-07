@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { ExerciseFilterBar, useFilteredExercises } from '../../../components/exercises/ExerciseFilterBar';
 import { Badge } from '../../../components/ui/Badge';
@@ -10,6 +10,7 @@ import { useExerciseStore } from '../../../store/useExerciseStore';
 import { fontSize, spacing, useTheme } from '../../../theme/theme';
 import type { Exercise } from '../../../types/types';
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS } from '../../../utils/labels';
+import { Text } from '../../../components/ui/Text';
 
 export default function ExercisesScreen() {
   const { colors } = useTheme();

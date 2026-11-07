@@ -1,18 +1,21 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { Text } from './Text';
 
 interface BadgeProps {
   label: string;
-  tone?: 'primary' | 'success' | 'neutral';
+  tone?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
 }
 
 /** Etiqueta pequeña de estado (ej. "Activa", "Propio"). */
 export function Badge({ label, tone = 'neutral' }: BadgeProps) {
   const { colors } = useTheme();
   const palette = {
-    primary: { bg: colors.primaryMuted, fg: colors.primary },
+    primary: { bg: colors.primaryMuted, fg: colors.primaryStrong },
     success: { bg: colors.successMuted, fg: colors.success },
+    warning: { bg: colors.warningMuted, fg: colors.warning },
+    danger: { bg: colors.dangerMuted, fg: colors.danger },
     neutral: { bg: colors.surfaceMuted, fg: colors.textMuted },
   }[tone];
 

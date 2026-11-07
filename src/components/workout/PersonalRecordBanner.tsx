@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
+import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 
 import { useProfileStore } from '../../store/useProfileStore';
 import { useRecordsStore } from '../../store/useRecordsStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { formatWeight } from '../../utils/format';
 import { RECORD_LABELS } from '../../utils/personalRecords';
+import { Text } from '../ui/Text';
 
 const AUTO_DISMISS_MS = 5000;
 

@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { injuryCautions } from '../../data/trainingConstraints';
 import { useProfileStore } from '../../store/useProfileStore';
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import type { UUID } from '../../types/types';
 import { INJURY_LABELS } from '../../utils/labels';
+import { Text } from '../ui/Text';
 
 /** "Cuidado: rodilla" si el ejercicio compromete alguna lesión que el usuario indicó. Si no, nada. */
 export function InjuryCaution({ exerciseId }: { exerciseId: UUID }) {

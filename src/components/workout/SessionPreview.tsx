@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { RoutineExerciseWithExercise } from '../../types/types';
@@ -8,6 +8,7 @@ import { MUSCLE_GROUP_LABELS } from '../../utils/labels';
 import { estimateSessionMinutes, muscleDistribution } from '../../utils/sessionPreview';
 import { supersetLabel } from '../../utils/supersets';
 import { exercisesToWarmUp, WARMUP_MINUTES_PER_SET } from '../../utils/warmup';
+import { Text } from '../ui/Text';
 
 /** Series de aproximación por ejercicio que se calienta (ver buildWarmupSets). */
 const WARMUP_SETS_PER_EXERCISE = 2;

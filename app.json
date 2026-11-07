@@ -14,7 +14,7 @@
     "android": {
       "package": "com.gonzagustin10.overloadfit",
       "adaptiveIcon": {
-        "backgroundColor": "#15161B",
+        "backgroundColor": "#0A0A0B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -40,7 +40,7 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#2F5BEA"
+          "color": "#FF6B1A"
         }
       ]
     ],

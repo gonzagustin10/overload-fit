@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import type { SplitTemplateKey } from '../../types/types';
@@ -10,6 +10,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Stepper } from '../ui/Stepper';
 import { TextField } from '../ui/TextField';
+import { Text } from '../ui/Text';
 
 const TEMPLATE_ORDER: readonly SplitTemplateKey[] = [
   'upper_lower_4',

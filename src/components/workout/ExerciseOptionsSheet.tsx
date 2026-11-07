@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useProfileStore } from '../../store/useProfileStore';
 import type { ActiveExercise, ReplacementOption } from '../../store/useWorkoutStore';
@@ -10,6 +10,7 @@ import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import { EQUIPMENT_LABELS } from '../../utils/labels';
 import { formatSuggestion } from '../../utils/workoutSummary';
 import { InjuryCaution } from '../exercises/InjuryCaution';
+import { Text } from '../ui/Text';
 
 interface ExerciseOptionsSheetProps {
   /** Ejercicio sobre el que se abrió el menú (null: cerrado). */

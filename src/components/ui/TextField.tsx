@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { Text } from './Text';
 
 interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label?: string;

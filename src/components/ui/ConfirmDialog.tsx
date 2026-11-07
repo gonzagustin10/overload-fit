@@ -1,7 +1,8 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { Button, type ButtonVariant } from './Button';
+import { Text } from './Text';
 
 interface ConfirmDialogProps {
   visible: boolean;

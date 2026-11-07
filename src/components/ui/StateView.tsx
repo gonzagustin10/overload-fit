@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import { Button } from './Button';
+import { Text } from './Text';
 
 interface StateViewProps {
   icon?: ComponentProps<typeof Ionicons>['name'];

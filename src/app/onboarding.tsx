@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '../components/ui/Button';
@@ -21,6 +21,7 @@ import {
 import { parseNumericInput } from '../utils/format';
 import { EXPERIENCE_LABELS, SEX_LABELS, WEIGHT_UNIT_LABELS } from '../utils/labels';
 import { fromDisplayWeight } from '../utils/units';
+import { Text } from '../components/ui/Text';
 
 const STEPS = ['unit', 'sex', 'experience', 'weight'] as const;
 type Step = (typeof STEPS)[number];

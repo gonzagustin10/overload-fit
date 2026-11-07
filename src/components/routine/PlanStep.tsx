@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { PLAN_TEMPLATES, type PlanLevel, type PlanTemplate } from '../../data/planTemplates';
 import { useExerciseStore } from '../../store/useExerciseStore';
@@ -12,6 +12,7 @@ import { buildPlan } from '../../utils/planBuilder';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { Text } from '../ui/Text';
 
 const LEVEL_LABELS: Readonly<Record<PlanLevel, string>> = { beginner: 'Principiante', intermediate: 'Intermedio' };
 

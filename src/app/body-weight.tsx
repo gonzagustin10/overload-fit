@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { LineChart } from '../components/charts/LineChart';
 import { LogBodyWeightDialog } from '../components/profile/LogBodyWeightDialog';
@@ -21,6 +21,7 @@ import {
 } from '../utils/bodyWeightStats';
 import { parseLocalDate, toLocalDate } from '../utils/dates';
 import { formatWeight } from '../utils/format';
+import { Text } from '../components/ui/Text';
 
 const formatDay = (loggedOn: string) =>
   parseLocalDate(loggedOn).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });

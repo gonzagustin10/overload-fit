@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { MAX_BODY_WEIGHT_KG, MIN_BODY_WEIGHT_KG } from '../../db/repositories/BodyWeightRepository';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
@@ -10,6 +10,7 @@ import { formatWeight, parseNumericInput } from '../../utils/format';
 import { fromDisplayWeight } from '../../utils/units';
 import { Button } from '../ui/Button';
 import { TextField } from '../ui/TextField';
+import { Text } from '../ui/Text';
 
 interface LogBodyWeightDialogProps {
   visible: boolean;

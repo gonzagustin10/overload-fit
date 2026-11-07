@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { MissingForRanks } from '../../hooks/useRanks';
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { Text } from '../ui/Text';
 
 /** Qué falta completar para poder calcular rangos, con accesos directos. */
 export function RankRequirements({ missing }: { missing: MissingForRanks }) {

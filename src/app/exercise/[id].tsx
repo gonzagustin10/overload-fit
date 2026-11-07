@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { LineChart } from '../../components/charts/LineChart';
 import { Badge } from '../../components/ui/Badge';
@@ -26,6 +26,7 @@ import {
 } from '../../utils/exerciseProgress';
 import { formatKg, formatShortDate, formatWeight } from '../../utils/format';
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS } from '../../utils/labels';
+import { Text } from '../../components/ui/Text';
 
 type Tab = 'summary' | 'guide' | 'history';
 const TABS: readonly { key: Tab; label: string }[] = [

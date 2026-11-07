@@ -21,8 +21,8 @@ export function Card({ children, onPress, highlighted = false, style, accessibil
     {
       backgroundColor: colors.surface,
       borderColor: highlighted ? colors.primary : colors.border,
-      // En modo oscuro la sombra casi no se ve: alcanza con el borde.
-      shadowOpacity: isDark ? 0 : 0.06,
+      // El diseño usa borde sutil en lugar de sombra; en claro queda una sombra casi imperceptible.
+      shadowOpacity: isDark ? 0 : 0.04,
     },
     highlighted && styles.highlighted,
     style,
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 8,
-    elevation: 2,
+    elevation: 0,
   },
   highlighted: { borderWidth: 2 },
   pressed: { opacity: 0.9 },

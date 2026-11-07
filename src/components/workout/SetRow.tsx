@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { ActiveSet, SetUpdate } from '../../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
@@ -9,6 +9,7 @@ import { formatWeight, parseNumericInput } from '../../utils/format';
 import { SET_TYPE_LABELS } from '../../utils/labels';
 import { fromDisplayWeight, toDisplayWeight } from '../../utils/units';
 import { SetTypeSheet } from './SetTypeSheet';
+import { Text } from '../ui/Text';
 
 interface SetRowProps {
   set: ActiveSet;

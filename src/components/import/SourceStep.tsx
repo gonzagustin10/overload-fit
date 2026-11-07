@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import type { ImportSource } from '../../utils/import/types';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { Text } from '../ui/Text';
 
 const SOURCES: readonly { source: ImportSource; name: string; steps: readonly string[] }[] = [
   {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import type { LocalDateString } from '../../types/types';
@@ -12,6 +12,7 @@ import {
 import { toLocalDate } from '../../utils/dates';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
+import { Text } from '../ui/Text';
 
 const GAP = 3;
 const MAX_CELL = 18;

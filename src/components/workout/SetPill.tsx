@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { SetType, WeightUnit } from '../../types/types';
 import { formatWeight } from '../../utils/format';
 import { SET_TYPE_LABELS } from '../../utils/labels';
+import { Text } from '../ui/Text';
 
 /**
  * Una serie registrada en formato compacto: "40 × 8", "12" (sin peso), y con la inicial del tipo

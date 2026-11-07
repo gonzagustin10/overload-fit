@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { Card } from '../components/ui/Card';
 import { Chip } from '../components/ui/Chip';
@@ -20,6 +20,7 @@ import {
   TRAINING_LOCATION_LABELS,
   WEIGHT_UNIT_LABELS,
 } from '../utils/labels';
+import { Text } from '../components/ui/Text';
 
 const REST_STEP_SECONDS = 15;
 const REMINDER_STEP_MINUTES = 30;

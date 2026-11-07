@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { Text } from '../ui/Text';
 
 export interface ChartPoint {
   /** Posición en X (p. ej. epoch ms). Los puntos se ordenan por este valor. */

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { StreakPill } from '../../components/history/StreakPill';
 import { Button } from '../../components/ui/Button';
@@ -17,6 +17,7 @@ import { fontSize, spacing, useTheme } from '../../theme/theme';
 import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import { formatDuration } from '../../utils/format';
 import { getNextSplitDay } from '../../utils/nextSplitDay';
+import { Text } from '../../components/ui/Text';
 
 export default function TrainScreen() {
   const { colors } = useTheme();

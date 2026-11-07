@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { fontSize, radius, spacing, useTheme, type ThemeColors } from '../../theme/theme';
+import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 export type ButtonSize = 'md' | 'lg';
@@ -24,7 +25,7 @@ function variantColors(variant: ButtonVariant, colors: ThemeColors) {
     case 'primary':
       return { background: colors.primary, text: colors.primaryText, border: colors.primary };
     case 'secondary':
-      return { background: colors.surface, text: colors.text, border: colors.border };
+      return { background: colors.surfaceMuted, text: colors.text, border: colors.border };
     case 'danger':
       return { background: colors.danger, text: colors.dangerText, border: colors.danger };
   }
@@ -80,17 +81,17 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  md: { minHeight: 44, paddingHorizontal: spacing.lg },
+  md: { minHeight: 46, paddingHorizontal: spacing.lg },
   lg: { minHeight: 56, paddingHorizontal: spacing.xl },
   fullWidth: { alignSelf: 'stretch' },
   content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  title: { fontSize: fontSize.md, fontWeight: '600' },
+  title: { fontSize: fontSize.md, fontWeight: '700' },
   titleLg: { fontSize: fontSize.lg },
-  pressed: { opacity: 0.85 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   disabled: { opacity: 0.5 },
 });

@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { RoutineExerciseConfig } from '../../store/useRoutineStore';
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import type { RoutineExerciseDraft } from '../../types/types';
 import { Card } from '../ui/Card';
 import { Stepper } from '../ui/Stepper';
+import { Text } from '../ui/Text';
 
 const MAX_REPS = 50;
 const MAX_REST_SECONDS = 600;

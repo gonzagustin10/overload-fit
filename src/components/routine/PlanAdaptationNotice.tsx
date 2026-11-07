@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import type { PlanAdaptation } from '../../utils/planBuilder';
 import { Card } from '../ui/Card';
+import { Text } from '../ui/Text';
 
 /** Qué cambió al adaptar el plan a tu equipamiento. No muestra nada si no hubo cambios. */
 export function PlanAdaptationNotice({ adaptations }: { adaptations: readonly PlanAdaptation[] }) {

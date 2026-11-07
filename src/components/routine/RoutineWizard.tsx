@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
@@ -17,6 +17,7 @@ import { DaysStep } from './DaysStep';
 import { PlanAdaptationNotice } from './PlanAdaptationNotice';
 import { PlanStep } from './PlanStep';
 import { StructureStep, type StructureSelection } from './StructureStep';
+import { Text } from '../ui/Text';
 
 type WizardProps = { mode: 'new' } | { mode: 'edit'; splitId: UUID };
 type Step = 'structure' | 'plan' | 'days';

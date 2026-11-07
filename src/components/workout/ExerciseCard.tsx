@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useExerciseNotesStore } from '../../store/useExerciseNotesStore';
 import { useProfileStore } from '../../store/useProfileStore';
@@ -14,6 +14,7 @@ import { InjuryCaution } from '../exercises/InjuryCaution';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { SET_ROW_COLUMNS, SetRow } from './SetRow';
+import { Text } from '../ui/Text';
 
 interface ExerciseCardProps {
   exercise: ActiveExercise;

@@ -1,10 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useWorkoutStore } from '../../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { formatDuration } from '../../utils/format';
 import { Button } from '../ui/Button';
+import { Text } from '../ui/Text';
 
 const EXTRA_SECONDS = 30;
 

@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { useHistoryStore } from '../../store/useHistoryStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { toLocalDate } from '../../utils/dates';
 import { computeStreak } from '../../utils/streak';
+import { Text } from '../ui/Text';
 
 /** Racha resumida para la pantalla Entrenar; en riesgo se destaca en rojo. Sin racha no muestra nada. */
 export function StreakPill() {

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '../../components/ui/Card';
 import { LoadingView, StateView } from '../../components/ui/StateView';
@@ -14,6 +14,7 @@ import { fontSize, spacing, useTheme } from '../../theme/theme';
 import type { WorkoutDetail } from '../../types/types';
 import { formatKg, formatWeight, minutesBetween } from '../../utils/format';
 import { calculateSessionMetrics } from '../../utils/workoutMetrics';
+import { Text } from '../../components/ui/Text';
 
 type LoadState =
   | { status: 'loading' }

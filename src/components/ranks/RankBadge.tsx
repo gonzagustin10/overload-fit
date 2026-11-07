@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import { RANK_TIERS } from '../../utils/rankings';
+import { Text } from '../ui/Text';
 
 interface RankBadgeProps {
   tierIndex: number;

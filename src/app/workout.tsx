@@ -1,15 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -28,6 +20,7 @@ import type { UUID } from '../types/types';
 import { getFriendlyErrorMessage } from '../utils/errorMapper';
 import { formatClock } from '../utils/format';
 import { countIncompleteSets, summarizeWorkout, type WorkoutSummary } from '../utils/workoutSummary';
+import { Text } from '../components/ui/Text';
 
 type Dialog = 'finish' | 'discard' | null;
 

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { RankBadge } from './RankBadge';
 import { RankRequirements } from './RankRequirements';
@@ -11,6 +11,7 @@ import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { formatWeight } from '../../utils/format';
 import { MUSCLE_GROUP_LABELS } from '../../utils/labels';
 import { RANK_TIERS } from '../../utils/rankings';
+import { Text } from '../ui/Text';
 
 export function RanksOverview() {
   const { state, reload } = useRanks();

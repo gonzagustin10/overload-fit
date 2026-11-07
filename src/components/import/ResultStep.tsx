@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import type { ImportProgress, ImportSummary } from '../../services/importService';
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { Text } from '../ui/Text';
 
 /** Mientras se guardan las sesiones. */
 export function ProgressStep({ progress, onCancel }: { progress: ImportProgress | null; onCancel: () => void }) {
