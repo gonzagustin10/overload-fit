@@ -13,13 +13,15 @@ import { toErrorMessage } from '../../store/storeUtils';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { WorkoutDetail } from '../../types/types';
 import { formatKg, formatWeight, minutesBetween } from '../../utils/format';
+import { RECORD_LABELS } from '../../utils/personalRecords';
+import { sessionRecords, type SessionRecord } from '../../utils/sessionRecords';
 import { calculateSessionMetrics } from '../../utils/workoutMetrics';
 import { Text } from '../../components/ui/Text';
 
 type LoadState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; workout: WorkoutDetail | null };
+  | { status: 'ready'; workout: WorkoutDetail | null; records: ReadonlyMap<string, SessionRecord[]> };
 
 /** Detalle de una sesión finalizada: cada ejercicio con sus series y métricas. */
 export default function SessionDetailScreen() {
@@ -31,7 +33,21 @@ export default function SessionDetailScreen() {
   const load = useCallback(async () => {
     try {
       const { workouts } = await getRepositories();
-      setState({ status: 'ready', workout: await workouts.getWorkoutDetail(id, requireUserId()) });
+      const userId = requireUserId();
+      const workout = await workouts.getWorkoutDetail(id, userId);
+      // Récords que batió la sesión: se compara con el historial de cada ejercicio.
+      let records: ReadonlyMap<string, SessionRecord[]> = new Map();
+      if (workout) {
+        try {
+          const history = Object.fromEntries(
+            await Promise.all(workout.exercises.map(async (g) => [g.exercise.id, await workouts.getRecordSets(g.exercise.id, userId)] as const)),
+          );
+          records = sessionRecords(history, workout);
+        } catch {
+          // Sin récords la pantalla igual muestra la sesión.
+        }
+      }
+      setState({ status: 'ready', workout, records });
     } catch (error) {
       setState({ status: 'error', message: toErrorMessage(error) });
     }
@@ -55,7 +71,7 @@ export default function SessionDetailScreen() {
       />
     );
   }
-  const { workout } = state;
+  const { workout, records } = state;
   if (!workout) {
     return <StateView icon="help-circle-outline" title="Esta sesión ya no existe" actionLabel="Volver" onAction={() => router.back()} />;
   }
@@ -83,6 +99,36 @@ export default function SessionDetailScreen() {
         <Stat icon="barbell-outline" label="Volumen" value={formatKg(totalVolume, unit)} />
         <Stat icon="layers-outline" label="Series" value={String(totalSets)} />
       </View>
+
+      {records.size > 0 && (
+        <Card highlighted>
+          <View style={styles.row}>
+            <Ionicons name="trophy" size={18} color={colors.primary} />
+            <Text style={[styles.name, { color: colors.text }]}>
+              {records.size} {records.size === 1 ? 'ejercicio con récord' : 'ejercicios con récord'}
+            </Text>
+          </View>
+          {workout.exercises.map((group) => {
+            const list = records.get(group.exercise.id);
+            if (!list) return null;
+            return (
+              <View key={group.exercise.id} style={styles.recordGroup}>
+                <Text style={[styles.recordExercise, { color: colors.text }]} numberOfLines={1}>
+                  {group.exercise.name}
+                </Text>
+                {list.map((r) => (
+                  <View key={r.kind} style={styles.recordLine}>
+                    <Text style={[styles.caption, { color: colors.textMuted }]}>{RECORD_LABELS[r.kind]}</Text>
+                    <Text mono style={[styles.caption, { color: colors.primaryStrong, fontWeight: '700' }]}>
+                      {r.kind === 'reps' && r.weightKg === 0 ? `${r.reps} reps` : `${formatWeight(r.weightKg, unit)} ${unit} × ${r.reps}`}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            );
+          })}
+        </Card>
+      )}
 
       {workout.exercises.map((group, i) => {
         const m = metrics[i];
@@ -161,4 +207,7 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontSize: fontSize.md, fontWeight: '700' },
   sets: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   caption: { fontSize: fontSize.sm },
+  recordGroup: { gap: 2 },
+  recordExercise: { fontSize: fontSize.sm, fontWeight: '700' },
+  recordLine: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
 });

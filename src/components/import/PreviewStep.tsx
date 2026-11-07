@@ -2,13 +2,20 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
 
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { useMemo } from 'react';
+
+import { useProfileStore } from '../../store/useProfileStore';
 import { WEIGHT_UNITS, type WeightUnit } from '../../types/types';
+import { formatWeight } from '../../utils/format';
+import { buildPreviewRows } from '../../utils/import/previewRows';
 import type { ImportAnalysis } from '../../utils/import/analyzeImport';
 import { WEIGHT_UNIT_LABELS } from '../../utils/labels';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
 import { Text } from '../ui/Text';
+
+const PREVIEW_ROWS = 6;
 
 const formatDate = (iso: string | null): string =>
   iso ? new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
@@ -27,7 +34,9 @@ interface PreviewStepProps {
 /** Paso 2: qué se encontró en el archivo, antes de guardar nada. */
 export function PreviewStep({ fileName, analysis, fileUnit, onUnitChange, error, onResolve, onImport, onBack }: PreviewStepProps) {
   const { colors } = useTheme();
+  const unit = useProfileStore((s) => s.profile.weightUnit);
   const { totals, warnings, unmatched, matched, duplicateCount } = analysis;
+  const rows = useMemo(() => buildPreviewRows(analysis.workouts, PREVIEW_ROWS), [analysis.workouts]);
   const pending = unmatched.length;
   const nothingNew = totals.workouts === 0;
 
@@ -56,6 +65,42 @@ export function PreviewStep({ fileName, analysis, fileUnit, onUnitChange, error,
           </Text>
         )}
       </Card>
+
+      {rows.length > 0 && (
+        <Card>
+          <Text style={[styles.label, { color: colors.text }]}>Vista previa del archivo</Text>
+          <View accessible accessibilityLabel={`Primeras ${rows.length} de ${totals.sets} series del archivo`}>
+            <View style={[styles.tableRow, styles.rowBorder, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.th, styles.colDate, { color: colors.textMuted }]}>Fecha</Text>
+              <Text style={[styles.th, styles.colExercise, { color: colors.textMuted }]}>Ejercicio</Text>
+              <Text style={[styles.th, styles.colNum, { color: colors.textMuted }]}>{unit}</Text>
+              <Text style={[styles.th, styles.colNum, { color: colors.textMuted }]}>Reps</Text>
+            </View>
+            {rows.map((r, i) => (
+              <View
+                key={i}
+                style={[styles.tableRow, i < rows.length - 1 && styles.rowBorder, { borderBottomColor: colors.border }]}
+              >
+                <Text mono style={[styles.td, styles.colDate, { color: colors.textMuted }]}>
+                  {new Date(r.date).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}
+                </Text>
+                <Text style={[styles.td, styles.colExercise, { color: colors.text }]} numberOfLines={1}>
+                  {r.exercise}
+                </Text>
+                <Text mono style={[styles.td, styles.colNum, { color: colors.text }]}>
+                  {formatWeight(r.weightKg, unit)}
+                </Text>
+                <Text mono style={[styles.td, styles.colNum, { color: colors.text }]}>
+                  {r.reps}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <Text mono style={[styles.caption, { color: colors.textMuted }]}>
+            Mostrando {rows.length} de {totals.sets.toLocaleString('es-AR')} series
+          </Text>
+        </Card>
+      )}
 
       {analysis.weightUnitAsked && (
         <Card>
@@ -147,4 +192,11 @@ const styles = StyleSheet.create({
   statValue: { fontSize: fontSize.xl, fontWeight: '700' },
   statLabel: { fontSize: 11, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tableRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 32 },
+  rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth },
+  th: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
+  td: { fontSize: fontSize.xs },
+  colDate: { width: 44 },
+  colExercise: { flex: 1 },
+  colNum: { width: 48, textAlign: 'right' },
 });

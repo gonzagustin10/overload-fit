@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState, type ComponentProps } from 'react';
+import { useCallback, useMemo, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { ConsistencyCalendar } from '../../../components/history/ConsistencyCalendar';
@@ -9,6 +9,7 @@ import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { StateView } from '../../../components/ui/StateView';
+import { useSessionRecords } from '../../../hooks/useSessionRecords';
 import { useHistoryStore } from '../../../store/useHistoryStore';
 import { useProfileStore } from '../../../store/useProfileStore';
 import { fontSize, radius, spacing, useTheme } from '../../../theme/theme';
@@ -44,8 +45,15 @@ export default function HistoryScreen() {
   const error = useHistoryStore((s) => s.error);
   const refresh = useHistoryStore((s) => s.refresh);
   const loadMore = useHistoryStore((s) => s.loadMore);
+  const hasMore = useHistoryStore((s) => s.hasMore);
   const deleteWorkout = useHistoryStore((s) => s.deleteWorkout);
   const deleteAllWorkouts = useHistoryStore((s) => s.deleteAllWorkouts);
+
+  // Récords por sesión: el historial de cada ejercicio se pide una vez y se reutiliza mientras no cambie.
+  const recordsSignature = `${trainingDays.length}:${trainingDays[trainingDays.length - 1] ?? ''}:${workouts[0]?.id ?? ''}`;
+  const sessionRecords = useSessionRecords(workouts, recordsSignature);
+  const recordCounts = useMemo(() => new Map([...sessionRecords].map(([id, byExercise]) => [id, byExercise.size])), [sessionRecords]);
+  const handleLoadMore = useCallback(() => void loadMore(), [loadMore]);
 
   /** Sesión a borrar, o 'all' para borrar todo el historial. */
   const [toDelete, setToDelete] = useState<WorkoutDetail | 'all' | null>(null);
@@ -72,6 +80,7 @@ export default function HistoryScreen() {
 
   const renderWorkout = ({ item }: { item: WorkoutDetail }) => {
     const { workingSets, volumeKg, minutes } = summarize(item);
+    const prs = recordCounts.get(item.id) ?? 0;
     return (
       <Card
         onPress={() => router.push({ pathname: '/session/[id]', params: { id: item.id } })}
@@ -84,6 +93,14 @@ export default function HistoryScreen() {
               {item.splitDayName}
             </Text>
           </View>
+          {prs > 0 && (
+            <View style={[styles.prBadge, { backgroundColor: colors.primaryMuted }]} accessible accessibilityLabel={`${prs} ${prs === 1 ? 'ejercicio con récord' : 'ejercicios con récord'}`}>
+              <Ionicons name="trophy" size={12} color={colors.primaryStrong} />
+              <Text mono style={[styles.prText, { color: colors.primaryStrong }]}>
+                {prs} PR
+              </Text>
+            </View>
+          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Borrar sesión ${item.splitDayName}`}
@@ -114,13 +131,19 @@ export default function HistoryScreen() {
         renderItem={renderWorkout}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} />}
-        onEndReached={() => void loadMore()}
+        onEndReached={handleLoadMore}
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
           workouts.length > 0 ? (
             <View style={styles.listHeader}>
               <StreakCard streak={computeStreak(trainingDays, toLocalDate())} />
-              <ConsistencyCalendar trainingDays={trainingDays} />
+              <ConsistencyCalendar
+                trainingDays={trainingDays}
+                workouts={workouts}
+                hasMore={hasMore}
+                onLoadMore={handleLoadMore}
+                recordCounts={recordCounts}
+              />
               <Card onPress={() => router.push('/ranks')} accessibilityLabel="Rangos de fuerza. Ver tu nivel en cada ejercicio y músculo">
                 <View style={styles.header}>
                   <View style={[styles.rankIcon, { backgroundColor: colors.primaryMuted }]}>
@@ -209,4 +232,6 @@ const styles = StyleSheet.create({
   statValue: { fontSize: fontSize.xs },
   exercises: { fontSize: 13 },
   caption: { fontSize: fontSize.sm },
+  prBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
+  prText: { fontSize: 11, fontWeight: '700' },
 });
