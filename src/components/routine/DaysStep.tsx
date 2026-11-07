@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { useExerciseStore } from '../../store/useExerciseStore';
 import { MAX_DRAFT_DAYS, useRoutineStore, type RoutineDraft } from '../../store/useRoutineStore';
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { fontFamily, fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { Exercise } from '../../types/types';
 import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import { MUSCLE_GROUP_LABELS } from '../../utils/labels';
@@ -75,12 +75,21 @@ export function DaysStep({ draft }: DaysStepProps) {
 
   return (
     <View style={styles.container}>
-      <TextField
-        label="Nombre del split"
-        value={draft.name}
-        onChangeText={(name) => updateDraftDetails({ name })}
-        maxLength={80}
-      />
+      <View>
+        <Text style={[styles.nameLabel, { color: colors.textMuted }]}>Nombre de la rutina</Text>
+        <TextInput
+          value={draft.name}
+          onChangeText={(name) => updateDraftDetails({ name })}
+          maxLength={80}
+          accessibilityLabel="Nombre de la rutina"
+          placeholderTextColor={colors.textMuted}
+          style={[styles.nameInput, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]}
+        />
+      </View>
+
+      <Text style={[styles.hint, { color: colors.textMuted }]}>
+        Arrastrá desde <Ionicons name="reorder-three" size={14} color={colors.textMuted} /> para reordenar los ejercicios.
+      </Text>
 
       <ScrollView
         horizontal
@@ -159,6 +168,7 @@ export function DaysStep({ draft }: DaysStepProps) {
                     <RoutineExerciseEditor
                       name={exercise?.name ?? 'Ejercicio'}
                       subtitle={exercise ? MUSCLE_GROUP_LABELS[exercise.muscleGroup] : undefined}
+                      equipment={exercise?.equipment}
                       config={e}
                       index={index}
                       total={day.exercises.length}
@@ -210,9 +220,13 @@ export function DaysStep({ draft }: DaysStepProps) {
             accessibilityRole="button"
             accessibilityLabel="Agregar ejercicio"
             onPress={() => setPickerOpen(true)}
-            style={({ pressed }) => [styles.addExercise, { borderColor: colors.primary }, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.addExercise,
+              { borderColor: `${colors.primary}80` },
+              pressed && styles.pressed,
+            ]}
           >
-            <Ionicons name="add" size={22} color={colors.primary} />
+            <Ionicons name="add" size={20} color={colors.primary} />
             <Text style={[styles.addExerciseText, { color: colors.primary }]}>Agregar ejercicio</Text>
           </Pressable>
 
@@ -230,7 +244,17 @@ export function DaysStep({ draft }: DaysStepProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.md },
+  container: { gap: spacing.lg },
+  nameLabel: { fontSize: 13, fontWeight: '600', marginBottom: 6, paddingHorizontal: spacing.xs },
+  nameInput: {
+    height: 48,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+    fontSize: fontSize.md,
+    fontFamily: fontFamily.semibold,
+  },
+  hint: { fontSize: 12, paddingHorizontal: spacing.xs },
   flex: { flex: 1 },
   caption: { fontSize: fontSize.sm },
   dayTabs: { gap: spacing.sm, paddingVertical: spacing.xs },
@@ -249,9 +273,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
   },
-  addExerciseText: { fontSize: fontSize.md, fontWeight: '700' },
+  addExerciseText: { fontSize: 15, fontWeight: '700' },
   pressed: { opacity: 0.7 },
   link: {
     minHeight: 32,

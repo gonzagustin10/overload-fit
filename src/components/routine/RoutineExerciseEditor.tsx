@@ -1,22 +1,26 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState, type ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { RoutineExerciseConfig } from '../../store/useRoutineStore';
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
-import type { RoutineExerciseDraft } from '../../types/types';
-import { Card } from '../ui/Card';
+import { fontFamily, spacing, useTheme } from '../../theme/theme';
+import type { Equipment, RoutineExerciseDraft } from '../../types/types';
 import { formatRepRange, parseRepRange } from '../../utils/repRange';
-import { Stepper } from '../ui/Stepper';
-import { TextField } from '../ui/TextField';
-import type { DragHandleInfo } from './DraggableList';
+import { ExerciseThumb } from '../exercises/ExerciseThumb';
+import { Card } from '../ui/Card';
 import { Text } from '../ui/Text';
+import type { DragHandleInfo } from './DraggableList';
 
 const MAX_REST_SECONDS = 600;
+const MIN_SETS = 1;
+const MAX_SETS = 20;
+const REST_STEP = 15;
 
 interface RoutineExerciseEditorProps {
   name: string;
   subtitle?: string;
+  /** Equipamiento del ejercicio, para la miniatura (como ExerciseThumb de v0). */
+  equipment?: Equipment;
   config: RoutineExerciseDraft;
   index: number;
   total: number;
@@ -28,12 +32,14 @@ interface RoutineExerciseEditorProps {
   onRemove: () => void;
 }
 
-const formatRest = (seconds: number): string =>
-  seconds >= 60 && seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
+/** 90 -> "1:30" (igual que formatClock de v0). */
+const formatClock = (seconds: number): string =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 export function RoutineExerciseEditor({
   name,
   subtitle,
+  equipment,
   config,
   index,
   total,
@@ -60,38 +66,9 @@ export function RoutineExerciseEditor({
     if (parsed.ok) onChange({ repRangeMin: parsed.min, repRangeMax: parsed.max });
   };
 
-  const iconButton = (
-    icon: ComponentProps<typeof Ionicons>['name'],
-    label: string,
-    onPress: () => void,
-    disabled = false,
-    color = colors.textMuted,
-  ) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed, disabled && styles.disabled]}
-    >
-      <Ionicons name={icon} size={icon === 'trash-outline' ? 18 : 22} color={color} />
-    </Pressable>
-  );
-
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
-        <View style={[styles.position, { backgroundColor: colors.primaryMuted }]}>
-          <Text mono style={[styles.positionText, { color: colors.primaryStrong }]}>
-            {index + 1}
-          </Text>
-        </View>
-        <View style={styles.titleBlock}>
-          <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
-            {name}
-          </Text>
-          {subtitle && <Text style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</Text>}
-        </View>
         {dragHandle && (
           <View
             {...dragHandle.handlers}
@@ -107,87 +84,147 @@ export function RoutineExerciseEditor({
               if (e.nativeEvent.actionName === 'moveUp' && index > 0) onMove(-1);
               if (e.nativeEvent.actionName === 'moveDown' && index < total - 1) onMove(1);
             }}
-            style={[styles.iconButton, dragHandle.isDragging && { backgroundColor: colors.primaryMuted }]}
+            style={[styles.handle, dragHandle.isDragging && { backgroundColor: colors.primaryMuted }]}
           >
             <Ionicons
               name="reorder-three"
-              size={26}
+              size={22}
               color={dragHandle.isDragging ? colors.primary : colors.textMuted}
             />
           </View>
         )}
-        {iconButton('trash-outline', `Quitar ${name}`, onRemove, false, colors.danger)}
+        <ExerciseThumb equipment={equipment ?? 'other'} size={40} />
+        <View style={styles.titleBlock}>
+          <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+            {name}
+          </Text>
+          {subtitle && <Text style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</Text>}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Quitar ${name}`}
+          onPress={onRemove}
+          style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
+        >
+          <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
+        </Pressable>
       </View>
 
       <View style={styles.controls}>
+        <MiniStepper
+          label="Series"
+          value={String(config.targetSets)}
+          canDec={config.targetSets > MIN_SETS}
+          canInc={config.targetSets < MAX_SETS}
+          onDec={() => onChange({ targetSets: Math.max(MIN_SETS, config.targetSets - 1) })}
+          onInc={() => onChange({ targetSets: Math.min(MAX_SETS, config.targetSets + 1) })}
+        />
         <View style={[styles.tile, { backgroundColor: colors.surfaceMuted }]}>
-          <Stepper
-            label="Series"
-            value={config.targetSets}
-            min={1}
-            max={20}
-            onChange={(targetSets) => onChange({ targetSets })}
-          />
-        </View>
-        <View style={[styles.tile, styles.repsTile, { backgroundColor: colors.surfaceMuted }]}>
-          <TextField
-            label="Reps objetivo"
+          <Text style={[styles.tileLabel, { color: colors.textMuted }]}>Reps objetivo</Text>
+          <TextInput
             value={repsText}
             onChangeText={handleRepsChange}
             onBlur={() => repsResult.ok && setRepsDraft(null)}
+            accessibilityLabel="Reps objetivo"
             placeholder="8-10"
+            placeholderTextColor={colors.textMuted}
             keyboardType="numbers-and-punctuation"
             maxLength={7}
-            error={repsResult.ok ? null : repsResult.error}
+            style={[styles.repsInput, { color: repsResult.ok ? colors.text : colors.danger }]}
           />
         </View>
-        <View style={[styles.tile, { backgroundColor: colors.surfaceMuted }]}>
-          <Stepper
-            label="Descanso"
-            value={config.restSeconds}
-            min={0}
-            max={MAX_REST_SECONDS}
-            step={15}
-            format={formatRest}
-            onChange={(restSeconds) => onChange({ restSeconds })}
-          />
-        </View>
+        <MiniStepper
+          label="Descanso"
+          icon
+          value={formatClock(config.restSeconds)}
+          canDec={config.restSeconds > 0}
+          canInc={config.restSeconds < MAX_REST_SECONDS}
+          onDec={() => onChange({ restSeconds: Math.max(0, config.restSeconds - REST_STEP) })}
+          onInc={() => onChange({ restSeconds: Math.min(MAX_REST_SECONDS, config.restSeconds + REST_STEP) })}
+        />
       </View>
+      {!repsResult.ok && <Text style={[styles.error, { color: colors.danger }]}>{repsResult.error}</Text>}
     </Card>
   );
 }
 
+/** Stepper de v0: etiqueta 11 px, botones de 32 con −/+ y valor central en negrita. */
+function MiniStepper({
+  label,
+  value,
+  icon,
+  canDec,
+  canInc,
+  onDec,
+  onInc,
+}: {
+  label: string;
+  value: string;
+  icon?: boolean;
+  canDec: boolean;
+  canInc: boolean;
+  onDec: () => void;
+  onInc: () => void;
+}) {
+  const { colors } = useTheme();
+  const button = (name: 'remove' | 'add', enabled: boolean, onPress: () => void, a11y: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      disabled={!enabled}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => [
+        styles.stepButton,
+        { backgroundColor: colors.surface },
+        pressed && styles.pressed,
+        !enabled && styles.disabled,
+      ]}
+    >
+      <Ionicons name={name} size={14} color={colors.text} />
+    </Pressable>
+  );
+  return (
+    <View style={[styles.tile, { backgroundColor: colors.surfaceMuted }]}>
+      <View style={styles.labelRow}>
+        {icon && <Ionicons name="timer-outline" size={12} color={colors.textMuted} />}
+        <Text style={[styles.tileLabel, { color: colors.textMuted }]}>{label}</Text>
+      </View>
+      <View style={styles.stepRow}>
+        {button('remove', canDec, onDec, `Restar ${label.toLowerCase()}`)}
+        <Text mono style={[styles.stepValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+          {value}
+        </Text>
+        {button('add', canInc, onInc, `Sumar ${label.toLowerCase()}`)}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: { gap: spacing.md, padding: spacing.md },
+  card: { gap: 0, padding: spacing.md, borderRadius: 16 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  position: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
+  handle: { width: 28, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  titleBlock: { flex: 1, minWidth: 0 },
+  name: { fontSize: 15, fontWeight: '600' },
+  subtitle: { fontSize: 12 },
+  remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  controls: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  tile: { flex: 1, minWidth: 0, gap: spacing.xs, borderRadius: 12, padding: spacing.sm },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  tileLabel: { fontSize: 11, fontWeight: '500' },
+  stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 2 },
+  stepButton: { width: 32, height: 32, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  stepValue: { flexShrink: 1, fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  repsInput: {
+    height: 32,
+    padding: 0,
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '700',
+    fontFamily: fontFamily.monoBold,
   },
-  positionText: { fontSize: fontSize.sm, fontWeight: '700' },
-  titleBlock: { flex: 1 },
-  name: { fontSize: fontSize.md, fontWeight: '600' },
-  subtitle: { fontSize: fontSize.xs },
-  iconButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-  },
-  controls: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  tile: {
-    flexBasis: '48%',
-    flexGrow: 1,
-    borderRadius: radius.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    alignItems: 'center',
-  },
-  repsTile: { alignItems: 'stretch' },
+  error: { fontSize: 12, marginTop: spacing.xs },
   pressed: { opacity: 0.6 },
-  disabled: { opacity: 0.3 },
+  disabled: { opacity: 0.35 },
 });

@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { useExerciseStore } from '../../store/useExerciseStore';
@@ -10,7 +9,7 @@ import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { UUID } from '../../types/types';
 import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import type { PlanAdaptation } from '../../utils/planBuilder';
-import { Button } from '../ui/Button';
+import { ScreenHeader } from '../ui/ScreenHeader';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { LoadingView, StateView } from '../ui/StateView';
 import { DaysStep } from './DaysStep';
@@ -155,6 +154,7 @@ export function RoutineWizard(props: WizardProps) {
   if (step === 'plan') {
     return (
       <>
+        <ScreenHeader title="Nueva rutina" large={false} back={() => setStep('structure')} />
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <StepIndicator current={1} />
           <PlanStep onSelect={handleSelectPlan} onBack={() => setStep('structure')} />
@@ -167,6 +167,7 @@ export function RoutineWizard(props: WizardProps) {
   if (step === 'structure') {
     return (
       <>
+        <ScreenHeader title="Nueva rutina" large={false} back />
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <StepIndicator current={1} />
           <StructureStep
@@ -192,37 +193,40 @@ export function RoutineWizard(props: WizardProps) {
 
   const validationError = getDraftValidationError(draft);
 
+  const canSave = validationError === null && !isSaving;
+  const feedback = saveError ?? validationError;
+
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScreenHeader
+        title={props.mode === 'edit' ? 'Editar rutina' : 'Nueva rutina'}
+        large={false}
+        back={props.mode === 'new' ? () => setStep('structure') : true}
+        action={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Guardar"
+            accessibilityState={{ disabled: !canSave, busy: isSaving }}
+            disabled={!canSave}
+            onPress={handleSave}
+            style={({ pressed }) => [styles.saveAction, pressed && { opacity: 0.6 }, !canSave && { opacity: 0.5 }]}
+          >
+            {isSaving ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Text style={[styles.saveText, { color: colors.primary }]}>Guardar</Text>
+            )}
+          </Pressable>
+        }
+      />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {props.mode === 'new' && <StepIndicator current={2} />}
         <PlanAdaptationNotice adaptations={planAdaptations} />
+        {feedback && (
+          <Text style={[styles.caption, { color: saveError ? colors.danger : colors.textMuted }]}>{feedback}</Text>
+        )}
         <DaysStep draft={draft} />
       </ScrollView>
-
-      <SafeAreaView
-        edges={['bottom']}
-        style={[styles.footer, { backgroundColor: colors.surface, borderColor: colors.border }]}
-      >
-        {(saveError ?? validationError) && (
-          <Text style={[styles.caption, { color: saveError ? colors.danger : colors.textMuted }]}>
-            {saveError ?? validationError}
-          </Text>
-        )}
-        <View style={styles.footerActions}>
-          {props.mode === 'new' && (
-            <Button title="Atrás" variant="secondary" icon="arrow-back" onPress={() => setStep('structure')} />
-          )}
-          <Button
-            title="Guardar rutina"
-            icon="checkmark"
-            style={styles.flex}
-            loading={isSaving}
-            disabled={validationError !== null}
-            onPress={handleSave}
-          />
-        </View>
-      </SafeAreaView>
       {unsavedDialog}
     </KeyboardAvoidingView>
   );
@@ -265,12 +269,6 @@ const styles = StyleSheet.create({
   stepBars: { flexDirection: 'row', gap: spacing.xs },
   stepBar: { flex: 1, height: 4, borderRadius: radius.pill },
   caption: { fontSize: fontSize.sm },
-  footer: {
-    borderTopWidth: 1,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-    gap: spacing.sm,
-  },
-  footerActions: { flexDirection: 'row', gap: spacing.sm },
+  saveAction: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
+  saveText: { fontSize: fontSize.sm, fontWeight: '700' },
 });
