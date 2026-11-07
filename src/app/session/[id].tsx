@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ComponentProps } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '../../components/ui/Card';
@@ -10,7 +10,7 @@ import { getRepositories } from '../../db/repositories';
 import { requireUserId } from '../../store/useAuthStore';
 import { useProfileStore } from '../../store/useProfileStore';
 import { toErrorMessage } from '../../store/storeUtils';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { WorkoutDetail } from '../../types/types';
 import { formatKg, formatWeight, minutesBetween } from '../../utils/format';
 import { calculateSessionMetrics } from '../../utils/workoutMetrics';
@@ -74,13 +74,15 @@ export default function SessionDetailScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: workout.splitDayName }} />
       <Text style={[styles.date, { color: colors.textMuted }]}>{date}</Text>
-      <Card>
-        <View style={styles.stats}>
-          <Stat label="Duración" value={`${workout.finishedAt ? minutesBetween(workout.startedAt, workout.finishedAt) : 0} min`} />
-          <Stat label="Series" value={String(totalSets)} />
-          <Stat label="Volumen" value={formatKg(totalVolume, unit)} />
-        </View>
-      </Card>
+      <View style={styles.stats}>
+        <Stat
+          icon="time-outline"
+          label="Duración"
+          value={`${workout.finishedAt ? minutesBetween(workout.startedAt, workout.finishedAt) : 0} min`}
+        />
+        <Stat icon="barbell-outline" label="Volumen" value={formatKg(totalVolume, unit)} />
+        <Stat icon="layers-outline" label="Series" value={String(totalSets)} />
+      </View>
 
       {workout.exercises.map((group, i) => {
         const m = metrics[i];
@@ -102,7 +104,7 @@ export default function SessionDetailScreen() {
               ))}
             </View>
             {m && m.workingSets > 0 && (
-              <Text style={[styles.caption, { color: colors.textMuted }]}>
+              <Text mono style={[styles.caption, { color: colors.textMuted }]}>
                 {m.workingSets} {m.workingSets === 1 ? 'serie' : 'series'} · {m.totalReps} reps
                 {m.totalVolumeKg > 0 ? ` · ${formatKg(m.totalVolumeKg, unit)}` : ''}
                 {m.estimatedOneRepMaxKg !== null ? ` · 1RM est. ${formatWeight(m.estimatedOneRepMaxKg, unit)} ${unit}` : ''}
@@ -122,22 +124,39 @@ export default function SessionDetailScreen() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ icon, label, value }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; value: string }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.stat}>
-      <Text style={[styles.statValue, { color: colors.text }]}>{value}</Text>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
+    <View
+      style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
+    >
+      <Ionicons name={icon} size={16} color={colors.primary} />
+      <Text mono style={[styles.statValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+      <Text style={[styles.statLabel, { color: colors.textMuted }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
-  date: { fontSize: fontSize.sm, textTransform: 'capitalize' },
-  stats: { flexDirection: 'row', justifyContent: 'space-around' },
-  stat: { alignItems: 'center' },
-  statValue: { fontSize: fontSize.lg, fontWeight: '800' },
+  date: { fontSize: fontSize.sm, fontWeight: '600', textTransform: 'capitalize' },
+  stats: { flexDirection: 'row', gap: spacing.sm },
+  stat: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    gap: 2,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+  },
+  statValue: { fontSize: fontSize.md, fontWeight: '700' },
+  statLabel: { fontSize: 11, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { flex: 1, fontSize: fontSize.md, fontWeight: '700' },
   sets: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

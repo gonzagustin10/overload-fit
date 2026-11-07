@@ -3,7 +3,7 @@ import { memo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { ActiveSet, SetUpdate } from '../../store/useWorkoutStore';
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { fontFamily, fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { SetType, UUID, WeightUnit } from '../../types/types';
 import { formatWeight, parseNumericInput } from '../../utils/format';
 import { SET_TYPE_LABELS } from '../../utils/labels';
@@ -34,11 +34,13 @@ function NumericCell({
   value,
   decimals,
   label,
+  done,
   onChange,
 }: {
   value: number;
   decimals: boolean;
   label: string;
+  done: boolean;
   onChange: (value: number) => void;
 }) {
   const { colors } = useTheme();
@@ -67,13 +69,13 @@ function NumericCell({
       selectTextOnFocus
       maxLength={decimals ? 6 : 3}
       accessibilityLabel={label}
-      style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceMuted }]}
+      style={[styles.input, { color: colors.text, backgroundColor: done ? 'transparent' : colors.surfaceMuted, fontFamily: fontFamily.monoBold }]}
     />
   );
 }
 
 /** RPE (1-10, admite medios). Vacío = sin registrar. */
-function RpeCell({ value, label, onChange }: { value: number | null; label: string; onChange: (rpe: number | null) => void }) {
+function RpeCell({ value, label, done, onChange }: { value: number | null; label: string; done: boolean; onChange: (rpe: number | null) => void }) {
   const { colors } = useTheme();
   const [text, setText] = useState(value === null ? '' : String(value));
   const [syncedValue, setSyncedValue] = useState(value);
@@ -99,7 +101,7 @@ function RpeCell({ value, label, onChange }: { value: number | null; label: stri
       accessibilityLabel={label}
       accessibilityHint="Esfuerzo percibido de 1 a 10"
       placeholderTextColor={colors.textMuted}
-      style={[styles.input, styles.rpe, { color: colors.text, backgroundColor: colors.surfaceMuted }]}
+      style={[styles.input, styles.rpe, { color: colors.text, backgroundColor: done ? 'transparent' : colors.surfaceMuted, fontFamily: fontFamily.monoBold }]}
     />
   );
 }
@@ -124,7 +126,7 @@ function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, onUp
         onPress={() => setTypeSheetOpen(true)}
         style={[styles.setBadge, { backgroundColor: special ? colors.primaryMuted : colors.surfaceMuted }]}
       >
-        <Text style={[styles.setBadgeText, { color: special ? colors.primary : colors.text }]}>
+        <Text mono style={[styles.setBadgeText, { color: special ? colors.primary : colors.textMuted }]}>
           {badgeText(set.setType, displayNumber)}
         </Text>
       </Pressable>
@@ -133,16 +135,18 @@ function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, onUp
         value={toDisplayWeight(set.weightKg, unit)}
         decimals
         label={`Peso en ${unit}, ${label}`}
+        done={set.isCompleted}
         onChange={(weight) => onUpdate(set.id, { weightKg: fromDisplayWeight(weight, unit) })}
       />
       <NumericCell
         value={set.reps}
         decimals={false}
         label={`Repeticiones, ${label}`}
+        done={set.isCompleted}
         onChange={(reps) => onUpdate(set.id, { reps })}
       />
       {showRpe && (
-        <RpeCell value={set.rpe} label={`RPE, ${label}`} onChange={(rpe) => onUpdate(set.id, { rpe })} />
+        <RpeCell value={set.rpe} label={`RPE, ${label}`} done={set.isCompleted} onChange={(rpe) => onUpdate(set.id, { rpe })} />
       )}
 
       <Pressable
@@ -155,18 +159,18 @@ function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, onUp
           styles.check,
           {
             backgroundColor: set.isCompleted ? colors.success : 'transparent',
-            borderColor: set.isCompleted ? colors.success : colors.border,
+            borderColor: set.isCompleted ? colors.success : colors.textMuted,
           },
         ]}
       >
-        {set.isCompleted && <Ionicons name="checkmark" size={20} color="#FFFFFF" />}
+        {set.isCompleted && <Ionicons name="checkmark" size={22} color={colors.background} />}
       </Pressable>
 
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Eliminar ${label}`}
         onPress={() => onRemove(set.id)}
-        hitSlop={6}
+        hitSlop={10}
         style={styles.remove}
       >
         <Ionicons name="close" size={18} color={colors.textMuted} />
@@ -189,38 +193,37 @@ function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, onUp
 /** Memoizada: con estado inmutable, solo se re-renderiza la serie que cambió. */
 export const SetRow = memo(SetRowComponent);
 
-export const SET_ROW_COLUMNS = { set: 36, rpe: 48, check: 36, remove: 24 } as const;
+export const SET_ROW_COLUMNS = { set: 32, rpe: 48, check: 44, remove: 24 } as const;
 
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingVertical: 6,
     paddingHorizontal: spacing.xs,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
   },
   setBadge: {
     width: SET_ROW_COLUMNS.set,
     height: 32,
-    borderRadius: radius.sm,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  setBadgeText: { fontSize: fontSize.sm, fontWeight: '700' },
+  setBadgeText: { fontSize: fontSize.xs, fontWeight: '700' },
   input: {
     flex: 1,
-    height: 40,
-    borderRadius: radius.sm,
+    height: 44,
+    borderRadius: 8,
     textAlign: 'center',
-    fontSize: fontSize.md,
-    fontWeight: '600',
+    fontSize: fontSize.lg,
     fontVariant: ['tabular-nums'],
   },
   check: {
     width: SET_ROW_COLUMNS.check,
-    height: 36,
-    borderRadius: radius.sm,
+    height: 44,
+    borderRadius: radius.md,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',

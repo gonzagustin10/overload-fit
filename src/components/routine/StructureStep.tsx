@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { SplitTemplateKey } from '../../types/types';
 import { SPLIT_TEMPLATES } from '../../utils/splitTemplates';
 import { Badge } from '../ui/Badge';
@@ -55,7 +55,9 @@ export function StructureStep({ initial, onContinue, onPickPlan }: StructureStep
       {onPickPlan && (
         <Card onPress={onPickPlan} accessibilityLabel="Empezar desde un plan predefinido">
           <View style={styles.row}>
-            <Ionicons name="sparkles-outline" size={22} color={colors.primary} />
+            <View style={[styles.iconTile, { backgroundColor: colors.primaryMuted }]}>
+              <Ionicons name="sparkles-outline" size={22} color={colors.primaryStrong} />
+            </View>
             <View style={styles.planText}>
               <Text style={[styles.templateName, { color: colors.text }]}>Empezar desde un plan</Text>
               <Text style={[styles.caption, { color: colors.textMuted }]}>
@@ -83,7 +85,7 @@ export function StructureStep({ initial, onContinue, onPickPlan }: StructureStep
             </View>
             <Text style={[styles.caption, { color: colors.textMuted }]}>{t.description}</Text>
             {key !== 'custom' && (
-              <Text style={[styles.caption, { color: colors.textMuted }]}>{t.dayNames.join(' · ')}</Text>
+              <Text style={[styles.dayNames, { color: colors.textMuted, backgroundColor: colors.surfaceMuted }]}>{t.dayNames.join(' · ')}</Text>
             )}
             {key === 'custom' && selected && (
               <View style={styles.customDays}>
@@ -131,5 +133,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   templateName: { flex: 1, fontSize: fontSize.md, fontWeight: '700' },
   planText: { flex: 1 },
+  iconTile: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  dayNames: { fontSize: fontSize.xs, fontWeight: '600', borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, overflow: 'hidden', alignSelf: 'flex-start' },
   customDays: { alignItems: 'flex-start', marginTop: spacing.xs },
 });

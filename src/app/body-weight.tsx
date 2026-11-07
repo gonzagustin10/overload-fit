@@ -10,7 +10,7 @@ import { Chip } from '../components/ui/Chip';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { StateView } from '../components/ui/StateView';
 import { useProfileStore } from '../store/useProfileStore';
-import { fontSize, spacing, useTheme } from '../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../theme/theme';
 import type { BodyWeightLog } from '../types/types';
 import {
   filterByPeriod,
@@ -54,7 +54,7 @@ export default function BodyWeightScreen() {
         {stats ? (
           <>
             <View style={styles.statsRow}>
-              <Stat label="Actual" value={show(stats.latestKg)} />
+              <Stat label="Actual" value={show(stats.latestKg)} highlight />
               <Stat label="Mínimo" value={show(stats.minKg)} />
               <Stat label="Máximo" value={show(stats.maxKg)} />
               <Stat label="Cambio" value={change} />
@@ -100,11 +100,14 @@ export default function BodyWeightScreen() {
           renderItem={({ item }) => (
             <View style={[styles.item, { borderBottomColor: colors.border }]}>
               <Text style={[styles.itemDate, { color: colors.text }]}>{formatDay(item.loggedOn)}</Text>
-              <Text style={[styles.itemWeight, { color: colors.text }]}>{show(item.weightKg)}</Text>
+              <Text mono style={[styles.itemWeight, { color: colors.text }]}>
+                {show(item.weightKg)}
+              </Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Borrar el registro del ${formatDay(item.loggedOn)}`}
-                hitSlop={8}
+                hitSlop={12}
+                style={styles.deleteButton}
                 onPress={() => setToDelete(item)}
               >
                 <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
@@ -139,11 +142,16 @@ export default function BodyWeightScreen() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.stat}>
-      <Text style={[styles.statValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+    <View style={[styles.stat, { backgroundColor: highlight ? colors.primaryMuted : colors.surfaceMuted }]}>
+      <Text
+        mono
+        style={[styles.statValue, { color: highlight ? colors.primaryStrong : colors.text }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {value}
       </Text>
       <Text style={[styles.statLabel, { color: colors.textMuted }]}>{label}</Text>
@@ -156,16 +164,18 @@ const styles = StyleSheet.create({
   header: { gap: spacing.md, marginBottom: spacing.sm },
   chips: { gap: spacing.sm },
   statsRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.md },
-  stat: { flex: 1, alignItems: 'center' },
-  statValue: { fontSize: fontSize.md, fontWeight: '700' },
-  statLabel: { fontSize: fontSize.xs },
+  stat: { flex: 1, alignItems: 'center', borderRadius: radius.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, gap: 2 },
+  deleteButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -spacing.sm },
+  statValue: { fontSize: fontSize.sm, fontWeight: '700' },
+  statLabel: { fontSize: 11, fontWeight: '500' },
   caption: { fontSize: fontSize.sm },
-  section: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase', marginTop: spacing.sm },
+  section: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing.sm },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.xs,
+    minHeight: 52,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   itemDate: { flex: 1, fontSize: fontSize.md, textTransform: 'capitalize' },

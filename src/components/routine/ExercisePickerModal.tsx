@@ -4,7 +4,7 @@ import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useExerciseStore } from '../../store/useExerciseStore';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { Exercise, UUID } from '../../types/types';
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS } from '../../utils/labels';
 import { InjuryCaution } from '../exercises/InjuryCaution';
@@ -69,10 +69,13 @@ export function ExercisePickerModal({
         }}
         style={({ pressed }) => [
           styles.item,
-          { borderColor: colors.border, backgroundColor: selected ? colors.primaryMuted : colors.surface },
+          { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primaryMuted : colors.surface },
           pressed && styles.pressed,
         ]}
       >
+        <View style={[styles.thumb, { backgroundColor: selected ? colors.surface : colors.surfaceMuted }]}>
+          <Ionicons name="barbell-outline" size={20} color={selected ? colors.primaryStrong : colors.textMuted} />
+        </View>
         <View style={styles.itemText}>
           <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
             {item.name}
@@ -138,9 +141,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.lg,
     padding: spacing.md,
+    minHeight: 64,
   },
+  thumb: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   itemText: { flex: 1, gap: 2 },
   name: { fontSize: fontSize.md, fontWeight: '600' },
   meta: { fontSize: fontSize.sm },

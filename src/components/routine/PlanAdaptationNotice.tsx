@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
 
 import { fontSize, spacing, useTheme } from '../../theme/theme';
@@ -11,8 +12,11 @@ export function PlanAdaptationNotice({ adaptations }: { adaptations: readonly Pl
   if (adaptations.length === 0) return null;
 
   return (
-    <Card>
-      <Text style={[styles.title, { color: colors.text }]}>Adaptamos el plan a tu equipamiento</Text>
+    <Card style={{ backgroundColor: colors.primaryMuted, borderColor: colors.primary }}>
+      <View style={styles.titleRow}>
+        <Ionicons name="sparkles-outline" size={18} color={colors.primaryStrong} />
+        <Text style={[styles.title, { color: colors.text }]}>Adaptamos el plan a tu equipamiento</Text>
+      </View>
       {adaptations.map((a, i) => (
         <View key={`${a.dayName}-${a.from}-${i}`} accessible accessibilityLabel={`${a.dayName}: ${a.from}, ${a.to ? `reemplazado por ${a.to}` : 'quitado'}`}>
           <Text style={[styles.caption, { color: colors.text }]}>
@@ -27,7 +31,8 @@ export function PlanAdaptationNotice({ adaptations }: { adaptations: readonly Pl
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: fontSize.md, fontWeight: '700', marginBottom: spacing.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
+  title: { flex: 1, fontSize: fontSize.md, fontWeight: '700' },
   caption: { fontSize: fontSize.sm },
   bold: { fontWeight: '700' },
 });

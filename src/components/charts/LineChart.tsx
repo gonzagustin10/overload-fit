@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Circle, Line, Polyline } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Polyline, Stop } from 'react-native-svg';
 
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontSize, useTheme } from '../../theme/theme';
 import { Text } from '../ui/Text';
 
 export interface ChartPoint {
@@ -20,14 +20,13 @@ interface LineChartProps {
   accessibilityLabel: string;
 }
 
-const PADDING = { top: 8, bottom: 8, left: 4, right: 4 };
-const Y_LABELS_WIDTH = 56;
+const PADDING = { top: 16, bottom: 8, left: 8, right: 8 };
 
 /** Gráfico de línea simple: escala Y ajustada a los datos con un margen, sin dependencias de charts. */
 export function LineChart({ points, height = 180, formatY = String, accessibilityLabel }: LineChartProps) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
-  const onLayout = (e: LayoutChangeEvent) => setWidth(Math.max(0, e.nativeEvent.layout.width - Y_LABELS_WIDTH));
+  const onLayout = (e: LayoutChangeEvent) => setWidth(Math.max(0, e.nativeEvent.layout.width));
 
   const sorted = [...points].sort((a, b) => a.x - b.x);
   const ys = sorted.map((p) => p.y);
@@ -45,7 +44,8 @@ export function LineChart({ points, height = 180, formatY = String, accessibilit
   const toX = (x: number) => PADDING.left + (spanX === 0 ? innerWidth / 2 : ((x - minX) / spanX) * innerWidth);
   const toY = (y: number) => PADDING.top + (1 - (y - minY) / (maxY - minY)) * innerHeight;
 
-  const gridValues = [maxY, (maxY + minY) / 2, minY];
+  const baseY = PADDING.top + innerHeight;
+  const linePoints = sorted.map((p) => `${toX(p.x)},${toY(p.y)}`).join(' ');
 
   return (
     <View
@@ -55,16 +55,15 @@ export function LineChart({ points, height = 180, formatY = String, accessibilit
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel}
     >
-      <View style={[styles.yLabels, { height }]}>
-        {gridValues.map((value, i) => (
-          <Text key={i} style={[styles.yLabel, { color: colors.textMuted }]} numberOfLines={1}>
-            {formatY(value)}
-          </Text>
-        ))}
-      </View>
       {width > 0 && sorted.length > 0 && (
         <Svg width={width} height={height}>
-          {gridValues.map((value, i) => (
+          <Defs>
+            <LinearGradient id="lineChartFill" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.primary} stopOpacity={0.3} />
+              <Stop offset="1" stopColor={colors.primary} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          {[maxY, minY].map((value, i) => (
             <Line
               key={i}
               x1={0}
@@ -72,13 +71,20 @@ export function LineChart({ points, height = 180, formatY = String, accessibilit
               y1={toY(value)}
               y2={toY(value)}
               stroke={colors.border}
-              strokeDasharray="4 4"
+              strokeDasharray="3 5"
               strokeWidth={1}
+              opacity={0.7}
             />
           ))}
           {sorted.length > 1 && (
+            <Path
+              d={`M${toX(minX)},${baseY} L${linePoints.split(' ').join(' L')} L${toX(minX + spanX)},${baseY} Z`}
+              fill="url(#lineChartFill)"
+            />
+          )}
+          {sorted.length > 1 && (
             <Polyline
-              points={sorted.map((p) => `${toX(p.x)},${toY(p.y)}`).join(' ')}
+              points={linePoints}
               fill="none"
               stroke={colors.primary}
               strokeWidth={2.5}
@@ -92,24 +98,28 @@ export function LineChart({ points, height = 180, formatY = String, accessibilit
               cx={toX(p.x)}
               cy={toY(p.y)}
               r={i === sorted.length - 1 ? 5 : 3}
-              fill={i === sorted.length - 1 ? colors.primary : colors.surface}
-              stroke={colors.primary}
-              strokeWidth={2}
+              fill={colors.primary}
+              stroke={i === sorted.length - 1 ? colors.surface : colors.primary}
+              strokeWidth={i === sorted.length - 1 ? 2 : 0}
             />
           ))}
         </Svg>
+      )}
+      <Text mono style={[styles.axisLabel, styles.axisTop, { color: colors.textMuted }]} numberOfLines={1}>
+        {formatY(rawMax)}
+      </Text>
+      {rawMax !== rawMin && (
+        <Text mono style={[styles.axisLabel, styles.axisBottom, { color: colors.textMuted }]} numberOfLines={1}>
+          {formatY(rawMin)}
+        </Text>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexDirection: 'row' },
-  yLabels: {
-    width: Y_LABELS_WIDTH,
-    justifyContent: 'space-between',
-    paddingVertical: PADDING.top - fontSize.xs / 2,
-    paddingRight: spacing.xs,
-  },
-  yLabel: { fontSize: fontSize.xs, textAlign: 'right' },
+  container: { width: '100%' },
+  axisLabel: { position: 'absolute', left: 8, fontSize: fontSize.xs - 1 },
+  axisTop: { top: 0 },
+  axisBottom: { bottom: 0 },
 });

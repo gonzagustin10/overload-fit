@@ -50,7 +50,7 @@ export function ResolveStep({ unmatched, choices, onChoose, onImport, onBack }: 
         return (
           <Card key={u.name}>
             <Text style={[styles.name, { color: colors.text }]}>{u.name}</Text>
-            <Text style={[styles.caption, { color: colors.textMuted }]}>
+            <Text mono style={[styles.caption, { color: colors.textMuted }]}>
               {u.setCount} {u.setCount === 1 ? 'serie' : 'series'} en {u.workoutCount} {u.workoutCount === 1 ? 'entrenamiento' : 'entrenamientos'}
             </Text>
             <Text
@@ -133,7 +133,7 @@ export function ResolveStep({ unmatched, choices, onChoose, onImport, onBack }: 
 
 const styles = StyleSheet.create({
   container: { gap: spacing.md },
-  heading: { fontSize: fontSize.xl, fontWeight: '700' },
+  heading: { fontSize: fontSize.xl, fontWeight: '800' },
   caption: { fontSize: fontSize.sm },
   name: { fontSize: fontSize.md, fontWeight: '700' },
   label: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase' },

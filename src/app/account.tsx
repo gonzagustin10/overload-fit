@@ -121,8 +121,17 @@ function SignedInView({ email }: { email: string | null }) {
       )}
 
       <Card>
-        <Text style={[styles.overline, { color: colors.textMuted }]}>Sesión iniciada</Text>
-        <Text style={[styles.title, { color: colors.text }]}>{email ?? 'Cuenta'}</Text>
+        <View style={styles.identity}>
+          <View style={[styles.avatar, { backgroundColor: colors.primaryMuted }]}>
+            <Text style={[styles.avatarText, { color: colors.primaryStrong }]}>{(email ?? 'C').charAt(0).toUpperCase()}</Text>
+          </View>
+          <View style={styles.flex}>
+            <Text style={[styles.overline, { color: colors.textMuted }]}>Sesión iniciada</Text>
+            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+              {email ?? 'Cuenta'}
+            </Text>
+          </View>
+        </View>
         <Text style={[styles.caption, { color: colors.textMuted }]}>
           Tus rutinas y entrenamientos se respaldan en la nube y se sincronizan entre dispositivos.
         </Text>
@@ -134,7 +143,7 @@ function SignedInView({ email }: { email: string | null }) {
           <Badge label={statusLabel} tone={status === 'error' ? 'neutral' : status === 'syncing' ? 'primary' : 'success'} />
         </View>
         {lastSyncedAt && (
-          <Text style={[styles.caption, { color: colors.textMuted }]}>
+          <Text mono style={[styles.caption, { color: colors.textMuted }]}>
             Última: {new Date(lastSyncedAt).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}
           </Text>
         )}
@@ -265,7 +274,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  overline: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase' },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  avatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: fontSize.xl, fontWeight: '900' },
+  overline: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6 },
   title: { fontSize: fontSize.xl, fontWeight: '700' },
   subtitle: { fontSize: fontSize.md, fontWeight: '700' },
   caption: { fontSize: fontSize.sm },

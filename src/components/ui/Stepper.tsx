@@ -57,7 +57,7 @@ export function Stepper({ label, value, onChange, min = 0, max = Number.MAX_SAFE
       <Text style={[styles.label, { color: colors.textMuted }]}>{label}</Text>
       <View style={styles.controls}>
         {button('remove', canDecrement, -step)}
-        <Text style={[styles.value, { color: colors.text }]}>{format(value)}</Text>
+        <Text mono style={[styles.value, { color: colors.text }]}>{format(value)}</Text>
         {button('add', canIncrement, step)}
       </View>
     </View>
@@ -69,13 +69,13 @@ const styles = StyleSheet.create({
   label: { fontSize: fontSize.xs, fontWeight: '600', textTransform: 'uppercase' },
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   button: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
+    width: 36,
+    height: 36,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  value: { minWidth: 44, textAlign: 'center', fontSize: fontSize.md, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  value: { minWidth: 44, textAlign: 'center', fontSize: fontSize.md, fontWeight: '700' },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.35 },
 });

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { ConsistencyCalendar } from '../../../components/history/ConsistencyCalendar';
@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { StateView } from '../../../components/ui/StateView';
 import { useHistoryStore } from '../../../store/useHistoryStore';
 import { useProfileStore } from '../../../store/useProfileStore';
-import { fontSize, spacing, useTheme } from '../../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../../theme/theme';
 import type { WorkoutDetail } from '../../../types/types';
 import { formatKg, formatShortDate, minutesBetween } from '../../../utils/format';
 import { toLocalDate } from '../../../utils/dates';
@@ -78,25 +78,28 @@ export default function HistoryScreen() {
         accessibilityLabel={`${item.splitDayName}, ${formatShortDate(item.startedAt)}. Ver detalle`}
       >
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
-            {item.splitDayName}
-          </Text>
-          <Text style={[styles.date, { color: colors.textMuted }]}>{formatShortDate(item.startedAt)}</Text>
+          <View style={styles.headerText}>
+            <Text style={[styles.date, { color: colors.textMuted }]}>{formatShortDate(item.startedAt)}</Text>
+            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+              {item.splitDayName}
+            </Text>
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Borrar sesión ${item.splitDayName}`}
             hitSlop={8}
             onPress={() => setToDelete(item)}
+            style={styles.iconButton}
           >
             <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
           </Pressable>
         </View>
         <View style={styles.stats}>
-          <Stat label="Duración" value={`${minutes} min`} />
-          <Stat label="Series" value={String(workingSets)} />
-          <Stat label="Volumen" value={formatKg(volumeKg, unit)} />
+          <Stat icon="time-outline" label="Duración" value={`${minutes} min`} />
+          <Stat icon="layers-outline" label="Series" value={String(workingSets)} />
+          <Stat icon="barbell-outline" label="Volumen" value={formatKg(volumeKg, unit)} />
         </View>
-        <Text style={[styles.exercises, { color: colors.textMuted }]} numberOfLines={2}>
+        <Text style={[styles.exercises, { color: colors.text }]} numberOfLines={1}>
           {item.exercises.map((g) => g.exercise.name).join(' · ')}
         </Text>
       </Card>
@@ -120,10 +123,12 @@ export default function HistoryScreen() {
               <ConsistencyCalendar trainingDays={trainingDays} />
               <Card onPress={() => router.push('/ranks')} accessibilityLabel="Rangos de fuerza. Ver tu nivel en cada ejercicio y músculo">
                 <View style={styles.header}>
-                  <Ionicons name="shield-half-outline" size={22} color={colors.primary} />
+                  <View style={[styles.rankIcon, { backgroundColor: colors.primaryMuted }]}>
+                    <Ionicons name="shield-half-outline" size={22} color={colors.primaryStrong} />
+                  </View>
                   <View style={styles.rankText}>
                     <Text style={[styles.title, { color: colors.text }]}>Rangos de fuerza</Text>
-                    <Text style={[styles.date, { color: colors.textMuted }]}>Tu nivel en cada ejercicio y músculo</Text>
+                    <Text style={[styles.caption, { color: colors.textMuted }]}>Tu nivel en cada ejercicio y músculo</Text>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </View>
@@ -176,27 +181,32 @@ export default function HistoryScreen() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ icon, label, value }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; value: string }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.stat}>
-      <Text style={[styles.statValue, { color: colors.text }]}>{value}</Text>
-      <Text style={[styles.statLabel, { color: colors.textMuted }]}>{label}</Text>
+    <View style={styles.stat} accessible accessibilityLabel={`${label}: ${value}`}>
+      <Ionicons name={icon} size={14} color={colors.textMuted} />
+      <Text mono style={[styles.statValue, { color: colors.textMuted }]}>
+        {value}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   list: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
-  listHeader: { gap: spacing.sm },
+  listHeader: { gap: spacing.md },
   rankText: { flex: 1 },
+  rankIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   clearAll: { alignSelf: 'flex-end' },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  title: { flex: 1, fontSize: fontSize.lg, fontWeight: '700' },
-  date: { fontSize: fontSize.sm, textTransform: 'capitalize' },
+  headerText: { flex: 1, gap: 2 },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -spacing.sm },
+  title: { fontSize: fontSize.md, fontWeight: '700' },
+  date: { fontSize: fontSize.xs, fontWeight: '600', textTransform: 'capitalize' },
   stats: { flexDirection: 'row', gap: spacing.lg },
-  stat: { gap: 2 },
-  statValue: { fontSize: fontSize.md, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  statLabel: { fontSize: fontSize.xs },
-  exercises: { fontSize: fontSize.sm },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  statValue: { fontSize: fontSize.xs },
+  exercises: { fontSize: 13 },
+  caption: { fontSize: fontSize.sm },
 });

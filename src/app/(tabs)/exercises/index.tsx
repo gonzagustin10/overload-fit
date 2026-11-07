@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { ExerciseThumb } from '../../../components/exercises/ExerciseThumb';
 import { ExerciseFilterBar, useFilteredExercises } from '../../../components/exercises/ExerciseFilterBar';
 import { Badge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
@@ -32,14 +34,20 @@ export default function ExercisesScreen() {
       accessibilityLabel={`${item.name}. Ver récords, guía e historial`}
     >
       <View style={styles.row}>
-        <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
-          {item.name}
-        </Text>
-        {item.isCustom && <Badge label="Propio" tone="success" />}
+        <ExerciseThumb equipment={item.equipment} />
+        <View style={styles.info}>
+          <View style={styles.row}>
+            <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+              {item.name}
+            </Text>
+            {item.isCustom && <Badge label="Propio" tone="success" />}
+          </View>
+          <Text style={[styles.meta, { color: colors.textMuted }]} numberOfLines={1}>
+            {MUSCLE_GROUP_LABELS[item.muscleGroup]} · {EQUIPMENT_LABELS[item.equipment]}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
       </View>
-      <Text style={[styles.meta, { color: colors.textMuted }]}>
-        {MUSCLE_GROUP_LABELS[item.muscleGroup]} · {EQUIPMENT_LABELS[item.equipment]}
-      </Text>
     </Card>
   );
 
@@ -53,6 +61,13 @@ export default function ExercisesScreen() {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={() => loadExercises()} />}
+        ListHeaderComponent={
+          filtered.length > 0 ? (
+            <Text style={[styles.count, { color: colors.textMuted }]} accessibilityLiveRegion="polite">
+              {filtered.length} {filtered.length === 1 ? 'resultado' : 'resultados'}
+            </Text>
+          ) : null
+        }
         ListEmptyComponent={
           isLoading ? null : error ? (
             <StateView
@@ -74,8 +89,10 @@ export default function ExercisesScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   list: { padding: spacing.lg, gap: spacing.sm, flexGrow: 1 },
-  card: { paddingVertical: spacing.md, gap: spacing.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  name: { flex: 1, fontSize: fontSize.md, fontWeight: '600' },
-  meta: { fontSize: fontSize.sm },
+  card: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 60, justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  info: { flex: 1, gap: 2 },
+  name: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
+  meta: { fontSize: fontSize.xs },
+  count: { fontSize: fontSize.xs, paddingHorizontal: spacing.xs, paddingBottom: spacing.xs },
 });

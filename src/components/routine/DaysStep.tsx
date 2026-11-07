@@ -152,7 +152,7 @@ export function DaysStep({ draft }: DaysStepProps) {
                       accessibilityLabel="Superserie con el siguiente ejercicio"
                       accessibilityHint="Se hacen alternados, sin descanso entre ellos."
                       onPress={() => toggleSupersetInDraft(day.id, index)}
-                      hitSlop={6}
+                      hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                       style={[
                         styles.link,
                         { borderColor: linked ? colors.primary : colors.border },
@@ -170,7 +170,15 @@ export function DaysStep({ draft }: DaysStepProps) {
             })
           )}
 
-          <Button title="Agregar ejercicio" icon="add" variant="secondary" fullWidth onPress={() => setPickerOpen(true)} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Agregar ejercicio"
+            onPress={() => setPickerOpen(true)}
+            style={({ pressed }) => [styles.addExercise, { borderColor: colors.primary }, pressed && styles.pressed]}
+          >
+            <Ionicons name="add" size={22} color={colors.primary} />
+            <Text style={[styles.addExerciseText, { color: colors.primary }]}>Agregar ejercicio</Text>
+          </Pressable>
 
           <ExercisePickerModal
             visible={pickerOpen}
@@ -193,7 +201,20 @@ const styles = StyleSheet.create({
   dayHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   removeDay: { marginTop: 22 },
   exerciseBlock: { gap: spacing.sm },
+  addExercise: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderRadius: radius.lg,
+  },
+  addExerciseText: { fontSize: fontSize.md, fontWeight: '700' },
+  pressed: { opacity: 0.7 },
   link: {
+    minHeight: 32,
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'center',

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { useExerciseStore } from '../../store/useExerciseStore';
 import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
@@ -23,7 +23,7 @@ export function ExerciseFilterBar({ query, onQueryChange }: ExerciseFilterBarPro
   return (
     <View style={styles.container}>
       <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Ionicons name="search" size={18} color={colors.textMuted} />
+        <Ionicons name="search-outline" size={18} color={colors.textMuted} />
         <TextInput
           value={query}
           onChangeText={onQueryChange}
@@ -32,9 +32,19 @@ export function ExerciseFilterBar({ query, onQueryChange }: ExerciseFilterBarPro
           accessibilityLabel="Buscar ejercicio"
           style={[styles.input, { color: colors.text }]}
           autoCorrect={false}
-          clearButtonMode="while-editing"
           returnKeyType="search"
         />
+        {query.length > 0 && (
+          <Pressable
+            onPress={() => onQueryChange('')}
+            accessibilityRole="button"
+            accessibilityLabel="Borrar búsqueda"
+            style={styles.clear}
+            hitSlop={4}
+          >
+            <Ionicons name="close" size={16} color={colors.textMuted} />
+          </Pressable>
+        )}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         <Chip label="Todos" selected={selectedMuscleGroup === null} onPress={() => loadExercises(null)} />
@@ -71,7 +81,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.md,
     minHeight: 44,
+    paddingRight: 0,
   },
+  clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, fontSize: fontSize.md, paddingVertical: spacing.sm },
   chips: { paddingHorizontal: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xs },
 });

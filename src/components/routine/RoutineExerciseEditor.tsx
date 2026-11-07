@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { RoutineExerciseConfig } from '../../store/useRoutineStore';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { RoutineExerciseDraft } from '../../types/types';
 import { Card } from '../ui/Card';
 import { Stepper } from '../ui/Stepper';
@@ -50,17 +50,20 @@ export function RoutineExerciseEditor({
       accessibilityLabel={label}
       onPress={onPress}
       disabled={disabled}
-      hitSlop={8}
       style={({ pressed }) => [styles.iconButton, pressed && styles.pressed, disabled && styles.disabled]}
     >
-      <Ionicons name={icon} size={20} color={color} />
+      <Ionicons name={icon} size={icon === 'trash-outline' ? 18 : 22} color={color} />
     </Pressable>
   );
 
   return (
-    <Card>
+    <Card style={styles.card}>
       <View style={styles.header}>
-        <Text style={[styles.position, { color: colors.textMuted }]}>{index + 1}</Text>
+        <View style={[styles.position, { backgroundColor: colors.primaryMuted }]}>
+          <Text mono style={[styles.positionText, { color: colors.primaryStrong }]}>
+            {index + 1}
+          </Text>
+        </View>
         <View style={styles.titleBlock}>
           <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
             {name}
@@ -73,54 +76,66 @@ export function RoutineExerciseEditor({
       </View>
 
       <View style={styles.controls}>
-        <Stepper
-          label="Series"
-          value={config.targetSets}
-          min={1}
-          max={20}
-          onChange={(targetSets) => onChange({ targetSets })}
-        />
-        <Stepper
-          label="Reps mín"
-          value={config.repRangeMin}
-          min={1}
-          max={config.repRangeMax}
-          onChange={(repRangeMin) => onChange({ repRangeMin })}
-        />
-        <Stepper
-          label="Reps máx"
-          value={config.repRangeMax}
-          min={config.repRangeMin}
-          max={MAX_REPS}
-          onChange={(repRangeMax) => onChange({ repRangeMax })}
-        />
-        <Stepper
-          label="Descanso"
-          value={config.restSeconds}
-          min={0}
-          max={MAX_REST_SECONDS}
-          step={15}
-          format={formatRest}
-          onChange={(restSeconds) => onChange({ restSeconds })}
-        />
+        <View style={[styles.tile, { backgroundColor: colors.surfaceMuted }]}>
+          <Stepper
+            label="Series"
+            value={config.targetSets}
+            min={1}
+            max={20}
+            onChange={(targetSets) => onChange({ targetSets })}
+          />
+        </View>
+        <View style={[styles.tile, { backgroundColor: colors.surfaceMuted }]}>
+          <Stepper
+            label="Reps mín"
+            value={config.repRangeMin}
+            min={1}
+            max={config.repRangeMax}
+            onChange={(repRangeMin) => onChange({ repRangeMin })}
+          />
+        </View>
+        <View style={[styles.tile, { backgroundColor: colors.surfaceMuted }]}>
+          <Stepper
+            label="Reps máx"
+            value={config.repRangeMax}
+            min={config.repRangeMin}
+            max={MAX_REPS}
+            onChange={(repRangeMax) => onChange({ repRangeMax })}
+          />
+        </View>
+        <View style={[styles.tile, { backgroundColor: colors.surfaceMuted }]}>
+          <Stepper
+            label="Descanso"
+            value={config.restSeconds}
+            min={0}
+            max={MAX_REST_SECONDS}
+            step={15}
+            format={formatRest}
+            onChange={(restSeconds) => onChange({ restSeconds })}
+          />
+        </View>
       </View>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  card: { gap: spacing.md, padding: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  position: { fontSize: fontSize.sm, fontWeight: '700', width: 18 },
+  position: { width: 28, height: 28, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  positionText: { fontSize: fontSize.sm, fontWeight: '700' },
   titleBlock: { flex: 1 },
   name: { fontSize: fontSize.md, fontWeight: '600' },
   subtitle: { fontSize: fontSize.xs },
-  iconButton: { padding: spacing.xs },
-  controls: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: spacing.md,
-    marginTop: spacing.xs,
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
+  controls: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tile: {
+    flexBasis: '48%',
+    flexGrow: 1,
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
   },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.3 },

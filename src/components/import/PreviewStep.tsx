@@ -1,6 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
 
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { WEIGHT_UNITS, type WeightUnit } from '../../types/types';
 import type { ImportAnalysis } from '../../utils/import/analyzeImport';
 import { WEIGHT_UNIT_LABELS } from '../../utils/labels';
@@ -33,7 +34,12 @@ export function PreviewStep({ fileName, analysis, fileUnit, onUnitChange, error,
   return (
     <View style={styles.container}>
       <Text style={[styles.heading, { color: colors.text }]}>Revisá lo que encontramos</Text>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{fileName}</Text>
+      <Card style={styles.fileCard}>
+        <Ionicons name="document-text-outline" size={28} color={colors.success} />
+        <Text style={[styles.caption, styles.fileName, { color: colors.text }]} numberOfLines={1}>
+          {fileName}
+        </Text>
+      </Card>
 
       <Card>
         <View style={styles.stats}>
@@ -120,20 +126,25 @@ export function PreviewStep({ fileName, analysis, fileUnit, onUnitChange, error,
 function Stat({ label, value }: { label: string; value: string }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.stat}>
-      <Text style={[styles.statValue, { color: colors.text }]}>{value}</Text>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
+    <View style={[styles.stat, { backgroundColor: colors.surfaceMuted }]}>
+      <Text mono style={[styles.statValue, { color: colors.text }]}>
+        {value}
+      </Text>
+      <Text style={[styles.statLabel, { color: colors.textMuted }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { gap: spacing.md },
-  heading: { fontSize: fontSize.xl, fontWeight: '700' },
+  heading: { fontSize: fontSize.xl, fontWeight: '800' },
   caption: { fontSize: fontSize.sm },
   label: { fontSize: fontSize.md, fontWeight: '700' },
-  stats: { flexDirection: 'row', justifyContent: 'space-around' },
-  stat: { alignItems: 'center' },
-  statValue: { fontSize: fontSize.xl, fontWeight: '800' },
+  fileCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  fileName: { flex: 1, fontWeight: '600' },
+  stats: { flexDirection: 'row', gap: spacing.sm },
+  stat: { flex: 1, alignItems: 'center', gap: 2, borderRadius: radius.md, paddingVertical: spacing.md },
+  statValue: { fontSize: fontSize.xl, fontWeight: '700' },
+  statLabel: { fontSize: 11, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

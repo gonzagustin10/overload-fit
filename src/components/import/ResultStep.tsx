@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import type { ImportProgress, ImportSummary } from '../../services/importService';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Text } from '../ui/Text';
@@ -27,7 +27,7 @@ export function ProgressStep({ progress, onCancel }: { progress: ImportProgress 
       >
         <View style={[styles.bar, { backgroundColor: colors.primary, width: `${percent}%` }]} />
       </View>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>
+      <Text mono style={[styles.caption, { color: colors.textMuted }]}>
         {done} de {total} entrenamientos. Un historial grande puede tardar unos minutos: no cierres la app.
       </Text>
       <Button title="Cancelar" variant="secondary" onPress={onCancel} />
@@ -45,11 +45,11 @@ export function DoneStep({ summary, onViewHistory, onRestart }: { summary: Impor
 
   return (
     <View style={styles.container}>
-      <Ionicons
-        name={hasProblems ? 'alert-circle' : 'checkmark-circle'}
-        size={56}
-        color={hasProblems ? colors.danger : colors.success}
-      />
+      <View style={styles.badgeWrap}>
+        <View style={[styles.badge, { backgroundColor: hasProblems ? colors.danger : colors.success }]}>
+          <Ionicons name={hasProblems ? 'alert' : 'checkmark'} size={36} color={colors.background} />
+        </View>
+      </View>
       <Text style={[styles.heading, { color: colors.text }]}>
         {summary.cancelled ? 'Importación cancelada' : summary.failedWorkouts > 0 ? 'Importación incompleta' : '¡Listo!'}
       </Text>
@@ -93,7 +93,9 @@ export function DoneStep({ summary, onViewHistory, onRestart }: { summary: Impor
 
 const styles = StyleSheet.create({
   container: { gap: spacing.md, alignItems: 'stretch' },
-  heading: { fontSize: fontSize.xl, fontWeight: '700', textAlign: 'center' },
+  heading: { fontSize: fontSize.xl, fontWeight: '800', textAlign: 'center' },
+  badgeWrap: { alignItems: 'center', paddingTop: spacing.lg },
+  badge: { width: 64, height: 64, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   caption: { fontSize: fontSize.sm },
   label: { fontSize: fontSize.md, fontWeight: '700' },
   track: { height: 10, borderRadius: 999, overflow: 'hidden' },

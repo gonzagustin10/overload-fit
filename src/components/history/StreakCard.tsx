@@ -30,14 +30,17 @@ export function StreakCard({ streak }: { streak: StreakInfo }) {
   const { colors } = useTheme();
   const [showRules, setShowRules] = useState(false);
   const atRisk = streak.status === 'at_risk';
-  const flameColor = streak.currentDays > 0 ? (atRisk ? colors.danger : '#F08A24') : colors.textMuted;
+  const flameColor = streak.currentDays > 0 ? (atRisk ? colors.danger : colors.primary) : colors.textMuted;
+  const flameBg = streak.currentDays > 0 ? (atRisk ? colors.dangerMuted : colors.primaryMuted) : colors.surfaceMuted;
 
   return (
     <Card style={atRisk ? { borderColor: colors.danger } : undefined}>
       <View style={styles.row}>
-        <Ionicons name={streak.currentDays > 0 ? 'flame' : 'flame-outline'} size={40} color={flameColor} />
+        <View style={[styles.flameBox, { backgroundColor: flameBg }]}>
+          <Ionicons name={streak.currentDays > 0 ? 'flame' : 'flame-outline'} size={32} color={flameColor} />
+        </View>
         <View style={styles.flex} accessible accessibilityLabel={`Racha de ${streak.currentDays} días. ${statusText(streak)}`}>
-          <Text style={[styles.days, { color: colors.text }]}>
+          <Text mono style={[styles.days, { color: colors.text }]}>
             {streak.currentDays} {streak.currentDays === 1 ? 'día' : 'días'} de racha
           </Text>
           <Text style={[styles.caption, { color: atRisk ? colors.danger : colors.textMuted }]}>{statusText(streak)}</Text>
@@ -74,8 +77,8 @@ export function StreakCard({ streak }: { streak: StreakInfo }) {
 function Stat({ label, value }: { label: string; value: string }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.stat}>
-      <Text style={[styles.statValue, { color: colors.text }]}>{value}</Text>
+    <View style={[styles.stat, { backgroundColor: colors.surfaceMuted }]}>
+      <Text mono style={[styles.statValue, { color: colors.text }]}>{value}</Text>
       <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
     </View>
   );
@@ -84,10 +87,11 @@ function Stat({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },
-  days: { fontSize: fontSize.xl, fontWeight: '800' },
+  flameBox: { width: 56, height: 56, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
+  days: { fontSize: fontSize.xl, fontWeight: '700' },
   caption: { fontSize: fontSize.sm },
-  stats: { flexDirection: 'row', gap: spacing.xl },
-  stat: { gap: 2 },
+  stats: { flexDirection: 'row', gap: spacing.sm },
+  stat: { flex: 1, gap: 2, borderRadius: radius.md, padding: spacing.md },
   statValue: { fontSize: fontSize.md, fontWeight: '700' },
   rulesToggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   link: { fontSize: fontSize.sm, fontWeight: '700' },

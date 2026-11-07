@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { PLAN_TEMPLATES, type PlanLevel, type PlanTemplate } from '../../data/planTemplates';
 import { useExerciseStore } from '../../store/useExerciseStore';
 import { useProfileStore } from '../../store/useProfileStore';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import { TRAINING_LOCATION_LABELS } from '../../utils/labels';
 import { buildPlan } from '../../utils/planBuilder';
@@ -71,13 +71,23 @@ export function PlanStep({ onSelect, onBack }: PlanStepProps) {
         return (
           <Card key={plan.id}>
             <View style={styles.row}>
-              <Text style={[styles.name, { color: colors.text }]}>{plan.name}</Text>
-              <Badge label={LEVEL_LABELS[plan.level]} tone={plan.level === 'beginner' ? 'success' : 'neutral'} />
+              <View style={[styles.daysTile, { backgroundColor: colors.primaryMuted }]}>
+                <Text mono style={[styles.daysTileText, { color: colors.primaryStrong }]}>
+                  {plan.daysPerWeek}d
+                </Text>
+              </View>
+              <View style={styles.planInfo}>
+                <Text style={[styles.name, { color: colors.text }]}>{plan.name}</Text>
+                <View style={styles.metaRow}>
+                  <Badge label={LEVEL_LABELS[plan.level]} tone={plan.level === 'beginner' ? 'success' : 'neutral'} />
+                  <Ionicons name="calendar-outline" size={12} color={colors.textMuted} />
+                  <Text style={[styles.caption, { color: colors.textMuted }]}>
+                    {plan.daysPerWeek} días por semana · {plan.days.length} {plan.days.length === 1 ? 'sesión' : 'sesiones'} distintas
+                  </Text>
+                </View>
+              </View>
             </View>
-            <Text style={[styles.caption, { color: colors.textMuted }]}>
-              {plan.daysPerWeek} días por semana · {plan.days.length} {plan.days.length === 1 ? 'sesión' : 'sesiones'} distintas
-            </Text>
-            <Text style={[styles.caption, { color: colors.text }]}>{plan.description}</Text>
+            <Text style={[styles.caption, { color: colors.textMuted }]}>{plan.description}</Text>
             {changes > 0 && (
               <Text style={[styles.caption, { color: colors.primary }]}>
                 Se adapta a tu equipamiento: {changes} {changes === 1 ? 'ejercicio cambia' : 'ejercicios cambian'}.
@@ -92,7 +102,7 @@ export function PlanStep({ onSelect, onBack }: PlanStepProps) {
             />
             {expanded &&
               result?.days.map((day) => (
-                <View key={day.name} style={styles.day}>
+                <View key={day.name} style={[styles.day, { backgroundColor: colors.surfaceMuted }]}>
                   <Text style={[styles.dayName, { color: colors.text }]}>{day.name}</Text>
                   {day.exercises.map((e, index) => (
                     <View key={e.exerciseId} style={styles.exerciseRow}>
@@ -100,7 +110,7 @@ export function PlanStep({ onSelect, onBack }: PlanStepProps) {
                       <Text style={[styles.exercise, { color: colors.text }]} numberOfLines={1}>
                         {index + 1}. {catalog[e.exerciseId]?.name ?? 'Ejercicio'}
                       </Text>
-                      <Text style={[styles.caption, { color: colors.textMuted }]}>
+                      <Text mono style={[styles.caption, { color: colors.textMuted }]}>
                         {e.targetSets} × {e.repRangeMin === e.repRangeMax ? e.repRangeMin : `${e.repRangeMin}-${e.repRangeMax}`}
                       </Text>
                     </View>
@@ -129,9 +139,13 @@ const styles = StyleSheet.create({
   container: { gap: spacing.md },
   heading: { fontSize: fontSize.xl, fontWeight: '700' },
   caption: { fontSize: fontSize.sm },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  name: { flex: 1, fontSize: fontSize.lg, fontWeight: '700' },
-  day: { gap: spacing.xs, marginTop: spacing.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  daysTile: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  daysTileText: { fontSize: fontSize.sm, fontWeight: '700' },
+  planInfo: { flex: 1, gap: spacing.xs },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
+  name: { fontSize: fontSize.lg, fontWeight: '700' },
+  day: { gap: spacing.xs, padding: spacing.md, borderRadius: radius.md },
   dayName: { fontSize: fontSize.sm, fontWeight: '800', textTransform: 'uppercase' },
   exerciseRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   exercise: { flex: 1, fontSize: fontSize.sm },

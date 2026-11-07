@@ -15,7 +15,7 @@ import { useWorkoutCues } from '../hooks/useWorkoutCues';
 import { rankChangesForSummary } from '../services/rankSummary';
 import { useRecordsStore } from '../store/useRecordsStore';
 import { useWorkoutStore, type ActiveExercise, type SetUpdate } from '../store/useWorkoutStore';
-import { fontSize, spacing, useTheme } from '../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../theme/theme';
 import type { UUID } from '../types/types';
 import { getFriendlyErrorMessage } from '../utils/errorMapper';
 import { formatClock } from '../utils/format';
@@ -137,6 +137,8 @@ export default function WorkoutScreen() {
   };
 
   const incompleteSets = activeWorkout ? countIncompleteSets(activeWorkout.exercises) : 0;
+  const totalSets = activeWorkout?.exercises.reduce((n, e) => n + e.sets.length, 0) ?? 0;
+  const doneSets = activeWorkout?.exercises.reduce((n, e) => n + e.sets.filter((x) => x.isCompleted).length, 0) ?? 0;
 
   const requestFinish = () => {
     if (incompleteSets > 0) setDialog('finish');
@@ -220,16 +222,46 @@ export default function WorkoutScreen() {
         contentContainerStyle={[styles.list, isResting && styles.listWithTimer]}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <View style={styles.header}>
-            <View style={styles.flex}>
-              <Text style={[styles.dayName, { color: colors.text }]}>{activeWorkout.splitDayName}</Text>
-              <Text style={[styles.caption, { color: colors.textMuted }]}>
-                {isSaving ? 'Guardando…' : 'Cambios guardados'}
-              </Text>
+          <View style={styles.headerWrap}>
+            <View style={styles.header}>
+              <View style={styles.flex}>
+                <Text style={[styles.eyebrow, { color: colors.textMuted }]} numberOfLines={1}>
+                  {activeWorkout.splitDayName}
+                </Text>
+                <Text
+                  mono
+                  style={[styles.clock, { color: colors.text }]}
+                  accessibilityLabel="Tiempo de entrenamiento"
+                >
+                  {formatClock(elapsedSeconds)}
+                </Text>
+              </View>
+              <View style={[styles.savePill, { backgroundColor: colors.surfaceMuted }]}>
+                <Ionicons
+                  name={isSaving ? 'sync-outline' : 'checkmark-circle'}
+                  size={14}
+                  color={isSaving ? colors.textMuted : colors.success}
+                />
+                <Text style={[styles.savePillText, { color: colors.textMuted }]}>
+                  {isSaving ? 'Guardando…' : 'Cambios guardados'}
+                </Text>
+              </View>
             </View>
-            <Text style={[styles.clock, { color: colors.primary }]} accessibilityLabel="Tiempo de entrenamiento">
-              {formatClock(elapsedSeconds)}
-            </Text>
+            {totalSets > 0 && (
+              <View style={styles.progressRow}>
+                <View style={[styles.progressTrack, { backgroundColor: colors.surfaceMuted }]}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      { backgroundColor: colors.primary, width: `${Math.round((doneSets / totalSets) * 100)}%` },
+                    ]}
+                  />
+                </View>
+                <Text mono style={[styles.progressText, { color: colors.textMuted }]}>
+                  {doneSets}/{totalSets} series
+                </Text>
+              </View>
+            )}
           </View>
         }
         ListFooterComponent={
@@ -284,9 +316,23 @@ const styles = StyleSheet.create({
   list: { padding: spacing.lg, gap: spacing.md },
   // Deja lugar para que el banner del descanso no tape la última tarjeta.
   listWithTimer: { paddingBottom: 220 },
+  headerWrap: { gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  dayName: { fontSize: fontSize.xxl, fontWeight: '800' },
-  clock: { fontSize: fontSize.xl, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  eyebrow: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase' },
+  clock: { fontSize: 34, lineHeight: 40, fontWeight: '700' },
+  savePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+  },
+  savePillText: { fontSize: 11, fontWeight: '600' },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  progressTrack: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: 4, borderRadius: 2 },
+  progressText: { fontSize: fontSize.xs, fontWeight: '600' },
   caption: { fontSize: fontSize.sm },
   footer: { gap: spacing.sm, marginTop: spacing.sm },
 });

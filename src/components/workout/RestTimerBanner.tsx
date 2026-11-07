@@ -1,8 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useWorkoutStore } from '../../store/useWorkoutStore';
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { radius, spacing, useTheme } from '../../theme/theme';
 import { formatDuration } from '../../utils/format';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
@@ -30,17 +31,24 @@ export function RestTimerBanner() {
       accessibilityLiveRegion="polite"
       testID="rest-timer"
     >
+      <View style={styles.handle}>
+        <View style={[styles.handleBar, { backgroundColor: colors.surfaceMuted }]} />
+      </View>
       <View style={[styles.track, { backgroundColor: colors.surfaceMuted }]}>
         <View style={[styles.fill, { backgroundColor: colors.primary, width: `${Math.round(progress * 100)}%` }]} />
       </View>
       <View style={styles.row}>
         <View style={styles.flex}>
-          <Text style={[styles.label, { color: colors.textMuted }]}>
-            {isPaused ? 'Descanso en pausa' : 'Descanso'}
-            {exerciseName ? ` · ${exerciseName}` : ''}
-          </Text>
+          <View style={styles.labelRow}>
+            <Ionicons name="timer-outline" size={16} color={colors.primary} />
+            <Text style={[styles.label, { color: colors.textMuted }]} numberOfLines={1}>
+              {isPaused ? 'Descanso en pausa' : 'Descanso'}
+              {exerciseName ? ` · ${exerciseName}` : ''}
+            </Text>
+          </View>
           <Text
-            style={[styles.time, { color: colors.text }]}
+            mono
+            style={[styles.time, { color: isPaused ? colors.textMuted : colors.text }]}
             accessibilityLabel={`${restTimer.remainingSeconds} segundos de descanso restantes`}
           >
             {formatDuration(restTimer.remainingSeconds)}
@@ -68,10 +76,10 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     borderTopWidth: 1,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.md,
     gap: spacing.md,
     shadowColor: '#000',
@@ -80,10 +88,13 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -2 },
     elevation: 12,
   },
-  track: { height: 4, borderRadius: 2, overflow: 'hidden' },
-  fill: { height: 4 },
+  handle: { alignItems: 'center' },
+  handleBar: { width: 40, height: 5, borderRadius: radius.pill },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
-  label: { fontSize: fontSize.sm },
-  time: { fontSize: 36, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  label: { flexShrink: 1, fontSize: 13, fontWeight: '600' },
+  time: { fontSize: 44, lineHeight: 52, fontWeight: '700' },
 });

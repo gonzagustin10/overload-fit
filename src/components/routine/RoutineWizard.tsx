@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { useExerciseStore } from '../../store/useExerciseStore';
 import { getDraftValidationError, isDraftDirty, useRoutineStore } from '../../store/useRoutineStore';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { UUID } from '../../types/types';
 import { getFriendlyErrorMessage } from '../../utils/errorMapper';
 import type { PlanAdaptation } from '../../utils/planBuilder';
@@ -187,9 +187,16 @@ export function RoutineWizard(props: WizardProps) {
 function StepIndicator({ current }: { current: 1 | 2 }) {
   const { colors } = useTheme();
   return (
-    <Text style={[styles.step, { color: colors.primary }]}>
-      Paso {current} de 2 · {current === 1 ? 'Estructura' : 'Ejercicios por día'}
-    </Text>
+    <View style={styles.stepWrap}>
+      <View style={styles.stepBars}>
+        {[1, 2].map((n) => (
+          <View key={n} style={[styles.stepBar, { backgroundColor: n <= current ? colors.primary : colors.surfaceMuted }]} />
+        ))}
+      </View>
+      <Text style={[styles.step, { color: colors.primary }]}>
+        Paso {current} de 2 · {current === 1 ? 'Estructura' : 'Ejercicios por día'}
+      </Text>
+    </View>
   );
 }
 
@@ -197,6 +204,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
   step: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  stepWrap: { gap: spacing.sm },
+  stepBars: { flexDirection: 'row', gap: spacing.xs },
+  stepBar: { flex: 1, height: 4, borderRadius: radius.pill },
   caption: { fontSize: fontSize.sm },
   footer: {
     borderTopWidth: 1,

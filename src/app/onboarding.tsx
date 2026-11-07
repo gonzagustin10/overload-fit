@@ -87,7 +87,9 @@ export default function OnboardingScreen() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {step === 'unit' && (
             <>
-              <Ionicons name="barbell" size={48} color={colors.primary} />
+              <View style={[styles.logo, { backgroundColor: colors.primary }]}>
+                <Ionicons name="barbell" size={36} color={colors.primaryText} />
+              </View>
               <Text style={[styles.title, { color: colors.text }]}>Te damos la bienvenida a Overload Fit</Text>
               <Text style={[styles.subtitle, { color: colors.textMuted }]}>
                 Cuatro preguntas rápidas para ajustar la app a vos. ¿En qué unidad cargás los pesos?
@@ -189,11 +191,14 @@ function Option({
           <Text style={[styles.optionTitle, { color: colors.text }]}>{title}</Text>
           {description && <Text style={[styles.subtitle, { color: colors.textMuted }]}>{description}</Text>}
         </View>
-        <Ionicons
-          name={selected ? 'radio-button-on' : 'radio-button-off'}
-          size={22}
-          color={selected ? colors.primary : colors.textMuted}
-        />
+        <View
+          style={[
+            styles.radio,
+            { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary : 'transparent' },
+          ]}
+        >
+          {selected && <Ionicons name="checkmark" size={16} color={colors.primaryText} />}
+        </View>
       </View>
     </Card>
   );
@@ -208,11 +213,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
+  logo: { width: 64, height: 64, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', gap: spacing.xs },
-  dot: { width: 24, height: 6, borderRadius: radius.pill },
-  skip: { fontSize: fontSize.md, fontWeight: '600' },
+  dot: { width: 28, height: 6, borderRadius: radius.pill },
+  skip: { fontSize: fontSize.md, fontWeight: '600', paddingVertical: spacing.sm },
   content: { padding: spacing.lg, gap: spacing.md },
-  title: { fontSize: fontSize.xxl, fontWeight: '800' },
+  title: { fontSize: fontSize.xxl, fontWeight: '900', letterSpacing: -0.5 },
   subtitle: { fontSize: fontSize.md },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   optionTitle: { fontSize: fontSize.md, fontWeight: '700' },

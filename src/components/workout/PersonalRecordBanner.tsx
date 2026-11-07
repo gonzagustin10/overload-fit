@@ -46,18 +46,20 @@ export function PersonalRecordBanner() {
         accessibilityHint="Tocá para cerrar"
         accessibilityLiveRegion="assertive"
         onPress={dismiss}
-        style={[styles.banner, { backgroundColor: colors.success }]}
+        style={[styles.banner, { backgroundColor: colors.surface, borderColor: colors.success }]}
       >
-        <Ionicons name="trophy" size={28} color="#FFFFFF" />
+        <View style={[styles.iconTile, { backgroundColor: colors.success }]}>
+          <Ionicons name="trophy" size={22} color={colors.background} />
+        </View>
         <View style={styles.flex}>
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={[styles.title, { color: colors.success }]} numberOfLines={1}>
             ¡Nuevo récord! {celebration.exerciseName}
           </Text>
-          <Text style={styles.text} numberOfLines={1}>
+          <Text mono style={[styles.text, { color: colors.text }]} numberOfLines={1}>
             {set}
             {oneRepMax}
           </Text>
-          <Text style={styles.detail} numberOfLines={1}>
+          <Text style={[styles.detail, { color: colors.textMuted }]} numberOfLines={1}>
             {detail}
           </Text>
         </View>
@@ -73,15 +75,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
     shadowColor: '#000',
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.25,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
   },
   flex: { flex: 1 },
-  title: { color: '#FFFFFF', fontSize: fontSize.md, fontWeight: '800' },
-  text: { color: '#FFFFFF', fontSize: fontSize.sm, fontWeight: '600' },
-  detail: { color: '#FFFFFF', fontSize: fontSize.xs, opacity: 0.9 },
+  iconTile: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: fontSize.md, fontWeight: '800' },
+  text: { fontSize: fontSize.xs, fontWeight: '500' },
+  detail: { fontSize: fontSize.xs },
 });

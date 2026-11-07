@@ -166,7 +166,9 @@ function Action({
       onPress={onPress}
       style={({ pressed }) => [styles.action, { opacity: disabled ? 0.4 : 1, backgroundColor: pressed ? colors.primaryMuted : 'transparent' }]}
     >
-      <Ionicons name={icon} size={20} color={colors.primary} />
+      <View style={[styles.actionIcon, { backgroundColor: colors.primaryMuted }]}>
+        <Ionicons name={icon} size={18} color={colors.primaryStrong} />
+      </View>
       <View style={styles.flex}>
         <Text style={[styles.actionLabel, { color: colors.text }]}>{label}</Text>
         {hint && <Text style={[styles.caption, { color: colors.textMuted }]}>{hint}</Text>}
@@ -176,10 +178,10 @@ function Action({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     padding: spacing.xl,
     paddingBottom: spacing.xl * 1.5,
     gap: spacing.md,
@@ -197,8 +199,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
   },
+  actionIcon: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   actionLabel: { fontSize: fontSize.md, fontWeight: '600' },
-  option: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs },
+  option: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, gap: spacing.xs },
   optionName: { fontSize: fontSize.md, fontWeight: '700' },
   caption: { fontSize: fontSize.sm },
   flex: { flex: 1 },

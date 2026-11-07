@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { fontFamily, fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { Text } from './Text';
 
 interface TextFieldProps extends Omit<TextInputProps, 'style'> {
@@ -22,7 +22,7 @@ export function TextField({ label, error, secureTextEntry, ...inputProps }: Text
       <View
         style={[
           styles.inputRow,
-          { backgroundColor: colors.surface, borderColor: error ? colors.danger : colors.border },
+          { backgroundColor: colors.surfaceMuted, borderColor: error ? colors.danger : colors.border },
         ]}
       >
         <TextInput
@@ -56,13 +56,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
   },
   input: {
     flex: 1,
     paddingHorizontal: spacing.md,
-    minHeight: 44,
+    minHeight: 48,
     fontSize: fontSize.md,
+    fontFamily: fontFamily.regular,
   },
   toggle: { paddingHorizontal: spacing.md, minHeight: 44, justifyContent: 'center' },
   error: { fontSize: fontSize.xs },

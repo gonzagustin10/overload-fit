@@ -9,7 +9,7 @@ import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { StateView } from '../../../components/ui/StateView';
 import { useRoutineStore } from '../../../store/useRoutineStore';
-import { fontSize, spacing, useTheme } from '../../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../../theme/theme';
 import type { SplitWithDays } from '../../../types/types';
 import { SPLIT_TEMPLATES } from '../../../utils/splitTemplates';
 import { Text } from '../../../components/ui/Text';
@@ -60,27 +60,39 @@ export default function RoutinesScreen() {
   const renderSplit = ({ item }: { item: SplitWithDays }) => {
     const exerciseCount = item.days.reduce((total, day) => total + day.exercises.length, 0);
     return (
-      <Card highlighted={item.isActive}>
+      <Card highlighted={item.isActive} style={styles.card}>
         <View style={styles.header}>
-          <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
-            {item.name}
-          </Text>
-          {item.isActive && <Badge label="Activa" tone="primary" />}
+          <View style={styles.titleBlock}>
+            <View style={styles.titleRow}>
+              <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+                {item.name}
+              </Text>
+              {item.isActive && <Badge label="Activa" tone="primary" />}
+            </View>
+            <Text style={[styles.meta, { color: colors.textMuted }]}>
+              {SPLIT_TEMPLATES[item.template].name} · <Text mono style={styles.meta}>{item.days.length}</Text> días ·{' '}
+              <Text mono style={styles.meta}>{exerciseCount}</Text> ejercicios
+            </Text>
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Eliminar ${item.name}`}
             onPress={() => setToDelete(item)}
             hitSlop={10}
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
             <Ionicons name="trash-outline" size={20} color={colors.danger} />
           </Pressable>
         </View>
-        <Text style={[styles.meta, { color: colors.textMuted }]}>
-          {SPLIT_TEMPLATES[item.template].name} · {item.days.length} días · {exerciseCount} ejercicios
-        </Text>
-        <Text style={[styles.meta, { color: colors.textMuted }]} numberOfLines={2}>
-          {item.days.map((d) => d.name).join(' · ')}
-        </Text>
+        <View style={styles.dayChips}>
+          {item.days.map((d) => (
+            <View key={d.id} style={[styles.dayChip, { backgroundColor: colors.surfaceMuted }]}>
+              <Text style={[styles.dayChipText, { color: colors.textMuted }]} numberOfLines={1}>
+                {d.name}
+              </Text>
+            </View>
+          ))}
+        </View>
         <View style={styles.actions}>
           <Button
             title="Editar"
@@ -91,6 +103,7 @@ export default function RoutinesScreen() {
           {!item.isActive && (
             <Button
               title="Usar esta rutina"
+              icon="play"
               variant="secondary"
               loading={activatingId === item.id}
               onPress={() => handleActivate(item.id)}
@@ -112,14 +125,19 @@ export default function RoutinesScreen() {
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={loadAllSplits} />}
         ListHeaderComponent={
           <View style={styles.listHeader}>
-            <Button title="Crear nuevo split" icon="add" onPress={() => router.push('/routines/new')} />
+            <Button title="Crear nuevo split" icon="add" size="lg" fullWidth onPress={() => router.push('/routines/new')} />
+            {allSplits.length > 0 && (
+              <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
+                Mis rutinas · {allSplits.length}
+              </Text>
+            )}
             {error && <Text style={[styles.meta, { color: colors.danger }]}>{error}</Text>}
           </View>
         }
         ListEmptyComponent={
           isLoading ? null : (
             <StateView
-              icon="calendar-outline"
+              icon="clipboard-outline"
               title="Sin rutinas"
               message="Elegí una estructura (Torso/Pierna, PPL, Full Body…) y asigná tus ejercicios."
             />
@@ -146,10 +164,19 @@ export default function RoutinesScreen() {
 
 const styles = StyleSheet.create({
   list: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
-  listHeader: { gap: spacing.sm, marginBottom: spacing.xs },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  name: { flex: 1, fontSize: fontSize.lg, fontWeight: '700' },
+  listHeader: { gap: spacing.md, marginBottom: spacing.xs },
+  sectionTitle: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 },
+  card: { gap: spacing.md },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  titleBlock: { flex: 1, gap: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  name: { flexShrink: 1, fontSize: fontSize.lg, fontWeight: '700' },
   meta: { fontSize: fontSize.sm },
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  iconButton: { width: 44, height: 44, marginTop: -spacing.sm, marginRight: -spacing.sm, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
+  dayChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  dayChip: { borderRadius: radius.sm - 2, paddingHorizontal: spacing.sm, paddingVertical: 3, maxWidth: '100%' },
+  dayChipText: { fontSize: fontSize.xs, fontWeight: '600' },
+  actions: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
 });

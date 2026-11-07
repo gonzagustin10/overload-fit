@@ -39,7 +39,7 @@ export function ConsistencyCalendar({ trainingDays }: { trainingDays: readonly L
           <Chip key={p} label={CONSISTENCY_PERIOD_LABELS[p]} selected={p === period} onPress={() => setPeriod(p)} />
         ))}
       </View>
-      <Text style={[styles.metric, { color: colors.text }]}>
+      <Text mono style={[styles.metric, { color: colors.text }]}>
         {trainedDays}/{totalDays} días · {perWeek.toLocaleString('es-AR')}×/semana
       </Text>
 
@@ -66,7 +66,7 @@ export function ConsistencyCalendar({ trainingDays }: { trainingDays: readonly L
                       width: cell,
                       height: cell,
                       borderRadius: cell / 4,
-                      backgroundColor: day.outside ? 'transparent' : day.trained ? colors.success : colors.surfaceMuted,
+                      backgroundColor: day.outside ? 'transparent' : day.trained ? colors.primary : colors.surfaceMuted,
                     }}
                   />
                 ))}
@@ -77,7 +77,7 @@ export function ConsistencyCalendar({ trainingDays }: { trainingDays: readonly L
       </View>
 
       <View style={styles.legend}>
-        <View style={[styles.legendDot, { backgroundColor: colors.success }]} />
+        <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
         <Text style={[styles.caption, { color: colors.textMuted }]}>Entrenó</Text>
         <View style={[styles.legendDot, { backgroundColor: colors.surfaceMuted }]} />
         <Text style={[styles.caption, { color: colors.textMuted }]}>Descanso</Text>
@@ -89,11 +89,11 @@ export function ConsistencyCalendar({ trainingDays }: { trainingDays: readonly L
 const styles = StyleSheet.create({
   title: { fontSize: fontSize.md, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  metric: { fontSize: fontSize.md, fontWeight: '700' },
+  metric: { fontSize: fontSize.sm, fontWeight: '700' },
   grid: { flexDirection: 'row' },
   weekdayLabels: { width: LABELS_WIDTH },
-  weekday: { fontSize: 10 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  weekday: { fontSize: 11, fontWeight: '600' },
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs },
   legendDot: { width: 10, height: 10, borderRadius: 3, marginLeft: spacing.sm },
-  caption: { fontSize: fontSize.sm },
+  caption: { fontSize: 11 },
 });

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { Card } from '../components/ui/Card';
@@ -10,7 +10,7 @@ import { MAX_REST_SECONDS } from '../db/repositories/ProfileRepository';
 import { prepareRestNotifications } from '../services/restNotifications';
 import { useProfileStore } from '../store/useProfileStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { fontSize, spacing, useTheme } from '../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../theme/theme';
 import { EXPERIENCE_LEVELS, INJURIES, SEXES, TRAINING_LOCATIONS, WEIGHT_UNITS, type UserProfileInput } from '../types/types';
 import { formatWeight } from '../utils/format';
 import {
@@ -135,13 +135,20 @@ export default function SettingsScreen() {
 
       <Card onPress={() => router.push('/body-weight')} accessibilityLabel="Peso corporal">
         <View style={styles.row}>
-          <Ionicons name="scale-outline" size={22} color={colors.primary} />
+          <IconTile name="scale-outline" />
           <View style={styles.flex}>
             <Text style={[styles.label, { color: colors.text }]}>Peso corporal</Text>
             <Text style={[styles.caption, { color: colors.textMuted }]}>
-              {latestWeight
-                ? `Último: ${formatWeight(latestWeight.weightKg, profile.weightUnit)} ${profile.weightUnit}`
-                : 'Sin registros'}
+              {latestWeight ? (
+                <>
+                  Último:{' '}
+                  <Text mono style={[styles.caption, { color: colors.textMuted }]}>
+                    {formatWeight(latestWeight.weightKg, profile.weightUnit)} {profile.weightUnit}
+                  </Text>
+                </>
+              ) : (
+                'Sin registros'
+              )}
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
@@ -150,7 +157,7 @@ export default function SettingsScreen() {
 
       <Card onPress={() => router.push('/import')} accessibilityLabel="Importar historial desde Hevy o Strong">
         <View style={styles.row}>
-          <Ionicons name="cloud-upload-outline" size={22} color={colors.primary} />
+          <IconTile name="cloud-upload-outline" />
           <View style={styles.flex}>
             <Text style={[styles.label, { color: colors.text }]}>Importar historial</Text>
             <Text style={[styles.caption, { color: colors.textMuted }]}>Traé tus entrenamientos desde Hevy o Strong (CSV).</Text>
@@ -187,6 +194,7 @@ export default function SettingsScreen() {
           Es el descanso con el que se agregan ejercicios a una rutina; después lo podés cambiar en cada uno.
         </Text>
         <SwitchRow
+          icon="speedometer-outline"
           label="Esfuerzo percibido (RPE)"
           description="Agrega una columna para anotar, del 1 al 10, qué tan dura fue cada serie (10 = no podías hacer ni una repetición más)."
           value={profile.rpeEnabled}
@@ -196,17 +204,20 @@ export default function SettingsScreen() {
 
       <Section title="Durante el entrenamiento (este teléfono)">
         <SwitchRow
+          icon="bulb-outline"
           label="Pantalla siempre encendida"
           description="La pantalla no se apaga mientras estás en la sesión."
           value={device.keepScreenOn}
           onChange={(keepScreenOn) => updateSettings({ keepScreenOn })}
         />
         <SwitchRow
+          icon="phone-portrait-outline"
           label="Vibrar al terminar el descanso"
           value={device.restVibration}
           onChange={(restVibration) => updateSettings({ restVibration })}
         />
         <SwitchRow
+          icon="volume-high-outline"
           label="Avisos por voz"
           description="Anuncia el descanso y, al terminar, cuál es la próxima serie. En iPhone no suena con el modo silencio."
           value={device.voiceCues}
@@ -216,12 +227,14 @@ export default function SettingsScreen() {
 
       <Section title="Avisos (este teléfono)">
         <SwitchRow
+          icon="flame-outline"
           label="Racha en riesgo"
           description="A las 20 h del último día en que podés entrenar sin perder tu racha."
           value={device.streakReminders}
           onChange={(streakReminders) => updateSettings({ streakReminders })}
         />
         <SwitchRow
+          icon="timer-outline"
           label="¿Seguís entrenando?"
           description="Si tenés una sesión abierta y pasan 15 minutos sin registrar series (y otra vez a la hora)."
           value={device.inactivityReminders}
@@ -265,12 +278,23 @@ export default function SettingsScreen() {
   );
 }
 
+function IconTile({ name }: { name: ComponentProps<typeof Ionicons>['name'] }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.iconTile, { backgroundColor: colors.primaryMuted }]}>
+      <Ionicons name={name} size={18} color={colors.primaryStrong} />
+    </View>
+  );
+}
+
 function SwitchRow({
+  icon,
   label,
   description,
   value,
   onChange,
 }: {
+  icon?: ComponentProps<typeof Ionicons>['name'];
   label: string;
   description?: string;
   value: boolean;
@@ -278,7 +302,8 @@ function SwitchRow({
 }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, styles.switchRow]}>
+      {icon && <IconTile name={icon} />}
       <View style={styles.flex}>
         <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
         {description && <Text style={[styles.caption, { color: colors.textMuted }]}>{description}</Text>}
@@ -287,7 +312,9 @@ function SwitchRow({
         value={value}
         onValueChange={onChange}
         accessibilityLabel={label}
-        trackColor={{ true: colors.primary, false: colors.border }}
+        trackColor={{ true: colors.primary, false: `${colors.textMuted}55` }}
+        thumbColor="#FFFFFF"
+        ios_backgroundColor={`${colors.textMuted}55`}
       />
     </View>
   );
@@ -306,7 +333,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.lg },
   section: { gap: spacing.sm },
-  sectionTitle: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase' },
+  sectionTitle: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, paddingHorizontal: 4 },
+  iconTile: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  switchRow: { minHeight: 44 },
   sectionCard: { gap: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },

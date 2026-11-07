@@ -42,6 +42,7 @@ function ExerciseCardComponent({
   const note = useExerciseNotesStore((s) => s.notes[exercise.exercise.id]);
   const name = exercise.exercise.name;
   const done = exercise.sets.filter((s) => s.isCompleted).length;
+  const allDone = done === exercise.sets.length && done > 0;
   // Las de calentamiento muestran "C": la numeración cuenta solo las demás.
   let workingNumber = 0;
   const displayNumbers = exercise.sets.map((s) => (s.setType === 'warmup' ? 0 : ++workingNumber));
@@ -63,20 +64,23 @@ function ExerciseCardComponent({
         >
           <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
         </Pressable>
-        <Text style={[styles.progress, { color: done === exercise.sets.length && done > 0 ? colors.success : colors.textMuted }]}>
-          {done}/{exercise.sets.length}
-        </Text>
+        <View style={[styles.progressPill, { backgroundColor: allDone ? colors.successMuted : colors.surfaceMuted }]}>
+          <Text mono style={[styles.progress, { color: allDone ? colors.success : colors.textMuted }]}>
+            {done}/{exercise.sets.length}
+          </Text>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Opciones de ${name}`}
           accessibilityHint="Mover o reemplazar el ejercicio en esta sesión."
           hitSlop={10}
+          style={styles.options}
           onPress={() => onOpenOptions(exercise.exercise.id)}
         >
-          <Ionicons name="ellipsis-vertical" size={20} color={colors.textMuted} />
+          <Ionicons name="ellipsis-horizontal" size={20} color={colors.textMuted} />
         </Pressable>
       </View>
-      <Text style={[styles.meta, { color: colors.textMuted }]}>
+      <Text mono style={[styles.meta, { color: colors.textMuted }]}>
         Objetivo {exercise.targetSets} × {exercise.repRangeMin}-{exercise.repRangeMax} reps · Descanso {exercise.restSeconds}s
       </Text>
       <InjuryCaution exerciseId={exercise.exercise.id} />
@@ -140,23 +144,25 @@ export const ExerciseCard = memo(ExerciseCardComponent);
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  name: { flex: 1, fontSize: fontSize.lg, fontWeight: '700' },
-  progress: { fontSize: fontSize.sm, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  meta: { fontSize: fontSize.sm },
+  name: { flex: 1, fontSize: fontSize.lg, fontWeight: '700', letterSpacing: -0.2 },
+  progressPill: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  progress: { fontSize: fontSize.xs, fontWeight: '700' },
+  options: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -spacing.sm },
+  meta: { fontSize: fontSize.xs },
   suggestion: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   suggestionText: { flex: 1, fontSize: fontSize.sm, fontWeight: '600' },
   note: { fontSize: fontSize.xs, fontStyle: 'italic' },
-  userNote: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, borderRadius: radius.sm, padding: spacing.sm },
+  userNote: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, borderRadius: radius.md, padding: spacing.md },
   userNoteText: { flex: 1, fontSize: fontSize.sm },
   columns: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xs, marginTop: spacing.xs },
-  column: { fontSize: fontSize.xs, fontWeight: '600', textAlign: 'center', textTransform: 'uppercase' },
+  column: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, textAlign: 'center', textTransform: 'uppercase' },
   setColumn: { width: SET_ROW_COLUMNS.set },
   checkColumn: { width: SET_ROW_COLUMNS.check },
   rpeColumn: { width: SET_ROW_COLUMNS.rpe },

@@ -72,7 +72,7 @@ export function LogBodyWeightDialog({ visible, unit, existing, onSave, onClose }
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={saving ? undefined : onClose} accessibilityLabel="Cerrar">
-        <Pressable style={[styles.dialog, { backgroundColor: colors.surface }]}>
+        <Pressable style={[styles.dialog, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[styles.title, { color: colors.text }]}>Registrar peso</Text>
 
           <View style={styles.dateRow}>
@@ -122,11 +122,11 @@ export function LogBodyWeightDialog({ visible, unit, existing, onSave, onClose }
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: spacing.xl },
-  dialog: { borderRadius: radius.lg, padding: spacing.xl, gap: spacing.md },
-  title: { fontSize: fontSize.lg, fontWeight: '700' },
+  dialog: { borderRadius: radius.xl, borderWidth: 1, padding: spacing.xl, gap: spacing.md },
+  title: { fontSize: fontSize.xl, fontWeight: '800' },
   dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   date: { flex: 1, textAlign: 'center', fontSize: fontSize.md, fontWeight: '700', textTransform: 'capitalize' },
-  arrow: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  arrow: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.35 },
   caption: { fontSize: fontSize.sm },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },

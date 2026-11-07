@@ -33,13 +33,13 @@ export function SetPill({
       style={[styles.pill, { backgroundColor: special ? colors.primaryMuted : colors.surfaceMuted }, !done && styles.notDone]}
       accessibilityLabel={`${typeName}${weightKg > 0 ? `${formatWeight(weightKg, unit)} ${unit} por ` : ''}${reps} repeticiones${done ? '' : ', no completada'}`}
     >
-      <Text style={[styles.pillText, { color: special ? colors.primary : colors.text }]}>{label}</Text>
+      <Text mono style={[styles.pillText, { color: special ? colors.primaryStrong : colors.text }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   pill: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
-  pillText: { fontSize: fontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  pillText: { fontSize: fontSize.xs, fontWeight: '600' },
   notDone: { opacity: 0.45 },
 });

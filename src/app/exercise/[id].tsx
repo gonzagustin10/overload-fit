@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -8,6 +9,7 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Chip } from '../../components/ui/Chip';
 import { LoadingView, StateView } from '../../components/ui/StateView';
+import { ExerciseThumb } from '../../components/exercises/ExerciseThumb';
 import { InjuryCaution } from '../../components/exercises/InjuryCaution';
 import { ExerciseRankCard } from '../../components/ranks/ExerciseRankCard';
 import { SetPill } from '../../components/workout/SetPill';
@@ -63,6 +65,7 @@ export default function ExerciseDetailScreen() {
       <Stack.Screen options={{ title: exercise.name }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.headerRow}>
+          <ExerciseThumb equipment={exercise.equipment} size={52} />
           <Text style={[styles.meta, { color: colors.textMuted }]}>
             {MUSCLE_GROUP_LABELS[exercise.muscleGroup]} · {EQUIPMENT_LABELS[exercise.equipment]}
           </Text>
@@ -93,7 +96,10 @@ function SummaryTab({ data }: { data: ExerciseDetail }) {
 
   if (data.history.length === 0) {
     return (
-      <Card>
+      <Card style={styles.empty}>
+        <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceMuted }]}>
+          <Ionicons name="trending-up-outline" size={22} color={colors.textMuted} />
+        </View>
         <Text style={[styles.subtitle, { color: colors.text }]}>Todavía no hiciste este ejercicio</Text>
         <Text style={[styles.caption, { color: colors.textMuted }]}>
           Cuando completes series en un entrenamiento vas a ver acá tus récords y tu evolución.
@@ -121,6 +127,7 @@ function SummaryTab({ data }: { data: ExerciseDetail }) {
         {records.heaviest && (
           <RecordCard
             label="Mayor peso"
+            icon="trophy-outline"
             value={weight(records.heaviest.weightKg)}
             detail={`× ${records.heaviest.reps} · ${formatShortDate(records.heaviest.startedAt)}`}
           />
@@ -128,6 +135,7 @@ function SummaryTab({ data }: { data: ExerciseDetail }) {
         {records.bestOneRepMax && (
           <RecordCard
             label="1RM estimado"
+            icon="trending-up-outline"
             value={weight(records.bestOneRepMax.oneRepMaxKg)}
             detail={`${weight(records.bestOneRepMax.weightKg)} × ${records.bestOneRepMax.reps}`}
           />
@@ -175,7 +183,7 @@ function SummaryTab({ data }: { data: ExerciseDetail }) {
           formatY={formatY}
           accessibilityLabel={`${PROGRESS_METRIC_LABELS[metric]} en las últimas ${points.length} sesiones.`}
         />
-        <Text style={[styles.caption, { color: colors.textMuted }]}>
+        <Text mono style={[styles.caption, { color: colors.textMuted }]}>
           {points.length} {points.length === 1 ? 'sesión' : 'sesiones'} · {PROGRESS_METRIC_LABELS[metric]}
           {metric === 'reps' ? '' : ` (${unit})`}
         </Text>
@@ -184,19 +192,34 @@ function SummaryTab({ data }: { data: ExerciseDetail }) {
   );
 }
 
-function RecordCard({ label, value, detail }: { label: string; value: string; detail: string }) {
+function RecordCard({
+  label,
+  value,
+  detail,
+  icon,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+}) {
   const { colors } = useTheme();
   return (
     <View
-      style={[styles.record, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      style={[styles.record, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}
       accessible
       accessibilityLabel={`${label}: ${value}, ${detail}`}
     >
-      <Text style={[styles.recordLabel, { color: colors.textMuted }]}>{label}</Text>
-      <Text style={[styles.recordValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+      <View style={styles.recordHead}>
+        {icon && <Ionicons name={icon} size={14} color={colors.primary} />}
+        <Text style={[styles.recordLabel, { color: colors.textMuted }]} numberOfLines={1}>
+          {label}
+        </Text>
+      </View>
+      <Text mono style={[styles.recordValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      <Text style={[styles.caption, { color: colors.textMuted }]} numberOfLines={1}>
+      <Text mono style={[styles.recordDetail, { color: colors.textMuted }]} numberOfLines={1}>
         {detail}
       </Text>
     </View>
@@ -231,19 +254,25 @@ function GuideTab({ data, onSaveNote }: { data: ExerciseDetail; onSaveNote: (tex
       <Card>
         <Text style={[styles.subtitle, { color: colors.text }]}>Músculos</Text>
         <InjuryCaution exerciseId={exercise.id} />
-        <Text style={[styles.body, { color: colors.text }]}>
-          <Text style={styles.bold}>Principal: </Text>
-          {MUSCLE_GROUP_LABELS[exercise.muscleGroup]}
-        </Text>
-        {exercise.secondaryMuscleGroups.length > 0 && (
-          <Text style={[styles.body, { color: colors.text }]}>
-            <Text style={styles.bold}>Secundarios: </Text>
-            {exercise.secondaryMuscleGroups.map((m) => MUSCLE_GROUP_LABELS[m]).join(', ')}
-          </Text>
-        )}
-        <Text style={[styles.body, { color: colors.text }]}>
-          <Text style={styles.bold}>Equipamiento: </Text>
-          {EQUIPMENT_LABELS[exercise.equipment]}
+        <View style={styles.muscleRow}>
+          <ExerciseThumb equipment={exercise.equipment} size={52} />
+          <View style={styles.musclePills}>
+            <View style={[styles.musclePill, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.musclePillText, { color: colors.primaryText }]}>{MUSCLE_GROUP_LABELS[exercise.muscleGroup]}</Text>
+            </View>
+            {exercise.secondaryMuscleGroups.map((m) => (
+              <View key={m} style={[styles.musclePill, { backgroundColor: colors.surfaceMuted }]}>
+                <Text style={[styles.musclePillText, { color: colors.textMuted }]}>{MUSCLE_GROUP_LABELS[m]}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          Principal: {MUSCLE_GROUP_LABELS[exercise.muscleGroup]}
+          {exercise.secondaryMuscleGroups.length > 0
+            ? ` · Secundarios: ${exercise.secondaryMuscleGroups.map((m) => MUSCLE_GROUP_LABELS[m]).join(', ')}`
+            : ''}
+          {` · Equipamiento: ${EQUIPMENT_LABELS[exercise.equipment]}`}
         </Text>
       </Card>
 
@@ -313,7 +342,10 @@ function HistoryTab({ data }: { data: ExerciseDetail }) {
             <Text style={[styles.subtitle, styles.flex, { color: colors.text }]} numberOfLines={1}>
               {entry.splitDayName}
             </Text>
-            <Text style={[styles.caption, { color: colors.textMuted }]}>{formatShortDate(entry.startedAt)}</Text>
+            <Text mono style={[styles.caption, { color: colors.textMuted }]}>
+              {formatShortDate(entry.startedAt)}
+            </Text>
+            <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
           </View>
           <View style={styles.sets}>
             {entry.sets.map((s) => (
@@ -321,7 +353,7 @@ function HistoryTab({ data }: { data: ExerciseDetail }) {
             ))}
           </View>
           {entry.estimatedOneRepMaxKg !== null && (
-            <Text style={[styles.caption, { color: colors.textMuted }]}>
+            <Text mono style={[styles.caption, { color: colors.textMuted }]}>
               1RM est. {formatWeight(entry.estimatedOneRepMaxKg, unit)} {unit} · Volumen {formatKg(entry.totalVolumeKg, unit)}
             </Text>
           )}
@@ -334,14 +366,22 @@ function HistoryTab({ data }: { data: ExerciseDetail }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.md },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   meta: { flex: 1, fontSize: fontSize.sm },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  section: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase', marginTop: spacing.sm },
+  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase', marginTop: spacing.sm, paddingHorizontal: spacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  record: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: 2 },
-  recordLabel: { fontSize: fontSize.xs, fontWeight: '600', textTransform: 'uppercase' },
-  recordValue: { fontSize: fontSize.xl, fontWeight: '800' },
+  record: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, gap: spacing.xs },
+  recordHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  recordLabel: { flexShrink: 1, fontSize: 11, fontWeight: '600' },
+  recordValue: { fontSize: fontSize.xl, fontWeight: '700' },
+  recordDetail: { fontSize: 11 },
+  empty: { alignItems: 'center', paddingVertical: spacing.xl },
+  emptyIcon: { width: 48, height: 48, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
+  muscleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  musclePills: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  musclePill: { borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  musclePillText: { fontSize: fontSize.xs, fontWeight: '700' },
   subtitle: { fontSize: fontSize.md, fontWeight: '700' },
   body: { fontSize: fontSize.md, lineHeight: 22 },
   bold: { fontWeight: '700' },

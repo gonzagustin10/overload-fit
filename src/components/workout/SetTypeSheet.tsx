@@ -46,7 +46,7 @@ export function SetTypeSheet({ visible, current, setLabel, onSelect, onRemove, o
                   ]}
                 >
                   <View style={[styles.badge, { backgroundColor: colors.surfaceMuted }]}>
-                    <Text style={[styles.badgeText, { color: colors.text }]}>{label.short || '1'}</Text>
+                    <Text mono style={[styles.badgeText, { color: colors.text }]}>{label.short || '1'}</Text>
                   </View>
                   <View style={styles.flex}>
                     <Text style={[styles.name, { color: colors.text }]}>{label.name}</Text>
@@ -74,21 +74,22 @@ export function SetTypeSheet({ visible, current, setLabel, onSelect, onRemove, o
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     padding: spacing.xl,
+    paddingBottom: spacing.xxl,
     gap: spacing.xs,
     maxHeight: '85%',
   },
   title: { fontSize: fontSize.lg, fontWeight: '700' },
   options: { gap: spacing.sm, paddingTop: spacing.md },
-  option: { flexDirection: 'row', gap: spacing.md, borderWidth: 1, borderRadius: radius.md, padding: spacing.md },
-  badge: { width: 32, height: 32, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, minHeight: 56 },
+  badge: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontWeight: '800' },
   flex: { flex: 1 },
   name: { fontSize: fontSize.md, fontWeight: '700' },
   caption: { fontSize: fontSize.sm },
-  remove: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.md },
+  remove: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.md, minHeight: 48 },
 });

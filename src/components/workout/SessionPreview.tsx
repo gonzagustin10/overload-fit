@@ -55,7 +55,7 @@ export function SessionPreview({ exercises, warmup, onWarmupChange }: SessionPre
                 <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>
                   {re.exercise.name}
                 </Text>
-                <Text style={[styles.caption, { color: colors.textMuted }]}>
+                <Text mono style={[styles.caption, { color: colors.textMuted }]}>
                   {re.targetSets} × {re.repRangeMin}-{re.repRangeMax}
                 </Text>
               </View>
@@ -86,7 +86,7 @@ export function SessionPreview({ exercises, warmup, onWarmupChange }: SessionPre
               <View style={[styles.barTrack, { backgroundColor: colors.surfaceMuted }]}>
                 <View style={[styles.bar, { backgroundColor: colors.primary, width: `${(sets / maxSets) * 100}%` }]} />
               </View>
-              <Text style={[styles.caption, styles.muscleSets, { color: colors.textMuted }]}>
+              <Text mono style={[styles.caption, styles.muscleSets, { color: colors.textMuted }]}>
                 {sets.toLocaleString('es-AR')}
               </Text>
             </View>
@@ -120,19 +120,27 @@ export function SessionPreview({ exercises, warmup, onWarmupChange }: SessionPre
 function Summary({ icon, label }: { icon: 'time-outline' | 'barbell-outline' | 'layers-outline'; label: string }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.summaryItem}>
-      <Ionicons name={icon} size={16} color={colors.textMuted} />
-      <Text style={[styles.caption, { color: colors.text }]}>{label}</Text>
+    <View style={[styles.summaryItem, { backgroundColor: colors.surfaceMuted }]}>
+      <Ionicons name={icon} size={14} color={colors.textMuted} />
+      <Text mono style={[styles.summaryText, { color: colors.text }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.md },
+  container: { gap: spacing.sm },
   flex: { flex: 1 },
-  summary: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  summaryItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  exerciseList: { gap: spacing.xs },
+  summary: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  summaryItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+  },
+  summaryText: { fontSize: fontSize.xs, fontWeight: '600' },
+  exerciseList: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   inSuperset: { borderLeftWidth: 3, paddingLeft: spacing.sm },
   superset: { fontSize: fontSize.xs, fontWeight: '800', textTransform: 'uppercase', marginTop: spacing.xs },
@@ -140,7 +148,7 @@ const styles = StyleSheet.create({
   caption: { fontSize: fontSize.sm },
   label: { fontSize: fontSize.md, fontWeight: '600' },
   link: { fontSize: fontSize.sm, fontWeight: '700' },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
   muscles: { gap: spacing.xs },
   muscleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   muscleName: { width: 110, fontSize: fontSize.sm },

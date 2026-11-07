@@ -1,15 +1,42 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useImportSession } from '../../hooks/useImportSession';
 import { useExerciseStore } from '../../store/useExerciseStore';
-import { spacing } from '../../theme/theme';
+import { fontSize, spacing, useTheme } from '../../theme/theme';
 import { StateView } from '../ui/StateView';
+import { Text } from '../ui/Text';
 import { PreviewStep } from './PreviewStep';
 import { ResolveStep } from './ResolveStep';
 import { DoneStep, ProgressStep } from './ResultStep';
 import { SourceStep } from './SourceStep';
+
+const STEP_LABELS = ['Archivo', 'Revisar', 'Listo'] as const;
+const STAGE_STEP: Record<string, number> = { source: 0, preview: 1, resolve: 1, running: 1, done: 2 };
+
+/** Indicador de pasos (Archivo, Revisar, Listo). */
+function Steps({ current }: { current: number }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.steps} accessible accessibilityLabel={`Paso ${current + 1} de ${STEP_LABELS.length}: ${STEP_LABELS[current]}`}>
+      {STEP_LABELS.map((label, i) => {
+        const active = i <= current;
+        return (
+          <View key={label} style={[styles.step, i < STEP_LABELS.length - 1 && styles.stepGrow]}>
+            <View style={[styles.stepDot, { backgroundColor: active ? colors.primary : colors.surfaceMuted }]}>
+              <Text mono style={[styles.stepNumber, { color: active ? colors.primaryText : colors.textMuted }]}>
+                {i + 1}
+              </Text>
+            </View>
+            <Text style={[styles.stepLabel, { color: active ? colors.text : colors.textMuted }]}>{label}</Text>
+            {i < STEP_LABELS.length - 1 && <View style={[styles.stepLine, { backgroundColor: colors.border }]} />}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 /** Importar el historial desde un CSV de Hevy o Strong. */
 export function ImportFlow() {
@@ -23,6 +50,7 @@ export function ImportFlow() {
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Steps current={STAGE_STEP[stage] ?? 0} />
       {stage === 'source' && <SourceStep busy={session.busy} error={session.error} onChoose={(source) => void session.chooseFile(source)} />}
 
       {(stage === 'preview' || stage === 'resolve') && !analysis && (
@@ -68,5 +96,12 @@ export function ImportFlow() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
+  steps: { flexDirection: 'row', alignItems: 'center' },
+  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  stepGrow: { flex: 1 },
+  stepDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  stepNumber: { fontSize: 11, fontWeight: '700' },
+  stepLabel: { fontSize: fontSize.xs, fontWeight: '600' },
+  stepLine: { flex: 1, height: 1 },
 });
