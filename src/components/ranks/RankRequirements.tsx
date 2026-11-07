@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import type { MissingForRanks } from '../../hooks/useRanks';
@@ -24,7 +24,7 @@ export function RankRequirements({ missing }: { missing: MissingForRanks }) {
         El rango compara tu fuerza con la que se espera según tu peso corporal y tu sexo. Solo se usa para eso.
       </Text>
       <View style={styles.actions}>
-        {needsSex && <Button title="Indicar mi sexo" icon="person-outline" variant="secondary" onPress={() => router.push('/settings')} />}
+        {needsSex && <Button title="Indicar mi sexo" icon="person-outline" variant="secondary" onPress={() => router.push('/profile' as Href)} />}
         {needsWeight && (
           <Button title="Registrar mi peso corporal" icon="scale-outline" variant="secondary" onPress={() => router.push('/body-weight')} />
         )}

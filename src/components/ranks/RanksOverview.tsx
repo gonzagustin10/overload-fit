@@ -68,7 +68,7 @@ function GlobalRankCard({ global }: { global: NonNullable<RanksData['global']> }
 
   return (
     <Card style={styles.globalCard}>
-      <RankBadge tierIndex={global.tierIndex} size="lg" showLabel={false} />
+      <RankBadge tierIndex={global.tierIndex} size="lg" showLabel={false} glow />
       <View style={styles.centered}>
         <Text style={[styles.overline, { color: colors.textMuted }]}>Rango general</Text>
         <Text style={[styles.globalName, { color: colors.text }]}>{tier?.label}</Text>

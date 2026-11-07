@@ -15,7 +15,7 @@ const tabIcon = (active: IconName, inactive: IconName) =>
     return <Ionicons name={focused ? active : inactive} size={size} color={color} />;
   };
 
-/** Ajustes y cuenta; el ícono de la cuenta muestra si hay sesión y el estado del sync. */
+/** Cuenta (los ajustes están en la pestaña Perfil); el ícono de la cuenta muestra si hay sesión y el estado del sync. */
 function HeaderActions() {
   const { colors } = useTheme();
   const isLocal = useAuthStore((s) => s.user?.isLocal ?? true);
@@ -24,9 +24,6 @@ function HeaderActions() {
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginRight: spacing.lg }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Ajustes" onPress={() => router.push('/settings')} hitSlop={10}>
-        <Ionicons name="settings-outline" size={24} color={colors.text} />
-      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Cuenta y sincronización"
@@ -76,6 +73,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="history"
         options={{ title: 'Historial', headerShown: false, tabBarIcon: tabIcon('time', 'time-outline') }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{ title: 'Perfil', headerShown: false, tabBarIcon: tabIcon('person', 'person-outline') }}
       />
     </Tabs>
   );
