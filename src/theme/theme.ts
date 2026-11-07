@@ -1,5 +1,7 @@
 import { useColorScheme } from 'react-native';
 
+import { useSettingsStore } from '../store/useSettingsStore';
+
 /**
  * Tokens del diseño "Overload Fit" (v0). Oscuro por defecto en el diseño, pero la app sigue el
  * esquema del sistema. Los nombres antiguos (surface, primaryMuted, etc.) se conservan para no
@@ -91,6 +93,8 @@ export interface Theme {
 }
 
 export function useTheme(): Theme {
-  const isDark = useColorScheme() === 'dark';
+  const system = useColorScheme();
+  const preference = useSettingsStore((s) => s.themePreference);
+  const isDark = preference === 'system' ? system === 'dark' : preference === 'dark';
   return { colors: isDark ? dark : light, isDark };
 }

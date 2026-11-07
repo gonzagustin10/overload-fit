@@ -29,7 +29,22 @@ export interface DeviceSettings {
   reminderDays: number[];
   /** Hora del recordatorio, en minutos desde la medianoche (18:00 = 1080). */
   reminderMinutes: number;
+  /** Nombre para el saludo y el perfil. Vacío = sin nombre. */
+  displayName: string;
+  /** Meta de sesiones por semana. 0 = sin meta definida (se usa la cantidad de días de la rutina activa). */
+  weeklyGoal: number;
+  /** Tema elegido: 'system' sigue al teléfono. */
+  themePreference: ThemePreference;
+  /** Altura en cm (dato de perfil, solo en este dispositivo). */
+  heightCm: number | null;
+  /** Objetivo de entrenamiento (dato de perfil, solo en este dispositivo). */
+  trainingGoal: TrainingGoal | null;
+  /** Fecha ISO del primer uso en este dispositivo ("Miembro desde"). */
+  memberSince: string | null;
 }
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+export type TrainingGoal = 'strength' | 'hypertrophy' | 'general';
 
 interface SettingsState extends DeviceSettings {
   /** false hasta que se restauró desde AsyncStorage. */
@@ -50,6 +65,12 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   inactivityReminders: true,
   reminderDays: [],
   reminderMinutes: 18 * 60,
+  displayName: '',
+  weeklyGoal: 0,
+  themePreference: 'system',
+  heightCm: null,
+  trainingGoal: null,
+  memberSince: null,
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -75,8 +96,19 @@ export const useSettingsStore = create<SettingsState>()(
         inactivityReminders: state.inactivityReminders,
         reminderDays: state.reminderDays,
         reminderMinutes: state.reminderMinutes,
+        displayName: state.displayName,
+        weeklyGoal: state.weeklyGoal,
+        themePreference: state.themePreference,
+        heightCm: state.heightCm,
+        trainingGoal: state.trainingGoal,
+        memberSince: state.memberSince,
       }),
-      onRehydrateStorage: () => () => useSettingsStore.setState({ hasHydrated: true }),
+      onRehydrateStorage: () => (state: SettingsState | undefined) =>
+        useSettingsStore.setState({
+          hasHydrated: true,
+          // Primer uso: queda registrado para mostrar "Miembro desde".
+          memberSince: state?.memberSince ?? new Date().toISOString(),
+        }),
     },
   ),
 );
