@@ -1,5 +1,5 @@
 import type { ExerciseHistoryEntry } from '../../types/types';
-import { availableMetrics, filterByRange, progressSeries, sessionTrend } from '../exerciseProgress';
+import { availableMetrics, filterByRange, progressSeries, seriesPercentChange, sessionTrend } from '../exerciseProgress';
 
 const entry = (startedAt: string, values: Partial<ExerciseHistoryEntry>): ExerciseHistoryEntry => ({
   workoutLogId: startedAt,
@@ -67,5 +67,11 @@ describe('sessionTrend', () => {
 
   it('ignora sesiones futuras o más viejas que ambos períodos', () => {
     expect(sessionTrend([at(-3), at(90)], now)).toEqual({ current: 0, previous: 0, delta: 0, percent: null });
+  });
+
+  it('calcula la variación porcentual entre el primer y el último punto', () => {
+    expect(seriesPercentChange([{ x: 2, y: 57 }, { x: 1, y: 50 }])).toBe(14);
+    expect(seriesPercentChange([{ x: 1, y: 50 }])).toBeNull();
+    expect(seriesPercentChange([{ x: 1, y: 0 }, { x: 2, y: 10 }])).toBeNull();
   });
 });

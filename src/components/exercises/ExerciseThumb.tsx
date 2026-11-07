@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
 
-import { radius, useTheme } from '../../theme/theme';
+import { useTheme } from '../../theme/theme';
 import type { Equipment } from '../../types/types';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -17,7 +17,7 @@ const EQUIPMENT_ICON: Record<Equipment, IconName> = {
   other: 'ellipse-outline',
 };
 
-/** Miniatura cuadrada con el ícono del equipamiento (decorativa). */
+/** Miniatura de v0: 44 px (size-11), rounded-xl, ícono de 20 px sobre fondo apagado (decorativa). */
 export function ExerciseThumb({ equipment, size = 44 }: { equipment: Equipment; size?: number }) {
   const { colors } = useTheme();
   return (
@@ -26,11 +26,11 @@ export function ExerciseThumb({ equipment, size = 44 }: { equipment: Equipment; 
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Ionicons name={EQUIPMENT_ICON[equipment]} size={Math.round(size * 0.45)} color={colors.textMuted} />
+      <Ionicons name={EQUIPMENT_ICON[equipment]} size={20} color={colors.textMuted} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  thumb: { borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  thumb: { borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

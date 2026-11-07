@@ -32,17 +32,22 @@ export function SkeletonBlock({
   return <Animated.View style={[{ width, height, borderRadius, backgroundColor: colors.surfaceMuted, opacity }, style]} />;
 }
 
-/** Esqueleto de la lista del catálogo. */
-export function ExerciseListSkeleton({ rows = 8 }: { rows?: number }) {
+/** Esqueleto de la lista del catálogo: Panel con 7 filas y divisores, como en v0. */
+export function ExerciseListSkeleton({ rows = 7 }: { rows?: number }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.list} accessible accessibilityLabel="Cargando ejercicios" accessibilityRole="progressbar">
+    <View
+      style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      accessible
+      accessibilityLabel="Cargando ejercicios"
+      accessibilityRole="progressbar"
+    >
       {Array.from({ length: rows }, (_, i) => (
-        <View key={i} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <SkeletonBlock width={40} height={40} borderRadius={radius.md} />
+        <View key={i} style={[styles.row, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+          <SkeletonBlock width={44} height={44} borderRadius={12} />
           <View style={styles.lines}>
-            <SkeletonBlock width="65%" height={14} />
-            <SkeletonBlock width="40%" height={11} />
+            <SkeletonBlock width="60%" height={16} />
+            <SkeletonBlock width="40%" height={12} />
           </View>
         </View>
       ))}
@@ -50,24 +55,15 @@ export function ExerciseListSkeleton({ rows = 8 }: { rows?: number }) {
   );
 }
 
-/** Esqueleto de la ficha de un ejercicio (cabecera, pestañas, récords y gráfico). */
+/** Esqueleto de la ficha de un ejercicio (músculos, tiles y gráfico). */
 export function ExerciseDetailSkeleton() {
   const { colors } = useTheme();
   return (
     <View style={styles.detail} accessible accessibilityLabel="Cargando ejercicio" accessibilityRole="progressbar">
-      <View style={styles.header}>
-        <SkeletonBlock width={52} height={52} borderRadius={radius.md} />
-        <SkeletonBlock width="50%" height={14} />
-      </View>
-      <View style={styles.header}>
-        <SkeletonBlock width={84} height={36} borderRadius={radius.pill} />
-        <SkeletonBlock width={64} height={36} borderRadius={radius.pill} />
-        <SkeletonBlock width={84} height={36} borderRadius={radius.pill} />
-      </View>
-      <SkeletonBlock height={96} borderRadius={radius.lg} />
+      <SkeletonBlock height={112} borderRadius={radius.lg} />
       <View style={styles.grid}>
-        {Array.from({ length: 4 }, (_, i) => (
-          <SkeletonBlock key={i} width="48%" height={84} borderRadius={radius.lg} />
+        {Array.from({ length: 3 }, (_, i) => (
+          <SkeletonBlock key={i} width="31%" height={72} borderRadius={radius.md} />
         ))}
       </View>
       <View style={[styles.card, styles.chart, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -79,7 +75,8 @@ export function ExerciseDetailSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: spacing.sm },
+  panel: { borderWidth: 1, borderRadius: radius.lg, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -90,7 +87,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.lg,
   },
-  lines: { flex: 1, gap: spacing.sm },
+  lines: { flex: 1, gap: 6 },
   detail: { padding: spacing.lg, gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },

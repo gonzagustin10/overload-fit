@@ -1,11 +1,10 @@
 import { Stack } from 'expo-router';
 
-import { useStackScreenOptions } from '../../../components/ui/stackScreenOptions';
-
+/** Sin header nativo: cada pantalla dibuja su ScreenHeader como en v0. */
 export default function ExercisesLayout() {
   return (
-    <Stack screenOptions={useStackScreenOptions()}>
-      <Stack.Screen name="index" options={{ title: 'Ejercicios' }} />
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
     </Stack>
   );
 }

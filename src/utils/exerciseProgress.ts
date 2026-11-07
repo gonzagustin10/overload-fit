@@ -83,3 +83,13 @@ export function sessionTrend(history: readonly ExerciseHistoryEntry[], now: numb
   }
   return { current, previous, delta: current - previous, percent: previous > 0 ? Math.round(((current - previous) / previous) * 100) : null };
 }
+
+/** Variación porcentual entre el primer y el último punto de una serie (null si no hay con qué comparar). */
+export function seriesPercentChange(points: readonly { x: number; y: number }[]): number | null {
+  if (points.length < 2) return null;
+  const sorted = [...points].sort((a, b) => a.x - b.x);
+  const first = sorted[0]?.y ?? 0;
+  const last = sorted[sorted.length - 1]?.y ?? 0;
+  if (first <= 0) return null;
+  return Math.round(((last - first) / first) * 100);
+}

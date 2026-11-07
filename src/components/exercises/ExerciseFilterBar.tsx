@@ -3,18 +3,22 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { useExerciseStore } from '../../store/useExerciseStore';
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { spacing, useTheme } from '../../theme/theme';
 import { EQUIPMENT_TYPES, MUSCLE_GROUPS, type Exercise } from '../../types/types';
 import { filterExercises } from '../../utils/exerciseSearch';
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS } from '../../utils/labels';
 import { Chip } from '../ui/Chip';
+import { Text } from '../ui/Text';
 
 interface ExerciseFilterBarProps {
   query: string;
   onQueryChange: (query: string) => void;
 }
 
-/** Búsqueda + chips de grupo muscular y de equipamiento conectados a useExerciseStore. */
+/**
+ * Búsqueda + chips de grupo muscular y de equipamiento conectados a useExerciseStore.
+ * Medidas de v0: buscador h-11 rounded-xl, chips de grupo h-9 redondos, chips de equipo h-8 rounded-lg.
+ */
 export function ExerciseFilterBar({ query, onQueryChange }: ExerciseFilterBarProps) {
   const { colors } = useTheme();
   const selectedMuscleGroup = useExerciseStore((s) => s.selectedMuscleGroup);
@@ -23,9 +27,9 @@ export function ExerciseFilterBar({ query, onQueryChange }: ExerciseFilterBarPro
   const loadExercises = useExerciseStore((s) => s.loadExercises);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+        <Ionicons name="search-outline" size={16} color={colors.textMuted} style={styles.searchIcon} />
         <TextInput
           value={query}
           onChangeText={onQueryChange}
@@ -42,7 +46,6 @@ export function ExerciseFilterBar({ query, onQueryChange }: ExerciseFilterBarPro
             accessibilityRole="button"
             accessibilityLabel="Borrar búsqueda"
             style={styles.clear}
-            hitSlop={4}
           >
             <Ionicons name="close" size={16} color={colors.textMuted} />
           </Pressable>
@@ -60,7 +63,7 @@ export function ExerciseFilterBar({ query, onQueryChange }: ExerciseFilterBarPro
             key={group}
             label={MUSCLE_GROUP_LABELS[group]}
             selected={selectedMuscleGroup === group}
-            onPress={() => loadExercises(group)}
+            onPress={() => loadExercises(selectedMuscleGroup === group ? null : group)}
           />
         ))}
       </ScrollView>
@@ -70,15 +73,27 @@ export function ExerciseFilterBar({ query, onQueryChange }: ExerciseFilterBarPro
         contentContainerStyle={styles.chips}
         accessibilityLabel="Filtrar por equipamiento"
       >
-        <Chip label="Todo el equipo" selected={selectedEquipment === null} onPress={() => setEquipment(null)} />
-        {EQUIPMENT_TYPES.map((equipment) => (
-          <Chip
-            key={equipment}
-            label={EQUIPMENT_LABELS[equipment]}
-            selected={selectedEquipment === equipment}
-            onPress={() => setEquipment(selectedEquipment === equipment ? null : equipment)}
-          />
-        ))}
+        {EQUIPMENT_TYPES.map((equipment) => {
+          const active = selectedEquipment === equipment;
+          return (
+            <Pressable
+              key={equipment}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => setEquipment(active ? null : equipment)}
+              style={[
+                styles.equipChip,
+                active
+                  ? { backgroundColor: colors.primaryMuted, borderColor: colors.primary }
+                  : { backgroundColor: colors.surfaceMuted, borderColor: 'transparent' },
+              ]}
+            >
+              <Text style={[styles.equipLabel, { color: active ? colors.primaryStrong : colors.textMuted }]}>
+                {EQUIPMENT_LABELS[equipment]}
+              </Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
     </View>
   );
@@ -92,19 +107,20 @@ export function useFilteredExercises(query: string): Exercise[] {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingTop: spacing.md, gap: spacing.sm },
+  // space-y-2.5 = 10, px-4 = 16, pb-3 = 12
+  container: { gap: 10, paddingBottom: 12 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
     marginHorizontal: spacing.lg,
-    paddingHorizontal: spacing.md,
     borderWidth: 1,
-    borderRadius: radius.md,
-    minHeight: 44,
-    paddingRight: 0,
+    borderRadius: 12,
+    height: 44,
   },
-  clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, fontSize: fontSize.md, paddingVertical: spacing.sm },
-  chips: { paddingHorizontal: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xs },
+  searchIcon: { position: 'absolute', left: 14 },
+  clear: { position: 'absolute', right: 0, top: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, fontSize: 15, paddingLeft: 40, paddingRight: 40, paddingVertical: 0, height: 44 },
+  chips: { paddingHorizontal: spacing.lg, gap: 8 },
+  equipChip: { height: 32, borderRadius: 8, paddingHorizontal: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  equipLabel: { fontSize: 12, fontWeight: '600' },
 });
