@@ -7,24 +7,25 @@ import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { addDays, toLocalDate } from '../../utils/dates';
 import { formatTimeLeftToday } from '../../utils/dayCountdown';
 import { computeStreak } from '../../utils/streak';
+import { StreakFlame } from '../ui/StreakFlame';
 import { Text } from '../ui/Text';
 
-const WEEK_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
+const WEEK_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
+
+const plural = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`;
 
 /**
- * Racha para la pantalla Inicio: llama, días de racha, récord, franja semanal L-D y aviso de
- * estado (en riesgo / asegurada). Sin racha no muestra nada.
+ * Tarjeta de racha de Inicio, igual a v0: llama con contador, "Racha: N días", récord, franja
+ * semanal L-D y aviso de estado (en riesgo / asegurada). Tocarla abre el Historial.
  */
 export function StreakPill() {
   const { colors } = useTheme();
   const trainingDays = useHistoryStore((s) => s.trainingDays);
   const today = toLocalDate();
   const streak = computeStreak(trainingDays, today);
-  if (streak.currentDays === 0) return null;
 
   const atRisk = streak.status === 'at_risk';
   const secured = streak.status === 'trained_today';
-  const days = `${streak.currentDays} ${streak.currentDays === 1 ? 'día' : 'días'} de racha`;
 
   const mondayOffset = (new Date().getDay() + 6) % 7;
   const monday = addDays(today, -mondayOffset);
@@ -34,41 +35,28 @@ export function StreakPill() {
     return { letter, done: trained.has(date), isToday: date === today };
   });
 
-  const accent = atRisk ? colors.danger : colors.primary;
-  const accentBg = atRisk ? colors.dangerMuted : colors.primaryMuted;
+  const tone = atRisk ? colors.danger : colors.success;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${days}${atRisk ? `, en riesgo: te quedan ${formatTimeLeftToday()} para entrenar` : ''}. Ver historial`}
+      accessibilityLabel={`Racha: ${plural(streak.currentDays)}${atRisk ? `, en riesgo: te quedan ${formatTimeLeftToday()}` : ''}. Ver historial`}
       onPress={() => router.push('/history')}
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: colors.surface, borderColor: atRisk ? colors.danger : colors.border },
+        { backgroundColor: colors.surface, borderColor: colors.border },
         pressed && styles.pressed,
       ]}
     >
       <View style={styles.header}>
-        <View>
-          <View style={[styles.flameBox, { backgroundColor: accentBg }]}>
-            <Ionicons name="flame" size={30} color={accent} />
-          </View>
-          <View style={[styles.badge, { backgroundColor: colors.text, borderColor: colors.surface }]}>
-            <Text mono style={[styles.badgeText, { color: colors.background }]}>
-              {streak.currentDays}
-            </Text>
-          </View>
-        </View>
+        <StreakFlame days={streak.currentDays} atRisk={atRisk} />
         <View style={styles.flex}>
           <Text style={[styles.overline, { color: colors.textMuted }]}>Racha actual</Text>
           <Text mono style={[styles.days, { color: colors.text }]}>
-            {days}
+            Racha: {plural(streak.currentDays)}
           </Text>
-          <Text style={[styles.caption, { color: colors.textMuted }]}>
-            Récord: {streak.bestDays} {streak.bestDays === 1 ? 'día' : 'días'}
-          </Text>
+          <Text style={[styles.caption, { color: colors.textMuted }]}>Récord: {plural(streak.bestDays)}</Text>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </View>
 
       <View style={styles.week} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -85,7 +73,7 @@ export function StreakPill() {
                     : { backgroundColor: colors.surfaceMuted },
               ]}
             >
-              {d.done && <Ionicons name="checkmark" size={16} color={colors.primaryText} />}
+              {d.done && <Ionicons name="checkmark-circle" size={16} color={colors.primaryText} />}
             </View>
           </View>
         ))}
@@ -96,22 +84,15 @@ export function StreakPill() {
           accessibilityRole="alert"
           style={[
             styles.banner,
-            {
-              backgroundColor: atRisk ? colors.dangerMuted : colors.successMuted,
-              borderTopColor: atRisk ? colors.danger : colors.success,
-            },
+            { backgroundColor: atRisk ? colors.dangerMuted : colors.successMuted, borderTopColor: tone },
           ]}
         >
-          <Ionicons
-            name={atRisk ? 'warning-outline' : 'checkmark-circle'}
-            size={18}
-            color={atRisk ? colors.danger : colors.success}
-          />
-          <Text style={[styles.bannerText, { color: atRisk ? colors.danger : colors.success }]}>
+          <Ionicons name={atRisk ? 'warning-outline' : 'checkmark-circle'} size={16} color={tone} />
+          <Text style={[styles.bannerText, { color: tone }]}>
             {atRisk ? (
               <>
-                <Text style={styles.bannerStrong}>Racha en riesgo.</Text> Todavía no entrenaste hoy: te quedan{' '}
-                {formatTimeLeftToday()} para entrenar.
+                <Text style={styles.bannerStrong}>Racha en riesgo.</Text> Todavía no entrenaste hoy — te quedan{' '}
+                {formatTimeLeftToday()}.
               </>
             ) : (
               `¡Racha asegurada por hoy! Mañana vas por el día ${streak.currentDays + 1}.`
@@ -125,30 +106,16 @@ export function StreakPill() {
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
-  pressed: { opacity: 0.9 },
+  pressed: { opacity: 0.92 },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg },
-  flameBox: { width: 56, height: 56, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
-  badge: {
-    position: 'absolute',
-    right: -6,
-    bottom: -6,
-    minWidth: 24,
-    height: 24,
-    paddingHorizontal: 4,
-    borderRadius: radius.pill,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { fontSize: 11, fontWeight: '700' },
   overline: { fontSize: fontSize.xs, fontWeight: '500' },
-  days: { fontSize: fontSize.xl, fontWeight: '700' },
+  days: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
   caption: { fontSize: fontSize.xs },
-  week: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  week: { flexDirection: 'row', gap: 6, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   weekItem: { flex: 1, alignItems: 'center', gap: 6 },
   weekLetter: { fontSize: 11, fontWeight: '600' },
-  dot: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',

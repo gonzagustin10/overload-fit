@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { radius, useTheme } from '../../theme/theme';
+import { SectionTitle } from '../ui/SectionTitle';
 import { Text } from '../ui/Text';
 
 const ITEMS: { label: string; icon: React.ComponentProps<typeof Ionicons>['name']; to: Href }[] = [
@@ -12,12 +13,12 @@ const ITEMS: { label: string; icon: React.ComponentProps<typeof Ionicons>['name'
   { label: 'Importar', icon: 'cloud-upload-outline', to: '/import' },
 ];
 
-/** Atajos a Ejercicios, Rangos, Historial e Importar. */
+/** "Accesos rápidos" de v0: cuadrícula de 4 con ícono naranja y etiqueta. */
 export function QuickAccess() {
   const { colors } = useTheme();
   return (
-    <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>Accesos rápidos</Text>
+    <View>
+      <SectionTitle>Accesos rápidos</SectionTitle>
       <View style={styles.grid}>
         {ITEMS.map((item) => (
           <Pressable
@@ -31,7 +32,7 @@ export function QuickAccess() {
               pressed && styles.pressed,
             ]}
           >
-            <Ionicons name={item.icon} size={22} color={colors.primary} />
+            <Ionicons name={item.icon} size={20} color={colors.primary} />
             <Text style={[styles.label, { color: colors.text }]} numberOfLines={1}>
               {item.label}
             </Text>
@@ -43,20 +44,16 @@ export function QuickAccess() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.sm },
-  sectionTitle: { fontSize: fontSize.md, fontWeight: '700' },
-  grid: { flexDirection: 'row', gap: spacing.sm },
+  grid: { flexDirection: 'row', gap: 8 },
   item: {
     flex: 1,
-    minHeight: 72,
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.md,
-    paddingHorizontal: 2,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
     borderRadius: radius.lg,
     borderWidth: 1,
   },
-  pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.95 }] },
   label: { fontSize: 11, fontWeight: '600' },
 });

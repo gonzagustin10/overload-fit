@@ -2,31 +2,34 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { radius, spacing, useTheme } from '../../theme/theme';
 import type { WeightUnit } from '../../types/types';
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { formatShortDate, formatWeight } from '../../utils/format';
 import type { RecentPr } from '../../utils/recentPrs';
-import { Card } from '../ui/Card';
+import { SectionTitle } from '../ui/SectionTitle';
 import { Text } from '../ui/Text';
 
-/** Últimos PRs (sacados del historial cargado) con enlace a Rangos. Sin PRs, estado vacío. */
+/** "Últimos PRs" de v0: panel con filas divididas (trofeo verde, ejercicio y fecha, marca y mejora). */
 export function RecentPrs({ prs, weightUnit }: { prs: readonly RecentPr[]; weightUnit: WeightUnit }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.section}>
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Últimos PRs</Text>
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel="Ver rangos"
-          hitSlop={8}
-          onPress={() => router.push('/ranks')}
-          style={styles.link}
-        >
-          <Text style={[styles.linkText, { color: colors.primary }]}>Ver rangos</Text>
-        </Pressable>
-      </View>
-      <Card style={styles.card}>
+    <View>
+      <SectionTitle
+        action={
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Ver rangos"
+            hitSlop={8}
+            onPress={() => router.push('/ranks')}
+            style={styles.link}
+          >
+            <Text style={[styles.linkText, { color: colors.primary }]}>Ver rangos</Text>
+          </Pressable>
+        }
+      >
+        Últimos PRs
+      </SectionTitle>
+      <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         {prs.length === 0 ? (
           <View style={styles.empty}>
             <Ionicons name="trophy-outline" size={24} color={colors.textMuted} />
@@ -52,7 +55,7 @@ export function RecentPrs({ prs, weightUnit }: { prs: readonly RecentPr[]; weigh
                 style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
               >
                 <View style={[styles.iconBox, { backgroundColor: colors.successMuted }]}>
-                  <Ionicons name="trophy" size={20} color={colors.success} />
+                  <Ionicons name="trophy-outline" size={20} color={colors.success} />
                 </View>
                 <View style={styles.flex}>
                   <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
@@ -77,27 +80,24 @@ export function RecentPrs({ prs, weightUnit }: { prs: readonly RecentPr[]; weigh
             );
           })
         )}
-      </Card>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.sm },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { fontSize: fontSize.md, fontWeight: '700' },
-  link: { minHeight: 44, justifyContent: 'center', paddingLeft: spacing.md },
-  linkText: { fontSize: fontSize.sm, fontWeight: '600' },
-  card: { padding: 0, overflow: 'hidden' },
+  panel: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
+  link: { minHeight: 32, justifyContent: 'center', paddingLeft: spacing.md },
+  linkText: { fontSize: 12, fontWeight: '600' },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.md },
   iconBox: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 15, fontWeight: '600' },
-  date: { fontSize: fontSize.xs },
+  date: { fontSize: 12 },
   right: { alignItems: 'flex-end' },
-  value: { fontSize: fontSize.sm, fontWeight: '700' },
+  value: { fontSize: 14, fontWeight: '700' },
   deltaRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  delta: { fontSize: fontSize.xs, fontWeight: '600' },
+  delta: { fontSize: 12, fontWeight: '600' },
   empty: { alignItems: 'center', gap: spacing.sm, padding: spacing.xl },
-  emptyText: { fontSize: fontSize.sm, textAlign: 'center' },
+  emptyText: { fontSize: 14, textAlign: 'center' },
 });
