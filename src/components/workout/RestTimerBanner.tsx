@@ -4,17 +4,18 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
+import { useProfileStore } from '../../store/useProfileStore';
 import { useWorkoutStore } from '../../store/useWorkoutStore';
 import { radius, spacing, useTheme } from '../../theme/theme';
 import { formatDuration } from '../../utils/format';
-import { nextSetLabel } from '../../utils/nextSet';
-import { Button } from '../ui/Button';
+import { nextSetDetail } from '../../utils/nextSet';
 import { Text } from '../ui/Text';
 
 const ADJUST_SECONDS = 15;
-const RING_SIZE = 200;
+const RING_SIZE = 224;
 const RING_STROKE = 12;
-const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
+// viewBox 220 con r=96 como en v0: el SVG se escala a 224 px (size-56).
+const RING_RADIUS = 96;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 /**
@@ -24,10 +25,8 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 export function RestTimerBanner() {
   const { colors } = useTheme();
   const restTimer = useWorkoutStore((s) => s.restTimer);
-  const exerciseName = useWorkoutStore(
-    (s) => s.activeWorkout?.exercises.find((e) => e.exercise.id === s.restTimer.exerciseId)?.exercise.name,
-  );
-  const next = useWorkoutStore((s) => nextSetLabel(s.activeWorkout?.exercises ?? [], s.restTimer.exerciseId));
+  const unit = useProfileStore((s) => s.profile.weightUnit);
+  const next = useWorkoutStore((s) => nextSetDetail(s.activeWorkout?.exercises ?? [], s.restTimer.exerciseId, unit));
   const { pauseRestTimer, resumeRestTimer, addRestTime, skipRestTimer } = useWorkoutStore.getState();
   const [expanded, setExpanded] = useState(true);
 
@@ -67,129 +66,141 @@ export function RestTimerBanner() {
   }
 
   return (
-    <SafeAreaView
-      edges={['bottom']}
-      style={[styles.container, { backgroundColor: colors.surface, borderColor: colors.border }]}
-      accessibilityLiveRegion="polite"
-      testID="rest-timer"
-    >
-      <View style={styles.handle}>
-        <View style={[styles.handleBar, { backgroundColor: colors.surfaceMuted }]} />
-      </View>
-      <View style={styles.topRow}>
-        <Text style={[styles.label, { color: colors.textMuted }]} numberOfLines={1}>
-          {isPaused ? 'Descanso en pausa' : 'Descanso'}
-          {exerciseName ? ` · ${exerciseName}` : ''}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Minimizar temporizador"
-          onPress={() => setExpanded(false)}
-          style={styles.minimize}
-        >
-          <Ionicons name="chevron-down" size={22} color={colors.textMuted} />
-        </Pressable>
-      </View>
+    <View style={styles.overlay} pointerEvents="box-none">
+      <View style={styles.backdrop} pointerEvents="none" />
+      <SafeAreaView
+        edges={['bottom']}
+        style={[styles.container, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        accessibilityLiveRegion="polite"
+        testID="rest-timer"
+      >
+        <View style={styles.handle}>
+          <View style={[styles.handleBar, { backgroundColor: colors.surfaceMuted }]} />
+        </View>
+        <View style={styles.topRow}>
+          <Text style={[styles.label, { color: colors.textMuted }]} numberOfLines={1}>
+            {isPaused ? 'Descanso en pausa' : 'Descanso'}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Minimizar temporizador"
+            onPress={() => setExpanded(false)}
+            style={styles.minimize}
+          >
+            <Ionicons name="chevron-down" size={20} color={colors.textMuted} />
+          </Pressable>
+        </View>
 
-      <View style={styles.ringWrap}>
-        <Svg width={RING_SIZE} height={RING_SIZE} style={styles.ring} testID="rest-ring">
-          <Circle
-            cx={RING_SIZE / 2}
-            cy={RING_SIZE / 2}
-            r={RING_RADIUS}
-            stroke={colors.surfaceMuted}
-            strokeWidth={RING_STROKE}
-            fill="none"
-          />
-          <Circle
-            cx={RING_SIZE / 2}
-            cy={RING_SIZE / 2}
-            r={RING_RADIUS}
-            stroke={isPaused ? colors.textMuted : colors.primary}
-            strokeWidth={RING_STROKE}
-            strokeLinecap="round"
-            strokeDasharray={RING_LENGTH}
-            strokeDashoffset={RING_LENGTH * (1 - progress)}
-            fill="none"
-          />
-        </Svg>
-        <Text
-          mono
-          style={[styles.time, { color: isPaused ? colors.textMuted : colors.text }]}
-          accessibilityLabel={`${restTimer.remainingSeconds} segundos de descanso restantes`}
-        >
-          {remaining}
-        </Text>
-        <Text mono style={[styles.total, { color: colors.textMuted }]}>
-          de {formatDuration(restTimer.totalSeconds)}
-        </Text>
-      </View>
+        <View style={styles.ringWrap}>
+          <Svg width={RING_SIZE} height={RING_SIZE} viewBox="0 0 220 220" style={styles.ring} testID="rest-ring">
+            <Circle cx={110} cy={110} r={RING_RADIUS} stroke={colors.surfaceMuted} strokeWidth={RING_STROKE} fill="none" />
+            <Circle
+              cx={110}
+              cy={110}
+              r={RING_RADIUS}
+              stroke={isPaused ? colors.textMuted : colors.primary}
+              strokeWidth={RING_STROKE}
+              strokeLinecap="round"
+              strokeDasharray={RING_LENGTH}
+              strokeDashoffset={RING_LENGTH * (1 - progress)}
+              fill="none"
+            />
+          </Svg>
+          <Text
+            mono
+            style={[styles.time, { color: isPaused ? colors.textMuted : colors.text }]}
+            accessibilityLabel={`${restTimer.remainingSeconds} segundos de descanso restantes`}
+          >
+            {remaining}
+          </Text>
+          <Text mono style={[styles.total, { color: colors.textMuted }]}>
+            de {formatDuration(restTimer.totalSeconds)}
+          </Text>
+        </View>
 
-      {next && (
         <Text style={[styles.next, { color: colors.textMuted }]} numberOfLines={1}>
-          Siguiente: <Text style={{ color: colors.text, fontWeight: '700' }}>{next}</Text>
+          Siguiente: <Text style={{ color: colors.text, fontWeight: '600' }}>{next ?? 'Finalizar sesión'}</Text>
         </Text>
-      )}
 
-      <View style={styles.row}>
-        <Button title={`−${ADJUST_SECONDS} s`} variant="secondary" onPress={() => addRestTime(-ADJUST_SECONDS)} style={styles.flex} />
-        <Button title={`+${ADJUST_SECONDS} s`} variant="secondary" onPress={() => addRestTime(ADJUST_SECONDS)} style={styles.flex} />
-        <Button title="Saltar" icon="play-skip-forward" onPress={skipRestTimer} style={styles.flex} />
-      </View>
-      <Button
-        title={isPaused ? 'Reanudar' : 'Pausar'}
-        icon={isPaused ? 'play' : 'pause'}
-        variant="secondary"
-        fullWidth
-        onPress={isPaused ? resumeRestTimer : pauseRestTimer}
-      />
-    </SafeAreaView>
+        <View style={styles.row}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => addRestTime(-ADJUST_SECONDS)}
+            style={({ pressed }) => [styles.bigButton, { backgroundColor: colors.surfaceMuted }, pressed && styles.pressed]}
+          >
+            <Text mono style={[styles.adjustText, { color: colors.text }]}>{`−${ADJUST_SECONDS}s`}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => addRestTime(ADJUST_SECONDS)}
+            style={({ pressed }) => [styles.bigButton, { backgroundColor: colors.surfaceMuted }, pressed && styles.pressed]}
+          >
+            <Text mono style={[styles.adjustText, { color: colors.text }]}>{`+${ADJUST_SECONDS}s`}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={skipRestTimer}
+            style={({ pressed }) => [styles.bigButton, styles.skip, { backgroundColor: colors.primary }, pressed && styles.pressed]}
+          >
+            <Ionicons name="play-skip-forward" size={16} color={colors.primaryText} />
+            <Text style={[styles.skipText, { color: colors.primaryText }]}>Saltar</Text>
+          </Pressable>
+        </View>
+        {/* Pausar/Reanudar: función propia de la app, discreta bajo los botones de v0. */}
+        <Pressable accessibilityRole="button" onPress={isPaused ? resumeRestTimer : pauseRestTimer} style={styles.pause}>
+          <Ionicons name={isPaused ? 'play' : 'pause'} size={16} color={colors.textMuted} />
+          <Text style={[styles.pauseText, { color: colors.textMuted }]}>{isPaused ? 'Reanudar' : 'Pausar'}</Text>
+        </Pressable>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'flex-end' },
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)' },
   container: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     borderTopWidth: 1,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: spacing.xl,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    gap: spacing.md,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: -2 },
-    elevation: 12,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
   },
-  handle: { alignItems: 'center' },
-  handleBar: { width: 40, height: 5, borderRadius: radius.pill },
+  handle: { alignItems: 'center', marginBottom: spacing.sm },
+  handleBar: { width: 40, height: 6, borderRadius: radius.pill },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  minimize: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -spacing.sm },
-  ringWrap: { alignSelf: 'center', width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center' },
+  minimize: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: -spacing.sm },
+  ringWrap: { alignSelf: 'center', width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center', marginVertical: spacing.sm },
   ring: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
-  time: { fontSize: 48, lineHeight: 56, fontWeight: '700' },
-  total: { fontSize: 12 },
-  next: { textAlign: 'center', fontSize: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  flex: { flex: 1 },
-  label: { flexShrink: 1, fontSize: 13, fontWeight: '600' },
+  time: { fontSize: 60, lineHeight: 64, fontWeight: '900', letterSpacing: -1.5 },
+  total: { fontSize: 12, fontWeight: '500', marginTop: 4 },
+  next: { textAlign: 'center', fontSize: 14, marginBottom: spacing.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  bigButton: { flex: 1, height: 56, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
+  skip: { flexDirection: 'row', gap: 6 },
+  adjustText: { fontSize: 18, fontWeight: '700' },
+  skipText: { fontSize: 16, fontWeight: '700' },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.95 }] },
+  pause: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing.xs },
+  pauseText: { fontSize: 14, fontWeight: '600' },
+  label: { flexShrink: 1, fontSize: 14, fontWeight: '600' },
   pillWrap: { position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg },
   pill: {
-    minHeight: 56,
+    height: 56,
     borderRadius: radius.lg,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
     overflow: 'hidden',
     elevation: 8,
+    shadowColor: '#FF6B1A',
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
   },
   pillProgress: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: '#00000026' },
   pillLabel: { fontSize: 14, fontWeight: '600' },
-  pillTime: { marginLeft: 'auto', fontSize: 24, fontWeight: '800' },
+  pillTime: { marginLeft: 'auto', fontSize: 24, fontWeight: '900' },
 });

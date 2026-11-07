@@ -90,7 +90,7 @@ it('muestra cabecera, cronómetro y las insignias de progresión', () => {
   render(<WorkoutScreen />);
 
   expect(screen.getAllByText('Torso A').length).toBeGreaterThan(0);
-  expect(screen.getByText('00:00:00')).toBeOnTheScreen();
+  expect(screen.getByText('0:00')).toBeOnTheScreen();
   // La sesión muestra un ejercicio por vez: se recorren con Siguiente.
   expect(screen.getByText('Subí a 42.5 kg (+2.5) × 6-8 reps')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
@@ -101,7 +101,7 @@ it('muestra cabecera, cronómetro y las insignias de progresión', () => {
   fireEvent.press(screen.getByRole('button', { name: 'Anterior' }));
 
   act(() => { jest.advanceTimersByTime(65_000); });
-  expect(screen.getByText('00:01:05')).toBeOnTheScreen();
+  expect(screen.getByText('1:05')).toBeOnTheScreen();
 });
 
 it('editar peso y reps actualiza el store y autoguarda (acepta coma decimal)', async () => {
@@ -132,13 +132,13 @@ it('completar una serie dispara el temporizador de descanso con sus controles', 
   act(() => { jest.advanceTimersByTime(10_000); });
   expect(screen.getByText('1:50')).toBeOnTheScreen();
 
-  expect(screen.getByText('Siguiente: Press inclinado con mancuernas · Serie 2')).toBeOnTheScreen();
+  expect(screen.getByText('Siguiente: Press inclinado con mancuernas · 42.5 × 6')).toBeOnTheScreen();
 
-  fireEvent.press(screen.getByText('+15 s'));
+  fireEvent.press(screen.getByText('+15s'));
   expect(screen.getByText('2:05')).toBeOnTheScreen();
-  fireEvent.press(screen.getByText('−15 s'));
-  fireEvent.press(screen.getByText('+15 s'));
-  fireEvent.press(screen.getByText('+15 s'));
+  fireEvent.press(screen.getByText('−15s'));
+  fireEvent.press(screen.getByText('+15s'));
+  fireEvent.press(screen.getByText('+15s'));
   expect(screen.getByText('2:20')).toBeOnTheScreen();
 
   fireEvent.press(screen.getByText('Pausar'));
@@ -223,7 +223,9 @@ it('agrega una serie duplicando la última y elimina series', async () => {
   expect(pressSets()).toHaveLength(4);
   expect(screen.getByLabelText(`Peso en kg, ${PRESS}, serie 4`).props.value).toBe('47.5');
 
-  fireEvent.press(screen.getByLabelText(`Eliminar ${PRESS}, serie 2`));
+  // Eliminar vive en la hoja "Tipo de serie" (se abre tocando la insignia), como en v0 no hay columna de borrado.
+  fireEvent.press(screen.getByLabelText(`${PRESS}, serie 2: Serie normal. Tocar para cambiar el tipo o eliminarla`));
+  fireEvent.press(screen.getByText('Eliminar serie'));
   expect(pressSets().map((s) => s.setNumber)).toEqual([1, 2, 3]);
   expect(screen.queryByLabelText(`Peso en kg, ${PRESS}, serie 4`)).toBeNull();
   await flushSaves();
@@ -236,14 +238,14 @@ it('al finalizar con series pendientes pide confirmación y muestra el resumen',
   fireEvent.press(screen.getByLabelText(`Completar ${PRESS}, serie 2`));
   act(() => { jest.advanceTimersByTime(30 * 60_000); });
 
-  fireEvent.press(screen.getByText('Finalizar entrenamiento'));
+  fireEvent.press(screen.getByLabelText('Finalizar y guardar el entrenamiento'));
   expect(screen.getByText('¿Finalizar entrenamiento?')).toBeOnTheScreen();
   expect(screen.getByText(/Tenés 6 series sin marcar/)).toBeOnTheScreen();
 
   // "Finalizar" está también en el encabezado: el del diálogo es el último del árbol.
   fireEvent.press(screen.getAllByText('Finalizar').at(-1)!);
 
-  expect(await screen.findByText('¡Entrenamiento completado!')).toBeOnTheScreen();
+  expect(await screen.findByText('¡Sesión completada!')).toBeOnTheScreen();
   expect(screen.getByText('¡Racha: 1 día!')).toBeOnTheScreen();
   // 45 kg > 40 kg previos: récord de peso en el press.
   expect(screen.getByText('¡Nuevo PR!')).toBeOnTheScreen();
@@ -269,10 +271,10 @@ it('finaliza sin confirmación si todas las series están marcadas', async () =>
   render(<WorkoutScreen />);
   fireEvent.press(screen.getByLabelText(`Completar ${PRESS}, serie 1`));
 
-  fireEvent.press(screen.getByText('Finalizar entrenamiento'));
+  fireEvent.press(screen.getByLabelText('Finalizar y guardar el entrenamiento'));
 
   expect(screen.queryByText('¿Finalizar entrenamiento?')).toBeNull();
-  expect(await screen.findByText('¡Entrenamiento completado!')).toBeOnTheScreen();
+  expect(await screen.findByText('¡Sesión completada!')).toBeOnTheScreen();
 });
 
 it('descartar pide confirmación, borra la sesión y vuelve al inicio', async () => {
@@ -312,7 +314,7 @@ it('descartar con autoguardado y descanso en curso no lee null ni deja errores',
     expect(store().error).toBeNull();
     expect(store().restTimer.status).toBe('idle');
     expect(getRestNotifier().cancel).toHaveBeenCalled();
-    expect(screen.queryByText('Finalizar entrenamiento')).toBeNull(); // la vista de salida no muestra la sesión
+    expect(screen.queryByLabelText('Finalizar y guardar el entrenamiento')).toBeNull(); // la vista de salida no muestra la sesión
     expect(screen.queryByText('No hay una sesión en curso')).toBeNull(); // ni parpadea el estado vacío
     expect(await repos.workouts.getActiveWorkout(USER)).toBeNull();
     expect(consoleError).not.toHaveBeenCalled();
@@ -348,5 +350,18 @@ it('desde el menú del ejercicio se puede bajar y reemplazar (máquina ocupada)'
   fireEvent.press(await screen.findByLabelText('Reemplazar por Press inclinado con barra'));
 
   await waitFor(() => expect(order()).toEqual(['Jalón al pecho', 'Press inclinado con barra', 'Vuelos laterales']));
+  await flushSaves();
+});
+
+it('la insignia de la serie pasa a trofeo cuando bate un récord y se puede escribir una nota', async () => {
+  render(<WorkoutScreen />);
+  await waitFor(() => expect(screen.queryByLabelText(/serie 1: Serie normal/)).toBeOnTheScreen());
+
+  fireEvent.changeText(screen.getByLabelText(`Peso en kg, ${PRESS}, serie 1`), '45'); // > 40 kg previos
+  fireEvent.press(screen.getByLabelText(`Completar ${PRESS}, serie 1`));
+  expect(await screen.findByLabelText(`${PRESS}, serie 1: Serie normal, nuevo récord. Tocar para cambiar el tipo o eliminarla`)).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByText('Agregar nota'));
+  expect(screen.getByLabelText('Nota del ejercicio')).toBeOnTheScreen();
   await flushSaves();
 });

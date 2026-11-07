@@ -3,9 +3,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ActiveExercise } from '../../store/useWorkoutStore';
-import { radius, spacing, useTheme } from '../../theme/theme';
+import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import { supersetLabel } from '../../utils/supersets';
-import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
 
 interface ExerciseNavigatorProps {
@@ -16,68 +15,80 @@ interface ExerciseNavigatorProps {
 }
 
 /**
- * Paginación entre ejercicios de la sesión: barra con un segmento por ejercicio, botones
- * Anterior / Siguiente y una lista desplegable para saltar a cualquiera.
+ * Navegación entre ejercicios igual a la de v0: Anterior · puntos de progreso · Siguiente.
+ * Los puntos también son botones para saltar, y debajo hay un enlace discreto a la lista
+ * completa (función propia de la app).
  */
 export function ExerciseNavigator({ exercises, index, onSelect }: ExerciseNavigatorProps) {
   const { colors } = useTheme();
   const [listOpen, setListOpen] = useState(false);
   const total = exercises.length;
   const done = (ex: ActiveExercise) => ex.sets.length > 0 && ex.sets.every((s) => s.isCompleted);
+  const atStart = index <= 0;
+  const atEnd = index >= total - 1;
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.bar} accessibilityLabel={`Ejercicio ${index + 1} de ${total}`}>
-        {exercises.map((ex, i) => (
-          <Pressable
-            key={ex.exercise.id}
-            accessibilityRole="button"
-            accessibilityLabel={`Ir a ${ex.exercise.name}`}
-            accessibilityState={{ selected: i === index }}
-            hitSlop={{ top: 14, bottom: 14 }}
-            onPress={() => onSelect(i)}
-            style={styles.segmentHit}
-          >
-            <View
-              style={[
-                styles.segment,
-                { backgroundColor: i === index ? colors.primary : done(ex) ? colors.success : colors.surfaceMuted },
-              ]}
-            />
-          </Pressable>
-        ))}
-      </View>
-
-      <View style={styles.nav}>
-        <Button
-          title="Anterior"
-          icon="chevron-back"
-          variant="secondary"
-          disabled={index <= 0}
-          onPress={() => onSelect(index - 1)}
-          style={styles.flex}
-        />
+    <View>
+      <View style={styles.nav} accessibilityLabel={`Ejercicio ${index + 1} de ${total}`}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={listOpen ? 'Ocultar lista de ejercicios' : 'Ver todos los ejercicios'}
-          accessibilityState={{ expanded: listOpen }}
-          onPress={() => setListOpen((open) => !open)}
-          style={[styles.counter, { backgroundColor: colors.surfaceMuted }]}
+          accessibilityLabel="Anterior"
+          accessibilityState={{ disabled: atStart }}
+          disabled={atStart}
+          onPress={() => onSelect(index - 1)}
+          style={[styles.step, { backgroundColor: colors.surfaceMuted }, atStart && styles.disabled]}
         >
-          <Text mono style={[styles.counterText, { color: colors.text }]}>
-            {index + 1}/{total}
-          </Text>
-          <Ionicons name={listOpen ? 'chevron-up' : 'list'} size={16} color={colors.textMuted} />
+          <Ionicons name="chevron-back" size={16} color={colors.text} />
+          <Text style={[styles.stepText, { color: colors.text }]}>Anterior</Text>
         </Pressable>
-        <Button
-          title="Siguiente"
-          icon="chevron-forward"
-          variant="secondary"
-          disabled={index >= total - 1}
+
+        <View style={styles.dots}>
+          {exercises.map((ex, i) => (
+            <Pressable
+              key={ex.exercise.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Ir a ${ex.exercise.name}`}
+              accessibilityState={{ selected: i === index }}
+              hitSlop={{ top: 14, bottom: 14, left: 4, right: 4 }}
+              onPress={() => onSelect(i)}
+            >
+              <View
+                style={[
+                  styles.dot,
+                  i === index
+                    ? { width: 20, backgroundColor: colors.primary }
+                    : { width: 6, backgroundColor: done(ex) ? colors.success : colors.surfaceMuted },
+                ]}
+              />
+            </Pressable>
+          ))}
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Siguiente"
+          accessibilityState={{ disabled: atEnd }}
+          disabled={atEnd}
           onPress={() => onSelect(index + 1)}
-          style={styles.flex}
-        />
+          style={[styles.step, { backgroundColor: colors.surfaceMuted }, atEnd && styles.disabled]}
+        >
+          <Text style={[styles.stepText, { color: colors.text }]}>Siguiente</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.text} />
+        </Pressable>
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={listOpen ? 'Ocultar lista de ejercicios' : 'Ver todos los ejercicios'}
+        accessibilityState={{ expanded: listOpen }}
+        onPress={() => setListOpen((open) => !open)}
+        style={styles.listToggle}
+      >
+        <Ionicons name={listOpen ? 'chevron-up' : 'list'} size={16} color={colors.textMuted} />
+        <Text style={[styles.listToggleText, { color: colors.textMuted }]}>
+          {listOpen ? 'Ocultar ejercicios' : `Ver todos los ejercicios (${index + 1}/${total})`}
+        </Text>
+      </Pressable>
 
       {listOpen && (
         <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -121,23 +132,23 @@ export function ExerciseNavigator({ exercises, index, onSelect }: ExerciseNaviga
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.md },
-  bar: { flexDirection: 'row', gap: 4 },
-  segmentHit: { flex: 1, justifyContent: 'center', height: 20 },
-  segment: { height: 6, borderRadius: 3 },
-  nav: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
-  counter: {
-    minHeight: 44,
-    minWidth: 64,
+  nav: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  step: {
+    flex: 1,
+    height: 48,
+    borderRadius: radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    gap: 4,
   },
-  counterText: { fontSize: 14, fontWeight: '700' },
+  stepText: { fontSize: fontSize.sm, fontWeight: '600' },
+  disabled: { opacity: 0.4 },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  dot: { height: 6, borderRadius: 3 },
+  listToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 4 },
+  listToggleText: { fontSize: 12, fontWeight: '600' },
   list: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.xs },
   item: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md },
   itemName: { fontSize: 15, fontWeight: '600' },

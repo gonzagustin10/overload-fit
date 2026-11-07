@@ -20,6 +20,8 @@ interface SetRowProps {
   displayNumber: number;
   /** Muestra el campo RPE (ajuste del perfil). */
   showRpe: boolean;
+  /** La serie bate un récord: la insignia pasa a trofeo verde. */
+  isPR?: boolean;
   /** Texto de la columna "Anterior" (kg×reps de la última sesión, o "—"). */
   previous: string;
   onUpdate: (setId: UUID, fields: SetUpdate) => void;
@@ -33,12 +35,14 @@ interface SetRowProps {
  * y al perder el foco se vuelve al último valor válido.
  */
 function NumericCell({
+  width,
   value,
   decimals,
   label,
   done,
   onChange,
 }: {
+  width: number;
   value: number;
   decimals: boolean;
   label: string;
@@ -71,7 +75,7 @@ function NumericCell({
       selectTextOnFocus
       maxLength={decimals ? 6 : 3}
       accessibilityLabel={label}
-      style={[styles.input, { color: colors.text, backgroundColor: done ? 'transparent' : colors.surfaceMuted, fontFamily: fontFamily.monoBold }]}
+      style={[styles.input, { width, color: colors.text, backgroundColor: done ? 'transparent' : colors.surfaceMuted, fontFamily: fontFamily.monoBold }]}
     />
   );
 }
@@ -111,81 +115,85 @@ function RpeCell({ value, label, done, onChange }: { value: number | null; label
 const badgeText = (setType: SetType, displayNumber: number): string =>
   setType === 'normal' ? String(displayNumber) : SET_TYPE_LABELS[setType].short;
 
-function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, previous, onUpdate, onToggleComplete, onRemove }: SetRowProps) {
+function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, isPR = false, previous, onUpdate, onToggleComplete, onRemove }: SetRowProps) {
   const { colors } = useTheme();
   const [typeSheetOpen, setTypeSheetOpen] = useState(false);
   const label = `${exerciseName}, serie ${set.setNumber}`;
   const special = set.setType !== 'normal';
+  // v0 separa con espacios: "40 × 8" (la etiqueta accesible usa el texto original).
+  const previousText = previous.replace('×', ' × ');
+  const badgeBg = isPR ? colors.success : special ? colors.primaryMuted : colors.surfaceMuted;
+  const badgeFg = isPR ? colors.background : special ? colors.primary : colors.textMuted;
 
   return (
-    <View
-      style={[styles.row, set.isCompleted && { backgroundColor: colors.successMuted }]}
-      testID={`set-row-${set.id}`}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${SET_TYPE_LABELS[set.setType].name}. Tocar para cambiar el tipo`}
-        onPress={() => setTypeSheetOpen(true)}
-        style={[styles.setBadge, { backgroundColor: special ? colors.primaryMuted : colors.surfaceMuted }]}
-      >
-        <Text mono style={[styles.setBadgeText, { color: special ? colors.primary : colors.textMuted }]}>
-          {badgeText(set.setType, displayNumber)}
+    <View style={[styles.row, set.isCompleted && { backgroundColor: colors.successMuted }]} testID={`set-row-${set.id}`}>
+      <View style={styles.grid}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${SET_TYPE_LABELS[set.setType].name}${isPR ? ', nuevo récord' : ''}. Tocar para cambiar el tipo o eliminarla`}
+          onPress={() => setTypeSheetOpen(true)}
+          style={[styles.setBadge, { backgroundColor: badgeBg }]}
+        >
+          {isPR ? (
+            <Ionicons name="trophy" size={14} color={badgeFg} />
+          ) : (
+            <Text mono style={[styles.setBadgeText, { color: badgeFg }]}>
+              {badgeText(set.setType, displayNumber)}
+            </Text>
+          )}
+        </Pressable>
+
+        <Text
+          mono
+          style={[styles.previous, { color: colors.textMuted }]}
+          numberOfLines={1}
+          accessibilityLabel={previous === '—' ? `${label}: sin sesión anterior` : `${label}: sesión anterior ${previous.replace('×', ' por ')}`}
+        >
+          {previousText}
         </Text>
-      </Pressable>
 
-      <Text
-        mono
-        style={[styles.previous, { color: colors.textMuted }]}
-        numberOfLines={1}
-        accessibilityLabel={previous === '—' ? `${label}: sin sesión anterior` : `${label}: sesión anterior ${previous.replace('×', ' por ')}`}
-      >
-        {previous}
-      </Text>
+        <NumericCell
+          width={SET_ROW_COLUMNS.weight}
+          value={toDisplayWeight(set.weightKg, unit)}
+          decimals
+          label={`Peso en ${unit}, ${label}`}
+          done={set.isCompleted}
+          onChange={(weight) => onUpdate(set.id, { weightKg: fromDisplayWeight(weight, unit) })}
+        />
+        <NumericCell
+          width={SET_ROW_COLUMNS.reps}
+          value={set.reps}
+          decimals={false}
+          label={`Repeticiones, ${label}`}
+          done={set.isCompleted}
+          onChange={(reps) => onUpdate(set.id, { reps })}
+        />
 
-      <NumericCell
-        value={toDisplayWeight(set.weightKg, unit)}
-        decimals
-        label={`Peso en ${unit}, ${label}`}
-        done={set.isCompleted}
-        onChange={(weight) => onUpdate(set.id, { weightKg: fromDisplayWeight(weight, unit) })}
-      />
-      <NumericCell
-        value={set.reps}
-        decimals={false}
-        label={`Repeticiones, ${label}`}
-        done={set.isCompleted}
-        onChange={(reps) => onUpdate(set.id, { reps })}
-      />
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: set.isCompleted }}
+          accessibilityLabel={`Completar ${label}`}
+          onPress={() => onToggleComplete(set.id, !set.isCompleted)}
+          hitSlop={4}
+          style={[
+            styles.check,
+            {
+              backgroundColor: set.isCompleted ? colors.success : 'transparent',
+              borderColor: set.isCompleted ? colors.success : INPUT_BORDER(colors.text),
+            },
+          ]}
+        >
+          {set.isCompleted && <Ionicons name="checkmark" size={22} color={colors.background} />}
+        </Pressable>
+      </View>
+
+      {/* Función propia de la app (v0 no la muestra): RPE solo si está activado en el perfil. */}
       {showRpe && (
-        <RpeCell value={set.rpe} label={`RPE, ${label}`} done={set.isCompleted} onChange={(rpe) => onUpdate(set.id, { rpe })} />
+        <View style={styles.rpeRow}>
+          <Text style={[styles.rpeLabel, { color: colors.textMuted }]}>RPE</Text>
+          <RpeCell value={set.rpe} label={`RPE, ${label}`} done={set.isCompleted} onChange={(rpe) => onUpdate(set.id, { rpe })} />
+        </View>
       )}
-
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: set.isCompleted }}
-        accessibilityLabel={`Completar ${label}`}
-        onPress={() => onToggleComplete(set.id, !set.isCompleted)}
-        hitSlop={6}
-        style={[
-          styles.check,
-          {
-            backgroundColor: set.isCompleted ? colors.success : 'transparent',
-            borderColor: set.isCompleted ? colors.success : colors.textMuted,
-          },
-        ]}
-      >
-        {set.isCompleted && <Ionicons name="checkmark" size={22} color={colors.background} />}
-      </Pressable>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Eliminar ${label}`}
-        onPress={() => onRemove(set.id)}
-        hitSlop={10}
-        style={styles.remove}
-      >
-        <Ionicons name="close" size={18} color={colors.textMuted} />
-      </Pressable>
 
       {typeSheetOpen && (
         <SetTypeSheet
@@ -204,33 +212,31 @@ function SetRowComponent({ set, exerciseName, unit, displayNumber, showRpe, prev
 /** Memoizada: con estado inmutable, solo se re-renderiza la serie que cambió. */
 export const SetRow = memo(SetRowComponent);
 
-export const SET_ROW_COLUMNS = { set: 32, previous: 52, rpe: 48, check: 44, remove: 24 } as const;
+/** Columnas de v0: grid-cols-[28px_1fr_64px_56px_44px] gap-2. */
+export const SET_ROW_COLUMNS = { set: 28, weight: 64, reps: 56, check: 44, rpe: 64, gap: 8 } as const;
+
+/** `border-input` de v0: texto al 14 % de opacidad (equivale a rgb(10 10 11 / .14) en claro). */
+const INPUT_BORDER = (text: string): string => `${text}24`;
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: spacing.xs,
-    borderRadius: radius.md,
-  },
+  row: { borderRadius: radius.md, paddingHorizontal: spacing.sm, paddingVertical: 6 },
+  grid: { flexDirection: 'row', alignItems: 'center', gap: SET_ROW_COLUMNS.gap },
   setBadge: {
     width: SET_ROW_COLUMNS.set,
-    height: 32,
+    height: 28,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  previous: { width: SET_ROW_COLUMNS.previous, fontSize: 11, textAlign: 'center' },
-  setBadgeText: { fontSize: fontSize.xs, fontWeight: '700' },
+  setBadgeText: { fontSize: 12, fontWeight: '700' },
+  previous: { flex: 1, fontSize: 14 },
   input: {
-    flex: 1,
     height: 44,
     borderRadius: 8,
     textAlign: 'center',
     fontSize: fontSize.lg,
     fontVariant: ['tabular-nums'],
+    padding: 0,
   },
   check: {
     width: SET_ROW_COLUMNS.check,
@@ -240,6 +246,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rpe: { flex: 0, width: SET_ROW_COLUMNS.rpe },
-  remove: { width: SET_ROW_COLUMNS.remove, alignItems: 'center' },
+  rpe: { width: SET_ROW_COLUMNS.rpe, flex: 0 },
+  rpeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 4, paddingLeft: SET_ROW_COLUMNS.set + SET_ROW_COLUMNS.gap },
+  rpeLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase' },
 });

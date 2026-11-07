@@ -1,12 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { StateView } from '../components/ui/StateView';
 import { ExerciseCard } from '../components/workout/ExerciseCard';
+import { ExerciseDetails } from '../components/workout/ExerciseDetails';
 import { ExerciseNavigator } from '../components/workout/ExerciseNavigator';
 import { ExerciseOptionsSheet } from '../components/workout/ExerciseOptionsSheet';
 import { PersonalRecordBanner } from '../components/workout/PersonalRecordBanner';
@@ -18,12 +20,12 @@ import { getRepositories } from '../db/repositories';
 import { requireUserId } from '../store/useAuthStore';
 import { useRecordsStore } from '../store/useRecordsStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { useWorkoutStore, type ActiveExercise, type SetUpdate } from '../store/useWorkoutStore';
+import { useWorkoutStore, type SetUpdate } from '../store/useWorkoutStore';
 import { fontSize, radius, spacing, useTheme } from '../theme/theme';
 import type { UUID } from '../types/types';
 import { getFriendlyErrorMessage } from '../utils/errorMapper';
 import { toLocalDate } from '../utils/dates';
-import { formatClock } from '../utils/format';
+import { formatDuration } from '../utils/format';
 import { sessionPrs, type SessionPr } from '../utils/sessionPrs';
 import { computeStreak, type StreakInfo } from '../utils/streak';
 import { countIncompleteSets, summarizeWorkout, type WorkoutSummary } from '../utils/workoutSummary';
@@ -52,7 +54,7 @@ async function streakAfterSession(): Promise<StreakInfo | null> {
   }
 }
 
-/** Interruptor rápido del encabezado (pantalla encendida, voz, vibración). */
+/** Interruptor rápido del encabezado (pantalla encendida, voz, vibración): píldora On/Off de v0. */
 function HeaderToggle({
   icon,
   iconOff,
@@ -67,28 +69,29 @@ function HeaderToggle({
   onToggle: () => void;
 }) {
   const { colors } = useTheme();
+  const tone = value ? colors.primary : colors.textMuted;
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       onPress={onToggle}
-      hitSlop={4}
-      style={styles.headerToggle}
+      style={[styles.headerToggle, { backgroundColor: value ? `${colors.primary}26` : colors.surfaceMuted }]}
     >
-      <Ionicons name={value ? icon : iconOff} size={22} color={value ? colors.primary : colors.textMuted} />
+      <Ionicons name={value ? icon : iconOff} size={14} color={tone} />
+      <Text style={[styles.headerToggleText, { color: tone }]}>{value ? 'On' : 'Off'}</Text>
     </Pressable>
   );
 }
 
 export default function WorkoutScreen() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const activeWorkout = useWorkoutStore((s) => s.activeWorkout);
   const elapsedSeconds = useWorkoutStore((s) => s.elapsedSeconds);
   const suggestions = useWorkoutStore((s) => s.suggestions);
   const isSaving = useWorkoutStore((s) => s.isSaving);
   const storeError = useWorkoutStore((s) => s.error);
-  const isResting = useWorkoutStore((s) => s.restTimer.status !== 'idle');
 
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busy, setBusy] = useState(false);
@@ -213,21 +216,6 @@ export default function WorkoutScreen() {
     else void finish();
   };
 
-  const renderExercise = useCallback(
-    ({ item }: { item: ActiveExercise }) => (
-      <ExerciseCard
-        exercise={item}
-        suggestion={suggestions[item.exercise.id]}
-        onUpdateSet={handleUpdateSet}
-        onToggleSet={handleToggleSet}
-        onRemoveSet={handleRemoveSet}
-        onAddSet={handleAddSet}
-        onOpenOptions={handleOpenOptions}
-      />
-    ),
-    [suggestions, handleUpdateSet, handleToggleSet, handleRemoveSet, handleAddSet, handleOpenOptions],
-  );
-
   const summaryModal = (
     <WorkoutSummaryModal
       visible={summary !== null}
@@ -251,7 +239,7 @@ export default function WorkoutScreen() {
   if (!activeWorkout || leaving) {
     return (
       <>
-        <Stack.Screen options={{ title: 'Entrenamiento' }} />
+        <ScreenHeader title="Entrenamiento" back={() => router.replace('/')} />
         {summary || leaving ? (
           <View style={styles.flex} />
         ) : (
@@ -279,109 +267,106 @@ export default function WorkoutScreen() {
   const optionsExercise = activeWorkout.exercises[optionsIndex] ?? null;
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen
-        options={{
-          title: activeWorkout.splitDayName,
-          headerRight: () => (
-            <View style={styles.headerRight}>
-              <HeaderToggle
-                icon="phone-portrait"
-                iconOff="phone-portrait-outline"
-                label="Mantener pantalla encendida"
-                value={keepScreenOn}
-                onToggle={() => useSettingsStore.getState().updateSettings({ keepScreenOn: !keepScreenOn })}
+    <KeyboardAvoidingView
+      style={[styles.flex, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      {/* Cabecera de session-screen.tsx: día + cronómetro + Finalizar, interruptores y progreso. */}
+      <View style={[styles.header, { paddingTop: insets.top + 4, borderBottomColor: colors.border, backgroundColor: colors.background }]}>
+        <View style={styles.headerTop}>
+          <View style={styles.flex}>
+            <View style={styles.eyebrowRow}>
+              <Text style={[styles.eyebrow, { color: colors.textMuted }]} numberOfLines={1}>
+                {activeWorkout.splitDayName}
+              </Text>
+              <Ionicons
+                name={isSaving ? 'sync-outline' : 'checkmark-circle'}
+                size={12}
+                color={isSaving ? colors.textMuted : colors.success}
+                accessibilityLabel={isSaving ? 'Guardando cambios' : 'Cambios guardados'}
               />
-              <HeaderToggle
-                icon="volume-high"
-                iconOff="volume-mute"
-                label="Avisos por voz"
-                value={voiceCues}
-                onToggle={() => useSettingsStore.getState().updateSettings({ voiceCues: !voiceCues })}
-              />
-              <HeaderToggle
-                icon="notifications"
-                iconOff="notifications-off-outline"
-                label="Vibración al terminar el descanso"
-                value={restVibration}
-                onToggle={() => useSettingsStore.getState().updateSettings({ restVibration: !restVibration })}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Finalizar y guardar el entrenamiento"
-                onPress={requestFinish}
-                style={[styles.finishButton, { backgroundColor: colors.success }]}
-              >
-                <Text style={[styles.finishText, { color: colors.background }]}>Finalizar</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Opciones del entrenamiento"
-                onPress={() => setDialog('discard')}
-                hitSlop={10}
-                style={styles.headerToggle}
-              >
-                <Ionicons name="ellipsis-horizontal-circle-outline" size={26} color={colors.text} />
-              </Pressable>
             </View>
-          ),
-        }}
-      />
+            <Text mono style={[styles.clock, { color: colors.text }]} accessibilityLabel="Tiempo de entrenamiento">
+              {formatDuration(elapsedSeconds)}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Finalizar y guardar el entrenamiento"
+            onPress={requestFinish}
+            style={({ pressed }) => [styles.finishButton, { backgroundColor: colors.success }, pressed && styles.pressed]}
+          >
+            <Text style={[styles.finishText, { color: colors.background }]}>Finalizar</Text>
+          </Pressable>
+        </View>
+        <View style={styles.togglesRow}>
+          <HeaderToggle
+            icon="bulb"
+            iconOff="bulb-outline"
+            label="Mantener pantalla encendida"
+            value={keepScreenOn}
+            onToggle={() => useSettingsStore.getState().updateSettings({ keepScreenOn: !keepScreenOn })}
+          />
+          <HeaderToggle
+            icon="volume-high"
+            iconOff="volume-mute"
+            label="Avisos por voz"
+            value={voiceCues}
+            onToggle={() => useSettingsStore.getState().updateSettings({ voiceCues: !voiceCues })}
+          />
+          <HeaderToggle
+            icon="phone-portrait"
+            iconOff="phone-portrait-outline"
+            label="Vibración al terminar el descanso"
+            value={restVibration}
+            onToggle={() => useSettingsStore.getState().updateSettings({ restVibration: !restVibration })}
+          />
+          <Text mono style={[styles.seriesCount, { color: colors.textMuted }]}>
+            {doneSets}/{totalSets} series
+          </Text>
+        </View>
+        <View style={[styles.progressTrack, { backgroundColor: colors.surfaceMuted }]}>
+          <View
+            style={[
+              styles.progressFill,
+              { backgroundColor: colors.primary, width: `${totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0}%` },
+            ]}
+          />
+        </View>
+      </View>
 
       <FlatList
         data={currentExercise ? [currentExercise] : []}
         keyExtractor={(ex) => ex.exercise.id}
-        renderItem={renderExercise}
-        contentContainerStyle={[styles.list, isResting && styles.listWithTimer]}
+        renderItem={({ item }) => (
+          <ExerciseCard
+            exercise={item}
+            position={currentIndex + 1}
+            total={activeWorkout.exercises.length}
+            onUpdateSet={handleUpdateSet}
+            onToggleSet={handleToggleSet}
+            onRemoveSet={handleRemoveSet}
+            onAddSet={handleAddSet}
+            onOpenOptions={handleOpenOptions}
+          />
+        )}
+        contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={
-          <View style={styles.headerWrap}>
-            <View style={styles.header}>
-              <View style={styles.flex}>
-                <Text style={[styles.eyebrow, { color: colors.textMuted }]} numberOfLines={1}>
-                  {activeWorkout.splitDayName}
-                </Text>
-                <Text
-                  mono
-                  style={[styles.clock, { color: colors.text }]}
-                  accessibilityLabel="Tiempo de entrenamiento"
-                >
-                  {formatClock(elapsedSeconds)}
-                </Text>
-              </View>
-              <View style={[styles.savePill, { backgroundColor: colors.surfaceMuted }]}>
-                <Ionicons
-                  name={isSaving ? 'sync-outline' : 'checkmark-circle'}
-                  size={14}
-                  color={isSaving ? colors.textMuted : colors.success}
-                />
-                <Text style={[styles.savePillText, { color: colors.textMuted }]}>
-                  {isSaving ? 'Guardando…' : 'Cambios guardados'}
-                </Text>
-              </View>
-            </View>
-            {totalSets > 0 && (
-              <View style={styles.progressRow}>
-                <View style={[styles.progressTrack, { backgroundColor: colors.surfaceMuted }]}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      { backgroundColor: colors.primary, width: `${Math.round((doneSets / totalSets) * 100)}%` },
-                    ]}
-                  />
-                </View>
-                <Text mono style={[styles.progressText, { color: colors.textMuted }]}>
-                  {doneSets}/{totalSets} series
-                </Text>
-              </View>
-            )}
-            <ExerciseNavigator exercises={activeWorkout.exercises} index={currentIndex} onSelect={selectExercise} />
-          </View>
-        }
         ListFooterComponent={
           <View style={styles.footer}>
+            <ExerciseNavigator exercises={activeWorkout.exercises} index={currentIndex} onSelect={selectExercise} />
+            {currentExercise && <ExerciseDetails exercise={currentExercise} suggestion={suggestions[currentExercise.exercise.id]} />}
             {error && <Text style={[styles.caption, { color: colors.danger }]}>{error}</Text>}
-            <Button title="Finalizar entrenamiento" icon="checkmark-circle" size="lg" fullWidth onPress={requestFinish} />
+            {/* Descartar: función propia de la app (v0 no la muestra), al final de la página. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Opciones del entrenamiento"
+              onPress={() => setDialog('discard')}
+              style={styles.discard}
+            >
+              <Ionicons name="trash-outline" size={16} color={colors.danger} />
+              <Text style={[styles.discardText, { color: colors.danger }]}>Descartar entrenamiento</Text>
+            </Pressable>
           </View>
         }
       />
@@ -430,30 +415,25 @@ export default function WorkoutScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  headerToggle: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
-  finishButton: { minHeight: 44, minWidth: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginHorizontal: spacing.xs },
-  finishText: { fontSize: 13, fontWeight: '800' },
-  list: { padding: spacing.lg, gap: spacing.md },
-  // Deja lugar para que el banner del descanso no tape la última tarjeta.
-  listWithTimer: { paddingBottom: 220 },
-  headerWrap: { gap: spacing.md },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  eyebrow: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase' },
-  clock: { fontSize: 34, lineHeight: 40, fontWeight: '700' },
-  savePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-  },
-  savePillText: { fontSize: 11, fontWeight: '600' },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  progressTrack: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden' },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.95 }] },
+  // Cabecera de v0: px-4 pt-1 pb-3 border-b.
+  header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, borderBottomWidth: 1, zIndex: 20 },
+  headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  eyebrow: { flexShrink: 1, fontSize: 11, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase' },
+  clock: { fontSize: 30, lineHeight: 36, fontWeight: '900' },
+  finishButton: { height: 44, borderRadius: radius.md, paddingHorizontal: spacing.lg, alignItems: 'center', justifyContent: 'center' },
+  finishText: { fontSize: fontSize.sm, fontWeight: '700' },
+  togglesRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
+  headerToggle: { height: 36, borderRadius: radius.pill, paddingHorizontal: spacing.md, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  headerToggleText: { fontSize: 11, fontWeight: '600' },
+  seriesCount: { marginLeft: 'auto', fontSize: 12, fontWeight: '600' },
+  progressTrack: { marginTop: spacing.sm, height: 4, borderRadius: 2, overflow: 'hidden' },
   progressFill: { height: 4, borderRadius: 2 },
-  progressText: { fontSize: fontSize.xs, fontWeight: '600' },
+  // Contenido: px-4 pt-4 pb-28.
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: 112 },
   caption: { fontSize: fontSize.sm },
-  footer: { gap: spacing.sm, marginTop: spacing.sm },
+  footer: { marginTop: spacing.lg, gap: spacing.md },
+  discard: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  discardText: { fontSize: fontSize.sm, fontWeight: '600' },
 });

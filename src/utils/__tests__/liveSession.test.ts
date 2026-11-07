@@ -1,4 +1,4 @@
-import { nextSetLabel } from '../nextSet';
+import { nextSetDetail, nextSetLabel } from '../nextSet';
 import type { RecordSet } from '../personalRecords';
 import { formatPreviousSet, lastSessionSets } from '../previousSets';
 import { sessionPrs } from '../sessionPrs';
@@ -97,5 +97,27 @@ describe('sessionPrs', () => {
   it('sin superar nada, o sin historial, no hay récords', () => {
     expect(sessionPrs(history, saved([{ n: 1, kg: 30, reps: 5 }]), exercises)).toEqual([]);
     expect(sessionPrs({}, saved([{ n: 1, kg: 100, reps: 5 }]), exercises)).toEqual([]);
+  });
+});
+
+describe('nextSetDetail', () => {
+  const ex = (id: string, name: string, sets: [boolean, number, number][]) => ({
+    exercise: { id, name },
+    sets: sets.map(([isCompleted, weightKg, reps]) => ({ isCompleted, weightKg, reps })),
+  });
+
+  it('muestra ejercicio, peso y reps de la serie pendiente', () => {
+    const list = [ex('1', 'Press', [[true, 40, 8], [false, 42.5, 6]]), ex('2', 'Jalón', [[false, 50, 10]])];
+    expect(nextSetDetail(list, '1')).toBe('Press · 42.5 × 6');
+  });
+
+  it('pasa al ejercicio siguiente, da la vuelta y convierte a lb', () => {
+    const list = [ex('1', 'Press', [[false, 45.3592, 5]]), ex('2', 'Jalón', [[true, 50, 10]])];
+    expect(nextSetDetail(list, '2', 'lb')).toBe('Press · 100 × 5');
+  });
+
+  it('null si no queda nada', () => {
+    expect(nextSetDetail([ex('1', 'Press', [[true, 40, 8]])], '1')).toBeNull();
+    expect(nextSetDetail([], null)).toBeNull();
   });
 });

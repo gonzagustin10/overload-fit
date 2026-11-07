@@ -1,26 +1,28 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { memo, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { memo, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useExerciseNotesStore } from '../../store/useExerciseNotesStore';
-import { useRecordsStore } from '../../store/useRecordsStore';
 import { useProfileStore } from '../../store/useProfileStore';
-import type { ActiveExercise, SetUpdate } from '../../store/useWorkoutStore';
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
-import type { ProgressionSuggestion, UUID } from '../../types/types';
+import { useRecordsStore } from '../../store/useRecordsStore';
+import { useWorkoutStore, type ActiveExercise, type SetUpdate } from '../../store/useWorkoutStore';
+import { fontFamily, fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import type { UUID } from '../../types/types';
+import { formatDuration } from '../../utils/format';
+import { MUSCLE_GROUP_LABELS } from '../../utils/labels';
 import { formatPreviousSet, lastSessionSets } from '../../utils/previousSets';
-import { supersetLabel } from '../../utils/supersets';
-import { formatSuggestion } from '../../utils/workoutSummary';
-import { InjuryCaution } from '../exercises/InjuryCaution';
-import { Button } from '../ui/Button';
+import { personalRecordSetIds } from '../../utils/setPrs';
+import { ExerciseThumb } from '../exercises/ExerciseThumb';
 import { Card } from '../ui/Card';
-import { SET_ROW_COLUMNS, SetRow } from './SetRow';
 import { Text } from '../ui/Text';
+import { SET_ROW_COLUMNS, SetRow } from './SetRow';
 
 interface ExerciseCardProps {
   exercise: ActiveExercise;
-  suggestion: ProgressionSuggestion | undefined;
+  /** Posición del ejercicio en la sesión (1-based) y total, para "Ejercicio X de N". */
+  position: number;
+  total: number;
   onUpdateSet: (setId: UUID, fields: SetUpdate) => void;
   onToggleSet: (setId: UUID, completed: boolean) => void;
   onRemoveSet: (setId: UUID) => void;
@@ -29,9 +31,61 @@ interface ExerciseCardProps {
   onOpenOptions: (exerciseId: UUID) => void;
 }
 
+/** Nota del ejercicio (la misma que se ve en la ficha): se guarda al salir del campo. */
+function ExerciseNote({ exerciseId }: { exerciseId: UUID }) {
+  const { colors } = useTheme();
+  const saved = useExerciseNotesStore((s) => s.notes[exerciseId]) ?? '';
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(saved);
+  const [syncedSaved, setSyncedSaved] = useState(saved);
+  if (saved !== syncedSaved) {
+    setSyncedSaved(saved);
+    setText(saved);
+  }
+
+  if (!open && !saved) {
+    return (
+      <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.addNote}>
+        <Ionicons name="create-outline" size={16} color={colors.textMuted} />
+        <Text style={[styles.addNoteText, { color: colors.textMuted }]}>Agregar nota</Text>
+      </Pressable>
+    );
+  }
+
+  return (
+    <View>
+      <View style={styles.noteLabel}>
+        <Ionicons name="create-outline" size={14} color={colors.textMuted} />
+        <Text style={[styles.noteLabelText, { color: colors.textMuted }]}>Nota del ejercicio</Text>
+      </View>
+      <TextInput
+        autoFocus={open && !saved}
+        value={text}
+        onChangeText={setText}
+        onBlur={() => {
+          if (text.trim() !== saved.trim()) {
+            void useExerciseNotesStore.getState().save(exerciseId, text).catch(() => undefined);
+          }
+        }}
+        multiline
+        numberOfLines={2}
+        maxLength={500}
+        accessibilityLabel="Nota del ejercicio"
+        placeholder="Ej: agarre un poco más cerrado, codos a 45°"
+        placeholderTextColor={colors.textMuted}
+        style={[
+          styles.noteInput,
+          { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border, fontFamily: fontFamily.regular },
+        ]}
+      />
+    </View>
+  );
+}
+
 function ExerciseCardComponent({
   exercise,
-  suggestion,
+  position,
+  total,
   onUpdateSet,
   onToggleSet,
   onRemoveSet,
@@ -41,107 +95,94 @@ function ExerciseCardComponent({
   const { colors } = useTheme();
   const unit = useProfileStore((s) => s.profile.weightUnit);
   const showRpe = useProfileStore((s) => s.profile.rpeEnabled);
-  const note = useExerciseNotesStore((s) => s.notes[exercise.exercise.id]);
+  const workoutId = useWorkoutStore((s) => s.activeWorkout?.id ?? '');
+  const startedAt = useWorkoutStore((s) => s.activeWorkout?.startedAt ?? '');
   const history = useRecordsStore((s) => s.historySets[exercise.exercise.id]);
   const previousSets = useMemo(() => lastSessionSets(history), [history]);
+  const prIds = useMemo(
+    () => personalRecordSetIds(history, exercise.sets, { id: workoutId, startedAt }),
+    [history, exercise.sets, workoutId, startedAt],
+  );
   const name = exercise.exercise.name;
   const done = exercise.sets.filter((s) => s.isCompleted).length;
-  const allDone = done === exercise.sets.length && done > 0;
   // Las de calentamiento muestran "C": la numeración cuenta solo las demás.
   let workingNumber = 0;
   const displayNumbers = exercise.sets.map((s) => (s.setType === 'warmup' ? 0 : ++workingNumber));
 
   return (
-    <Card>
-      {exercise.supersetGroup !== null && (
-        <View style={styles.superset}>
-          <Ionicons name="link" size={14} color={colors.primary} />
-          <Text style={[styles.supersetText, { color: colors.primary }]}>Superserie {supersetLabel(exercise.supersetGroup)}</Text>
-        </View>
-      )}
+    <View>
       <View style={styles.header}>
-        <Pressable
-          style={styles.flex}
-          accessibilityRole="link"
-          accessibilityHint="Abre la ficha del ejercicio: récords, guía e historial."
-          onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: exercise.exercise.id } })}
-        >
-          <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
-        </Pressable>
-        <View style={[styles.progressPill, { backgroundColor: allDone ? colors.successMuted : colors.surfaceMuted }]}>
-          <Text mono style={[styles.progress, { color: allDone ? colors.success : colors.textMuted }]}>
-            {done}/{exercise.sets.length}
+        <ExerciseThumb equipment={exercise.exercise.equipment} size={48} />
+        <View style={styles.flex}>
+          <Text mono style={[styles.eyebrow, { color: colors.primary }]}>
+            Ejercicio {position} de {total}
+          </Text>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityHint="Abre la ficha del ejercicio: récords, guía e historial."
+            onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: exercise.exercise.id } })}
+          >
+            <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+              {name}
+            </Text>
+          </Pressable>
+          <Text style={[styles.meta, { color: colors.textMuted }]} numberOfLines={1}>
+            {`${MUSCLE_GROUP_LABELS[exercise.exercise.muscleGroup]} · Descanso ${formatDuration(exercise.restSeconds)} · ${done}/${exercise.sets.length} hechas`}
           </Text>
         </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Opciones de ${name}`}
           accessibilityHint="Mover o reemplazar el ejercicio en esta sesión."
-          hitSlop={10}
+          hitSlop={4}
           style={styles.options}
           onPress={() => onOpenOptions(exercise.exercise.id)}
         >
           <Ionicons name="ellipsis-horizontal" size={20} color={colors.textMuted} />
         </Pressable>
       </View>
-      <Text mono style={[styles.meta, { color: colors.textMuted }]}>
-        Objetivo {exercise.targetSets} × {exercise.repRangeMin}-{exercise.repRangeMax} reps · Descanso {exercise.restSeconds}s
-      </Text>
-      <InjuryCaution exerciseId={exercise.exercise.id} />
-      {note && (
-        <View style={[styles.userNote, { backgroundColor: colors.surfaceMuted }]} accessibilityLabel={`Tu nota: ${note}`}>
-          <Ionicons name="document-text-outline" size={14} color={colors.textMuted} />
-          <Text style={[styles.userNoteText, { color: colors.text }]}>{note}</Text>
-        </View>
-      )}
 
-      {suggestion && (
-        <View
-          style={[styles.suggestion, { backgroundColor: colors.primaryMuted }]}
-          accessibilityLabel={`Sugerencia: ${formatSuggestion(suggestion, exercise, unit)}`}
+      <Card style={styles.card}>
+        <View style={styles.columns}>
+          <Text style={[styles.column, { width: SET_ROW_COLUMNS.set, color: colors.textMuted }]}>#</Text>
+          <Text style={[styles.column, styles.flex, { color: colors.textMuted }]}>Anterior</Text>
+          <Text style={[styles.column, styles.center, { width: SET_ROW_COLUMNS.weight, color: colors.textMuted }]}>{unit}</Text>
+          <Text style={[styles.column, styles.center, { width: SET_ROW_COLUMNS.reps, color: colors.textMuted }]}>Reps</Text>
+          <View style={{ width: SET_ROW_COLUMNS.check }} />
+        </View>
+
+        <View style={styles.rows}>
+          {exercise.sets.map((set, index) => (
+            <SetRow
+              key={set.id}
+              set={set}
+              exerciseName={name}
+              unit={unit}
+              displayNumber={displayNumbers[index] ?? set.setNumber}
+              showRpe={showRpe}
+              isPR={prIds.has(set.id)}
+              previous={formatPreviousSet(previousSets, displayNumbers[index] ?? 0, unit)}
+              onUpdate={onUpdateSet}
+              onToggleComplete={onToggleSet}
+              onRemove={onRemoveSet}
+            />
+          ))}
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onAddSet(exercise.exercise.id)}
+          style={({ pressed }) => [styles.addSet, { backgroundColor: colors.surfaceMuted }, pressed && styles.pressed]}
         >
-          <Ionicons
-            name={suggestion.action === 'increase_weight' ? 'trending-up' : suggestion.action === 'start' ? 'flag-outline' : 'add-circle-outline'}
-            size={16}
-            color={colors.primary}
-          />
-          <Text style={[styles.suggestionText, { color: colors.primary }]}>{formatSuggestion(suggestion, exercise, unit)}</Text>
-        </View>
-      )}
-      {suggestion?.note && <Text style={[styles.note, { color: colors.textMuted }]}>{suggestion.note}</Text>}
+          <Ionicons name="add" size={16} color={colors.text} />
+          <Text style={[styles.addSetText, { color: colors.text }]}>Agregar serie</Text>
+        </Pressable>
+      </Card>
 
-      <View style={styles.columns}>
-        <Text style={[styles.column, styles.setColumn, { color: colors.textMuted }]}>Serie</Text>
-        <Text style={[styles.column, styles.previousColumn, { color: colors.textMuted }]}>Anterior</Text>
-        <Text style={[styles.column, styles.flex, { color: colors.textMuted }]}>{unit}</Text>
-        <Text style={[styles.column, styles.flex, { color: colors.textMuted }]}>Reps</Text>
-        {showRpe && <Text style={[styles.column, styles.rpeColumn, { color: colors.textMuted }]}>RPE</Text>}
-        <Text style={[styles.column, styles.checkColumn, { color: colors.textMuted }]}>✓</Text>
-        <View style={styles.removeColumn} />
+      <View style={styles.noteWrap}>
+        <ExerciseNote exerciseId={exercise.exercise.id} />
       </View>
-
-      {exercise.sets.map((set, index) => (
-        <SetRow
-          key={set.id}
-          set={set}
-          exerciseName={name}
-          unit={unit}
-          displayNumber={displayNumbers[index] ?? set.setNumber}
-          showRpe={showRpe}
-          previous={formatPreviousSet(previousSets, displayNumbers[index] ?? 0, unit)}
-          onUpdate={onUpdateSet}
-          onToggleComplete={onToggleSet}
-          onRemove={onRemoveSet}
-        />
-      ))}
-
-      <Button
-        title="Agregar serie"
-        icon="add"
-        variant="secondary"
-        onPress={() => onAddSet(exercise.exercise.id)}
-      />
-    </Card>
+    </View>
   );
 }
 
@@ -149,32 +190,47 @@ function ExerciseCardComponent({
 export const ExerciseCard = memo(ExerciseCardComponent);
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  name: { flex: 1, fontSize: fontSize.lg, fontWeight: '700', letterSpacing: -0.2 },
-  progressPill: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
-  progress: { fontSize: fontSize.xs, fontWeight: '700' },
-  options: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -spacing.sm },
-  meta: { fontSize: fontSize.xs },
-  suggestion: {
+  flex: { flex: 1 },
+  center: { textAlign: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  eyebrow: { fontSize: 12, fontWeight: '600' },
+  name: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  meta: { fontSize: 12 },
+  options: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  card: { marginTop: spacing.lg, padding: spacing.sm, gap: 0, borderRadius: radius.lg },
+  columns: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: SET_ROW_COLUMNS.gap,
+    paddingHorizontal: spacing.sm,
+    paddingTop: 4,
+    paddingBottom: spacing.sm,
+  },
+  column: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase' },
+  rows: { gap: 4 },
+  addSet: {
+    marginTop: spacing.sm,
+    height: 44,
+    borderRadius: radius.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  addSetText: { fontSize: fontSize.sm, fontWeight: '600' },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  noteWrap: { marginTop: spacing.md },
+  addNote: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
+  addNoteText: { fontSize: fontSize.sm, fontWeight: '600' },
+  noteLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4, marginBottom: 6 },
+  noteLabelText: { fontSize: 12, fontWeight: '600' },
+  noteInput: {
+    borderWidth: 1,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: 10,
+    fontSize: fontSize.sm,
+    minHeight: 60,
+    textAlignVertical: 'top',
   },
-  suggestionText: { flex: 1, fontSize: fontSize.sm, fontWeight: '600' },
-  note: { fontSize: fontSize.xs, fontStyle: 'italic' },
-  userNote: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, borderRadius: radius.md, padding: spacing.md },
-  userNoteText: { flex: 1, fontSize: fontSize.sm },
-  columns: { flexDirection: 'row', gap: 6, paddingHorizontal: spacing.xs, marginTop: spacing.xs },
-  column: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, textAlign: 'center', textTransform: 'uppercase' },
-  setColumn: { width: SET_ROW_COLUMNS.set },
-  previousColumn: { width: SET_ROW_COLUMNS.previous },
-  checkColumn: { width: SET_ROW_COLUMNS.check },
-  rpeColumn: { width: SET_ROW_COLUMNS.rpe },
-  superset: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  supersetText: { fontSize: fontSize.xs, fontWeight: '800', textTransform: 'uppercase' },
-  removeColumn: { width: SET_ROW_COLUMNS.remove },
-  flex: { flex: 1 },
 });
