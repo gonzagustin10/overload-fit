@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { useTheme } from '../../theme/theme';
 import { Text } from '../ui/Text';
 
 interface SegmentedControlProps<T extends string> {
@@ -10,14 +10,17 @@ interface SegmentedControlProps<T extends string> {
   accessibilityLabel: string;
 }
 
-/** Control segmentado (una opción activa). Cada segmento mide al menos 44 px de alto. */
+/**
+ * Segmented de v0 (profile-screen.tsx): pista muted con p-0.5 y radio 8; cada segmento mide h-9
+ * (36) × min-w-12 (48), px-3, texto de 12 px en negrita; el activo es "card" con sombra suave.
+ */
 export function SegmentedControl<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedControlProps<T>) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.track, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}
+      style={[styles.track, { backgroundColor: colors.surfaceMuted }]}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -25,11 +28,15 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
           <Pressable
             key={option.value}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            accessibilityState={{ selected, checked: selected }}
+            hitSlop={{ top: 4, bottom: 4 }}
             onPress={() => onChange(option.value)}
-            style={[styles.segment, selected && { backgroundColor: colors.primary }]}
+            style={[
+              styles.segment,
+              selected && { backgroundColor: colors.surface, shadowOpacity: isDark ? 0 : 0.08, elevation: isDark ? 0 : 1 },
+            ]}
           >
-            <Text style={[styles.label, { color: selected ? colors.primaryText : colors.text }]}>{option.label}</Text>
+            <Text style={[styles.label, { color: selected ? colors.text : colors.textMuted }]}>{option.label}</Text>
           </Pressable>
         );
       })}
@@ -38,14 +45,18 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', borderRadius: radius.lg, borderWidth: 1, padding: 3, gap: 3 },
+  track: { flexDirection: 'row', borderRadius: 8, padding: 2 },
   segment: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: radius.md,
+    height: 36,
+    minWidth: 48,
+    borderRadius: 6,
+    paddingHorizontal: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 2,
+    shadowOpacity: 0,
   },
-  label: { fontSize: fontSize.sm, fontWeight: '600' },
+  label: { fontSize: 12, fontWeight: '700' },
 });

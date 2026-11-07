@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Chip } from '../components/ui/Chip';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { StateView } from '../components/ui/StateView';
 import { useProfileStore } from '../store/useProfileStore';
 import { fontSize, radius, spacing, useTheme } from '../theme/theme';
@@ -82,7 +83,9 @@ export default function BodyWeightScreen() {
   );
 
   return (
-    <>
+    <View style={styles.screen}>
+      {/* El header nativo del Stack está oculto: cada pantalla dibuja el suyo (como v0). */}
+      <ScreenHeader title="Peso corporal" back />
       {bodyWeights.length === 0 && !logging ? (
         <StateView
           icon="scale-outline"
@@ -138,7 +141,7 @@ export default function BodyWeightScreen() {
         }}
         onCancel={() => setToDelete(null)}
       />
-    </>
+    </View>
   );
 }
 
@@ -160,6 +163,7 @@ function Stat({ label, value, highlight = false }: { label: string; value: strin
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.xs },
   header: { gap: spacing.md, marginBottom: spacing.sm },
   chips: { gap: spacing.sm },

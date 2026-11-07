@@ -51,7 +51,8 @@ export function ExerciseRankCard({ exercise, best }: ExerciseRankCardProps) {
     <Card>
       <Text style={[styles.title, { color: colors.text }]}>Tu rango</Text>
       <View style={styles.hero}>
-        <RankBadge tierIndex={rank.tierIndex} size="lg" />
+        <RankBadge tierIndex={rank.tierIndex} size="lg" showLabel={false} />
+        <Text style={[styles.tierName, { color: colors.text }]}>{RANK_TIERS[rank.tierIndex]?.label}</Text>
         <Text style={[styles.caption, styles.center, { color: colors.textMuted }]}>
           1RM estimado{' '}
           <Text mono style={[styles.caption, styles.bold, { color: colors.text }]}>
@@ -108,6 +109,7 @@ const styles = StyleSheet.create({
   title: { fontSize: fontSize.md, fontWeight: '700' },
   caption: { fontSize: fontSize.sm },
   bold: { fontWeight: '700' },
+  tierName: { fontSize: 24, fontWeight: '900' },
   center: { textAlign: 'center' },
   hero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between' },

@@ -1,31 +1,57 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { RankBadge } from './RankBadge';
 import { RankRequirements } from './RankRequirements';
+import { kgToNextRank, rankColorAt } from './rankStyle';
 import { Card } from '../ui/Card';
+import { ScreenHeader } from '../ui/ScreenHeader';
+import { SectionTitle } from '../ui/SectionTitle';
 import { LoadingView, StateView } from '../ui/StateView';
+import { Text } from '../ui/Text';
 import { useRankContext, useRanks, type RanksData } from '../../hooks/useRanks';
-import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
+import { radius, spacing, useTheme } from '../../theme/theme';
 import { formatWeight } from '../../utils/format';
 import { MUSCLE_GROUP_LABELS } from '../../utils/labels';
 import { RANK_TIERS } from '../../utils/rankings';
-import { Text } from '../ui/Text';
 
+/** Pantalla "Rangos de fuerza", con la estructura de ranks-screen.tsx de v0. */
 export function RanksOverview() {
   const { state, reload } = useRanks();
 
-  if (state.status === 'loading') return <LoadingView />;
+  const header = <ScreenHeader title="Rangos de fuerza" subtitle="Comparado con tu peso corporal" back />;
+
+  if (state.status === 'loading') {
+    return (
+      <View style={styles.flex}>
+        {header}
+        <LoadingView />
+      </View>
+    );
+  }
   if (state.status === 'error') {
     return (
-      <StateView icon="alert-circle-outline" title="No se pudieron calcular los rangos" message={state.message} actionLabel="Reintentar" onAction={() => void reload()} />
+      <View style={styles.flex}>
+        {header}
+        <StateView
+          icon="alert-circle-outline"
+          title="No se pudieron calcular los rangos"
+          message={state.message}
+          actionLabel="Reintentar"
+          onAction={() => void reload()}
+        />
+      </View>
     );
   }
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      {state.status === 'missing' ? <RankRequirements missing={state.missing} /> : <RanksContent data={state.data} />}
-      <HowItWorks />
+    <ScrollView contentContainerStyle={styles.scroll} stickyHeaderIndices={[0]}>
+      {header}
+      <View style={styles.body}>
+        {state.status === 'missing' ? <RankRequirements missing={state.missing} /> : <RanksContent data={state.data} />}
+        <HowItWorks />
+      </View>
     </ScrollView>
   );
 }
@@ -38,10 +64,10 @@ function progressWithinTier(score: number, tierIndex: number): number {
   return Math.min(1, Math.max(0, (score - current.from) / (next.from - current.from)));
 }
 
-/** Medidor segmentado: un tramo por rango, lleno hasta el actual y parcial en el actual. */
+/** RankMeter de v0: un tramo (h 6, gap 4) por rango; lleno hasta el actual y parcial en el actual. */
 function RankMeter({ tierIndex, progress }: { tierIndex: number; progress: number }) {
   const { colors } = useTheme();
-  const color = RANK_TIERS[tierIndex]?.color;
+  const color = rankColorAt(tierIndex);
   return (
     <View style={styles.meter} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {RANK_TIERS.map((tier, i) => (
@@ -58,6 +84,38 @@ function RankMeter({ tierIndex, progress }: { tierIndex: number; progress: numbe
   );
 }
 
+/** Relleno con degradé horizontal (linear-gradient 90deg de v0) entre dos colores. */
+function GradientFill({ id, from, to }: { id: string; from: string; to: string }) {
+  return (
+    <Svg width="100%" height="100%" preserveAspectRatio="none">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor={from} />
+          <Stop offset="1" stopColor={to} />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+/** Halo difuso (blur-3xl de v0) detrás de la insignia: círculo de 224 px con degradé radial. */
+function Glow({ color }: { color: string }) {
+  return (
+    <View pointerEvents="none" style={styles.glow} importantForAccessibility="no-hide-descendants">
+      <Svg width={224} height={224}>
+        <Defs>
+          <RadialGradient id="rank-glow" cx="0.5" cy="0.5" r="0.5">
+            <Stop offset="0" stopColor={color} stopOpacity={0.18} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={112} cy={112} r={112} fill="url(#rank-glow)" />
+      </Svg>
+    </View>
+  );
+}
+
 /** Rango general: insignia grande, barra hacia el siguiente rango y la escala completa. */
 function GlobalRankCard({ global }: { global: NonNullable<RanksData['global']> }) {
   const { colors } = useTheme();
@@ -68,17 +126,19 @@ function GlobalRankCard({ global }: { global: NonNullable<RanksData['global']> }
 
   return (
     <Card style={styles.globalCard}>
-      <RankBadge tierIndex={global.tierIndex} size="lg" showLabel={false} glow />
+      <Glow color={rankColorAt(global.tierIndex)} />
       <View style={styles.centered}>
+        <RankBadge tierIndex={global.tierIndex} size="lg" showLabel={false} />
         <Text style={[styles.overline, { color: colors.textMuted }]}>Rango general</Text>
         <Text style={[styles.globalName, { color: colors.text }]}>{tier?.label}</Text>
-        <Text style={[styles.caption, styles.center, { color: colors.textMuted }]}>
-          Promedio de {global.muscleCount} {global.muscleCount === 1 ? 'músculo' : 'músculos'} con datos.
+        {/* v0 muestra "Top 34 %" (comparación con otros): no hay dato real, se usa el promedio de músculos. */}
+        <Text style={[styles.subline, { color: colors.textMuted }]}>
+          Promedio de {global.muscleCount} {global.muscleCount === 1 ? 'músculo' : 'músculos'} con datos
         </Text>
       </View>
 
       {next ? (
-        <View style={styles.fullWidth}>
+        <View style={styles.progressBlock}>
           <View style={styles.progressHeader}>
             <Text style={[styles.progressLabel, { color: colors.text }]}>Progreso a {next.label}</Text>
             <Text mono style={[styles.progressLabel, { color: colors.textMuted }]}>
@@ -89,21 +149,23 @@ function GlobalRankCard({ global }: { global: NonNullable<RanksData['global']> }
             style={[styles.progressTrack, { backgroundColor: colors.surfaceMuted }]}
             accessible
             accessibilityRole="progressbar"
-            accessibilityLabel={`Avance hacia ${next.label}`}
+            accessibilityLabel="Progreso al siguiente rango"
             accessibilityValue={{ min: 0, max: 100, now: percent }}
           >
-            <View style={[styles.bar, { backgroundColor: tier?.color, width: `${percent}%` }]} />
+            <View style={[styles.progressFill, { width: `${percent}%` }]}>
+              <GradientFill id="rank-progress" from={rankColorAt(global.tierIndex)} to={rankColorAt(global.tierIndex + 1)} />
+            </View>
           </View>
         </View>
       ) : (
-        <Text style={[styles.caption, { color: colors.success }]}>Llegaste al rango máximo.</Text>
+        <Text style={[styles.caption, styles.progressBlock, { color: colors.success }]}>Llegaste al rango máximo.</Text>
       )}
 
       <View style={styles.tierStrip} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {RANK_TIERS.map((t, i) => (
-          <View key={t.key} style={[styles.tierItem, { opacity: i === global.tierIndex ? 1 : 0.5 }]}>
+          <View key={t.key} style={styles.tierItem}>
             <RankBadge tierIndex={i} showLabel={false} />
-            <Text style={[styles.tierLabel, { color: colors.textMuted }]} numberOfLines={1}>
+            <Text style={[styles.tierLabel, { color: colors.textMuted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {t.label}
             </Text>
           </View>
@@ -116,6 +178,7 @@ function GlobalRankCard({ global }: { global: NonNullable<RanksData['global']> }
 function RanksContent({ data }: { data: RanksData }) {
   const { colors } = useTheme();
   const { unit } = useRankContext();
+  const show = (kg: number) => `${formatWeight(kg, unit)} ${unit}`;
 
   if (data.exercises.length === 0) {
     return (
@@ -131,77 +194,89 @@ function RanksContent({ data }: { data: RanksData }) {
     <>
       {data.global && <GlobalRankCard global={data.global} />}
 
-      <Text style={[styles.section, { color: colors.textMuted }]}>Por músculo</Text>
-      <View style={styles.grid}>
-        {data.muscles.map((m) => {
-          const tier = RANK_TIERS[m.tierIndex];
-          return (
-            <Card
-              key={m.muscleGroup}
-              style={styles.muscleCard}
-              accessibilityLabel={`${MUSCLE_GROUP_LABELS[m.muscleGroup]}: rango ${tier?.label}`}
-            >
-              <View style={styles.row}>
-                <RankBadge tierIndex={m.tierIndex} showLabel={false} />
-                <View style={styles.flex}>
-                  <Text style={[styles.muscleName, { color: colors.text }]} numberOfLines={1}>
-                    {MUSCLE_GROUP_LABELS[m.muscleGroup]}
-                  </Text>
-                  <Text style={[styles.tierName, { color: colors.textMuted }]}>{tier?.label}</Text>
+      <View>
+        <SectionTitle>Por grupo muscular</SectionTitle>
+        <View style={styles.grid}>
+          {data.muscles.map((m) => {
+            const tier = RANK_TIERS[m.tierIndex];
+            return (
+              <Card
+                key={m.muscleGroup}
+                style={styles.muscleCard}
+                accessibilityLabel={`${MUSCLE_GROUP_LABELS[m.muscleGroup]}: rango ${tier?.label}`}
+              >
+                <View style={styles.muscleHead}>
+                  <RankBadge tierIndex={m.tierIndex} showLabel={false} />
+                  <View style={styles.flex}>
+                    <Text style={[styles.muscleName, { color: colors.text }]} numberOfLines={1}>
+                      {MUSCLE_GROUP_LABELS[m.muscleGroup]}
+                    </Text>
+                    <Text style={[styles.tierName, { color: rankColorAt(m.tierIndex) }]}>{tier?.label}</Text>
+                  </View>
                 </View>
-              </View>
-              <RankMeter tierIndex={m.tierIndex} progress={progressWithinTier(m.score, m.tierIndex)} />
-            </Card>
-          );
-        })}
+                <View style={styles.meterWrap}>
+                  <RankMeter tierIndex={m.tierIndex} progress={progressWithinTier(m.score, m.tierIndex)} />
+                </View>
+              </Card>
+            );
+          })}
+        </View>
       </View>
 
-      <Text style={[styles.section, { color: colors.textMuted }]}>Por ejercicio</Text>
-      <Card style={styles.listCard}>
-        {data.exercises.map((r, i) => (
-          <Pressable
-            key={r.exerciseId}
-            accessibilityRole="button"
-            accessibilityLabel={`${r.exercise.name}: rango ${RANK_TIERS[r.tierIndex]?.label}. Ver ficha`}
-            onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: r.exerciseId } })}
-            style={({ pressed }) => [
-              styles.exerciseRow,
-              i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-              pressed && { backgroundColor: colors.surfaceMuted },
-            ]}
-          >
-            <RankBadge tierIndex={r.tierIndex} showLabel={false} />
-            <View style={styles.flex}>
-              <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={2}>
-                {r.exercise.name}
-              </Text>
-              <Text style={[styles.caption, { color: colors.textMuted }]}>
-                {RANK_TIERS[r.tierIndex]?.label} ·{' '}
-                <Text mono style={[styles.caption, { color: colors.textMuted }]}>
-                  {r.bodyWeightRatio.toLocaleString('es-AR', { maximumFractionDigits: 2 })}×
-                </Text>{' '}
-                tu peso
-              </Text>
-            </View>
-            <View style={styles.oneRm}>
-              <Text mono style={[styles.oneRmValue, { color: colors.text }]}>
-                {formatWeight(r.oneRepMaxKg, unit)} {unit}
-              </Text>
-              <Text style={[styles.oneRmLabel, { color: colors.textMuted }]}>1RM est.</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-          </Pressable>
-        ))}
-      </Card>
+      <View>
+        <SectionTitle>Levantamientos principales</SectionTitle>
+        <Card style={styles.listCard}>
+          {data.exercises.map((r, i) => {
+            const missingKg = kgToNextRank(r.oneRepMaxKg, r.next);
+            return (
+              <Pressable
+                key={r.exerciseId}
+                accessibilityRole="button"
+                accessibilityLabel={`${r.exercise.name}: rango ${RANK_TIERS[r.tierIndex]?.label}. Ver ficha`}
+                onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: r.exerciseId } })}
+                style={({ pressed }) => [
+                  styles.exerciseRow,
+                  i > 0 && { borderTopWidth: 1, borderTopColor: colors.border },
+                  pressed && { backgroundColor: colors.surfaceMuted },
+                ]}
+              >
+                <RankBadge tierIndex={r.tierIndex} showLabel={false} />
+                <View style={styles.flex}>
+                  <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>
+                    {r.exercise.name}
+                  </Text>
+                  <Text mono style={[styles.caption, { color: colors.textMuted }]}>
+                    {r.bodyWeightRatio.toLocaleString('es-AR', { maximumFractionDigits: 2 })}× peso corporal
+                    {missingKg !== null ? ` · faltan ${show(missingKg)}` : ''}
+                  </Text>
+                </View>
+                <View style={styles.oneRm}>
+                  <Text mono style={[styles.oneRmValue, { color: colors.text }]}>
+                    {formatWeight(r.oneRepMaxKg, unit)}
+                  </Text>
+                  <Text style={[styles.oneRmLabel, { color: colors.textMuted }]}>1RM est.</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </Card>
+        <View style={styles.note}>
+          <Ionicons name="information-circle-outline" size={14} color={colors.textMuted} style={styles.noteIcon} />
+          <Text style={[styles.caption, styles.flex, { color: colors.textMuted }]}>
+            Calculado con la fórmula de Epley a partir de tus mejores series.
+          </Text>
+        </View>
+      </View>
     </>
   );
 }
 
+/** Explicación de cómo se calculan (función propia de la app; va al final, debajo del layout de v0). */
 function HowItWorks() {
   const { colors } = useTheme();
   return (
     <Card>
-      <View style={styles.row}>
+      <View style={styles.howRow}>
         <Ionicons name="information-circle-outline" size={20} color={colors.textMuted} />
         <Text style={[styles.howTitle, { color: colors.text }]}>¿Cómo se calculan?</Text>
       </View>
@@ -223,42 +298,43 @@ function HowItWorks() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
   flex: { flex: 1 },
-  fullWidth: { alignSelf: 'stretch', gap: 6 },
-  centered: { alignItems: 'center', gap: 2 },
-  center: { textAlign: 'center' },
-  overline: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6 },
-  section: { fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing.sm },
-  caption: { fontSize: fontSize.sm },
-  howTitle: { fontSize: fontSize.md, fontWeight: '700' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  globalCard: { alignItems: 'center', gap: spacing.md, padding: spacing.xl },
-  globalName: { fontSize: fontSize.xxl, fontWeight: '900' },
-  progressHeader: { flexDirection: 'row', justifyContent: 'space-between' },
-  progressLabel: { fontSize: fontSize.xs, fontWeight: '600' },
+  scroll: { paddingBottom: spacing.xl },
+  /* space-y-5 px-4 */
+  body: { paddingHorizontal: spacing.lg, gap: 20 },
+  caption: { fontSize: 12 },
+  subline: { fontSize: 14 },
+  /* Panel relative overflow-hidden p-5 text-center */
+  globalCard: { padding: 20, gap: 0, overflow: 'hidden', alignItems: 'stretch' },
+  glow: { position: 'absolute', top: -80, left: 0, right: 0, alignItems: 'center' },
+  centered: { alignItems: 'center' },
+  overline: { marginTop: 12, fontSize: 12, fontWeight: '600', letterSpacing: 0.5, textTransform: 'uppercase' },
+  globalName: { fontSize: 24, lineHeight: 32, fontWeight: '900' },
+  progressBlock: { marginTop: 16 },
+  progressHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  progressLabel: { fontSize: 12, fontWeight: '600' },
   progressTrack: { height: 10, borderRadius: radius.pill, overflow: 'hidden' },
-  tierStrip: { flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'space-between', gap: 2 },
+  progressFill: { height: '100%', borderRadius: radius.pill, overflow: 'hidden' },
+  tierStrip: { marginTop: 16, flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
   tierItem: { flex: 1, alignItems: 'center', gap: 4 },
   tierLabel: { fontSize: 10, fontWeight: '600' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  muscleCard: { width: '48.5%', flexGrow: 1, padding: spacing.md, gap: spacing.md },
-  muscleName: { fontSize: fontSize.sm, fontWeight: '700' },
-  tierName: { fontSize: fontSize.xs, fontWeight: '600' },
-  meter: { flexDirection: 'row', gap: 3 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  muscleCard: { width: '48.5%', flexGrow: 1, padding: 12, gap: 0 },
+  muscleHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  muscleName: { fontSize: 14, fontWeight: '700' },
+  tierName: { fontSize: 12, fontWeight: '600' },
+  meterWrap: { marginTop: 12 },
+  meter: { flexDirection: 'row', gap: 4 },
   meterSegment: { flex: 1, height: 6, borderRadius: radius.pill, overflow: 'hidden' },
-  listCard: { padding: 0, gap: 0, overflow: 'hidden' },
-  exerciseRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    minHeight: 64,
-  },
-  exerciseName: { fontSize: 15, fontWeight: '700' },
-  oneRm: { alignItems: 'flex-end' },
-  oneRmValue: { fontSize: fontSize.md, fontWeight: '700' },
-  oneRmLabel: { fontSize: 11 },
   bar: { height: '100%', borderRadius: radius.pill },
+  listCard: { padding: 0, gap: 0, overflow: 'hidden' },
+  exerciseRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12 },
+  exerciseName: { fontSize: 15, fontWeight: '600' },
+  oneRm: { alignItems: 'flex-end' },
+  oneRmValue: { fontSize: 16, fontWeight: '700' },
+  oneRmLabel: { fontSize: 11 },
+  note: { flexDirection: 'row', gap: 6, marginTop: 8, paddingHorizontal: 4 },
+  noteIcon: { marginTop: 2 },
+  howRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  howTitle: { fontSize: 16, fontWeight: '700' },
 });

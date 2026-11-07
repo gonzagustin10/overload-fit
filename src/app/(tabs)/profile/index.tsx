@@ -1,13 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, Stack } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ProfileHeader } from '../../../components/profile/ProfileHeader';
 import { SettingsSections } from '../../../components/profile/SettingsSections';
+import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { useSyncStore } from '../../../store/useSyncStore';
-import { spacing, useTheme } from '../../../theme/theme';
+import { useTheme } from '../../../theme/theme';
 
+/** Cuenta y sincronización: el ícono refleja si hay sesión y el estado del sync. */
 function AccountAction() {
   const { colors } = useTheme();
   const isLocal = useAuthStore((s) => s.user?.isLocal ?? true);
@@ -18,6 +20,7 @@ function AccountAction() {
       accessibilityRole="button"
       accessibilityLabel="Cuenta y sincronización"
       onPress={() => router.push('/account')}
+      hitSlop={8}
       style={styles.action}
     >
       <Ionicons name={icon} size={26} color={syncStatus === 'error' && !isLocal ? colors.danger : colors.text} />
@@ -27,17 +30,23 @@ function AccountAction() {
 
 export default function ProfileScreen() {
   return (
-    <>
-      <Stack.Screen options={{ headerRight: () => <AccountAction /> }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      stickyHeaderIndices={[0]}
+    >
+      <ScreenHeader title="Perfil" action={<AccountAction />} />
+      {/* space-y-5 px-4 pb-6 */}
+      <View style={styles.body}>
         <ProfileHeader />
         <SettingsSections />
-      </ScrollView>
-    </>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.lg },
-  action: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingBottom: 24 },
+  body: { paddingHorizontal: 16, gap: 20 },
+  action: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
 });
