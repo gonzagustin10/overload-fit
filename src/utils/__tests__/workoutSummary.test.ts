@@ -18,6 +18,8 @@ const set = (exerciseId: string, setNumber: number, weightKg: number, reps: numb
   setType: 'normal',
   rpe: null,
   completedAt: null,
+  grip: null,
+  gripWidth: null,
   ...meta,
   ...extra,
 });

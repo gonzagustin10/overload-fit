@@ -11,6 +11,7 @@ import { ExerciseCard } from '../components/workout/ExerciseCard';
 import { ExerciseDetails } from '../components/workout/ExerciseDetails';
 import { ExerciseNavigator } from '../components/workout/ExerciseNavigator';
 import { ExerciseOptionsSheet } from '../components/workout/ExerciseOptionsSheet';
+import { GripSheet } from '../components/workout/GripSheet';
 import { PersonalRecordBanner } from '../components/workout/PersonalRecordBanner';
 import { RestTimerBanner } from '../components/workout/RestTimerBanner';
 import { WorkoutSummaryModal, type RankChangeView } from '../components/workout/WorkoutSummaryModal';
@@ -99,6 +100,7 @@ export default function WorkoutScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [summary, setSummary] = useState<SummaryState | null>(null);
   const [optionsFor, setOptionsFor] = useState<UUID | null>(null);
+  const [gripFor, setGripFor] = useState<UUID | null>(null);
   // Ejercicio visible: se sigue por id (mover o reordenar no cambia de ejercicio); al
   // reemplazarlo se pasa a su reemplazo.
   const [currentId, setCurrentId] = useState<UUID | null>(() => activeWorkout?.exercises[0]?.exercise.id ?? null);
@@ -265,6 +267,7 @@ export default function WorkoutScreen() {
   };
   const optionsIndex = activeWorkout.exercises.findIndex((ex) => ex.exercise.id === optionsFor);
   const optionsExercise = activeWorkout.exercises[optionsIndex] ?? null;
+  const gripExercise = activeWorkout.exercises.find((ex) => ex.exercise.id === gripFor) ?? null;
 
   return (
     <KeyboardAvoidingView
@@ -348,6 +351,7 @@ export default function WorkoutScreen() {
             onRemoveSet={handleRemoveSet}
             onAddSet={handleAddSet}
             onOpenOptions={handleOpenOptions}
+            onOpenGrip={setGripFor}
           />
         )}
         contentContainerStyle={styles.list}
@@ -387,6 +391,18 @@ export default function WorkoutScreen() {
           return useWorkoutStore.getState().replaceExercise(optionsFor ?? '', replacement);
         }}
         onClose={() => setOptionsFor(null)}
+      />
+
+      <GripSheet
+        exercise={gripExercise}
+        onChange={(selection) => {
+          if (!gripFor) return;
+          useWorkoutStore
+            .getState()
+            .setExerciseGrip(gripFor, selection)
+            .catch((error: unknown) => setActionError(getFriendlyErrorMessage(error)));
+        }}
+        onClose={() => setGripFor(null)}
       />
 
       <ConfirmDialog

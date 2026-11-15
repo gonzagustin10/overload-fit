@@ -14,6 +14,7 @@ import { StatTile } from '../../components/ui/StatTile';
 import { StateView } from '../../components/ui/StateView';
 import { ExerciseDetailSkeleton } from '../../components/exercises/Skeleton';
 import { ExerciseThumb } from '../../components/exercises/ExerciseThumb';
+import { GripFilterBar } from '../../components/exercises/GripFilterBar';
 import { InjuryCaution } from '../../components/exercises/InjuryCaution';
 import { ExerciseRankCard } from '../../components/ranks/ExerciseRankCard';
 import { TextField } from '../../components/ui/TextField';
@@ -47,7 +48,7 @@ import { Text } from '../../components/ui/Text';
  */
 export default function ExerciseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, reload, saveNote } = useExerciseDetail(id);
+  const { state, reload, saveNote, grips, gripFilter, setGripFilter } = useExerciseDetail(id);
   const { colors } = useTheme();
 
   // Cada estado dibuja su propio ScreenHeader con "Volver" (el header nativo está oculto).
@@ -97,6 +98,7 @@ export default function ExerciseDetailScreen() {
         />
         <View style={styles.body}>
           <MusclesPanel exercise={exercise} />
+          {grips.length > 1 && <GripFilterBar grips={grips} value={gripFilter} onChange={setGripFilter} />}
           <ProgressBlocks data={state.data} />
           <HistoryBlock data={state.data} />
           <ExtraRecords data={state.data} />

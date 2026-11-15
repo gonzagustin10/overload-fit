@@ -1,9 +1,13 @@
 import { create } from 'zustand';
 
+import { clampGrip, getGripOptions } from '../data/exerciseGrips';
 import { availableEquipment } from '../data/trainingConstraints';
 import { getRepositories, type Repositories } from '../db/repositories';
 import type {
   Exercise,
+  GripSelection,
+  GripType,
+  GripWidth,
   ISODateString,
   NewSetLogDraft,
   ProgressionSuggestion,
@@ -15,6 +19,7 @@ import type {
 } from '../types/types';
 import { nowISO } from '../utils/dates';
 import { getExerciseAlternatives } from '../utils/exerciseAlternatives';
+import { describeGrip, hasGrip, NO_GRIP, sameGrip, toGripSelection } from '../utils/grip';
 import { calculatePositionAwareProgression, getWeightIncrementKg } from '../utils/progressiveOverload';
 import { applyStartingLoad, estimateStartingLoad } from '../utils/startingLoad';
 import { shouldRestAfterSet } from '../utils/supersets';
@@ -47,6 +52,9 @@ export interface ActiveSet {
   setType: SetType;
   rpe: number | null;
   completedAt: ISODateString | null;
+  /** Agarre con el que se hizo (o se va a hacer) la serie. null = sin especificar. */
+  grip: GripType | null;
+  gripWidth: GripWidth | null;
 }
 
 export interface ActiveExercise {
@@ -60,6 +68,9 @@ export interface ActiveExercise {
   weightIncrementKg: number | null;
   /** Superserie de la rutina (ver utils/supersets). null → suelto. */
   supersetGroup: number | null;
+  /** Agarre actual del ejercicio: lo usan las series nuevas y la sugerencia de peso. */
+  grip: GripType | null;
+  gripWidth: GripWidth | null;
   sets: ActiveSet[];
 }
 
@@ -125,6 +136,12 @@ interface WorkoutState {
    * adelanta otro). Solo cambia esta sesión: la próxima vuelve al orden de la rutina.
    */
   moveExercise: (exerciseId: UUID, toIndex: number) => void;
+  /**
+   * Cambia el agarre de un ejercicio durante la sesión. Las series ya completadas conservan el suyo;
+   * las pendientes pasan al nuevo. Si todavía no hizo ninguna serie, el peso y las reps sugeridos se
+   * recalculan con el historial del nuevo agarre.
+   */
+  setExerciseGrip: (exerciseId: UUID, selection: GripSelection) => Promise<void>;
   /** Alternativas para reemplazar un ejercicio, con la sugerencia de peso de cada una. */
   getReplacementOptions: (exerciseId: UUID) => Promise<ReplacementOption[]>;
   /**
@@ -174,13 +191,18 @@ const INITIAL_STATE = {
 type Prescription = Pick<
   RoutineExercise,
   'exerciseId' | 'targetSets' | 'repRangeMin' | 'repRangeMax' | 'weightIncrementKg'
-> & { exercise: Pick<Exercise, 'equipment'> };
+> &
+  Partial<GripSelection> & { exercise: Pick<Exercise, 'equipment'> };
 
 const secondsSince = (iso: ISODateString, now: number): number =>
   Math.max(0, Math.floor((now - Date.parse(iso)) / 1000));
 
+const FALLBACK_NOTE = 'Sin historial con este agarre: parte de tu última sesión sin agarre registrado.';
+
 /**
- * Sugerencias en paralelo a partir de la última sesión finalizada de cada ejercicio.
+ * Sugerencias en paralelo a partir de la última sesión finalizada de cada ejercicio, hecha con el
+ * mismo agarre. Si con ese agarre no hay nada pero sí sesiones anteriores sin agarre registrado (lo
+ * de antes de que existiera la opción), se parte de ellas para no perder la referencia.
  * El incremento sale de la rutina o, si no está configurado, del equipamiento
  * (máquinas/poleas +5 kg, el resto +2,5 kg; en lb, +10 y +5 lb).
  */
@@ -199,19 +221,29 @@ async function computeSuggestions(
   };
   const entries = await Promise.all(
     prescriptions.map(async (p) => {
-      const last = await repos.workouts.getLastSessionForExercise(p.exerciseId, userId);
+      let grip = toGripSelection(p);
+      let last = await repos.workouts.getLastSessionForExercise(p.exerciseId, userId, null, grip);
+      let usedLegacyHistory = false;
+      if (!last && hasGrip(grip)) {
+        grip = NO_GRIP;
+        last = await repos.workouts.getLastSessionForExercise(p.exerciseId, userId, null, grip);
+        usedLegacyHistory = last !== null;
+      }
       // Hecho más tarde de lo habitual: también hace falta la sesión anterior (ver la progresión).
       const previous =
         last?.positionShift === 'later'
-          ? await repos.workouts.getLastSessionForExercise(p.exerciseId, userId, last.workoutLog.startedAt)
+          ? await repos.workouts.getLastSessionForExercise(p.exerciseId, userId, last.workoutLog.startedAt, grip)
           : null;
       // Un incremento propio de la rutina se respeta; el default va en pasos de la unidad del usuario.
       const weightIncrementKg =
         p.weightIncrementKg ?? defaultIncrementForUnit(getWeightIncrementKg(p.exercise.equipment), unit);
-      const suggestion = calculatePositionAwareProgression(
+      const progression = calculatePositionAwareProgression(
         { ...p, weightIncrementKg },
         { sets: last?.sets ?? [], positionShift: last?.positionShift ?? null, previousSets: previous?.sets },
       );
+      const suggestion: ProgressionSuggestion = usedLegacyHistory
+        ? { ...progression, note: progression.note ?? FALLBACK_NOTE }
+        : progression;
       // Sin historial: peso inicial estimado según el perfil (si se puede estimar).
       const startingLoad =
         suggestion.action === 'start'
@@ -227,7 +259,7 @@ async function computeSuggestions(
 }
 
 /** Series iniciales precargadas con la sugerencia (peso 0 si no hay historial). */
-const setsFromSuggestion = (suggestion: ProgressionSuggestion): ActiveSet[] =>
+const setsFromSuggestion = (suggestion: ProgressionSuggestion, grip: GripSelection): ActiveSet[] =>
   suggestion.sets.map((s) => ({
     id: generateId(),
     setNumber: s.setNumber,
@@ -238,6 +270,8 @@ const setsFromSuggestion = (suggestion: ProgressionSuggestion): ActiveSet[] =>
     setType: 'normal',
     rpe: null,
     completedAt: null,
+    grip: grip.grip,
+    gripWidth: grip.gripWidth,
   }));
 
 const toSetDrafts = (workout: ActiveWorkout): NewSetLogDraft[] =>
@@ -254,6 +288,8 @@ const toSetDrafts = (workout: ActiveWorkout): NewSetLogDraft[] =>
       setType: s.setType,
       rpe: s.rpe,
       completedAt: s.completedAt,
+      grip: s.grip,
+      gripWidth: s.gripWidth,
     })),
   );
 
@@ -302,6 +338,8 @@ function addWarmupSets(exercises: ActiveExercise[], suggestions: Record<UUID, Pr
       setType: 'warmup',
       rpe: null,
       completedAt: null,
+      grip: ex.grip,
+      gripWidth: ex.gripWidth,
     }));
     exercises[index] = {
       ...ex,
@@ -332,6 +370,8 @@ async function rebuildActiveWorkout(
     if (!exercise) continue;
 
     const config = routineExercise ?? DEFAULT_EXERCISE_CONFIG;
+    // El agarre vigente es el de la última serie (si se cambió a mitad de sesión, queda el nuevo).
+    const lastSet = sets[sets.length - 1];
     exercises.push({
       exercise,
       routineExerciseId: routineExercise?.id ?? null,
@@ -341,6 +381,8 @@ async function rebuildActiveWorkout(
       restSeconds: config.restSeconds,
       weightIncrementKg: config.weightIncrementKg ?? null,
       supersetGroup: routineExercise?.supersetGroup ?? null,
+      grip: lastSet?.grip ?? null,
+      gripWidth: lastSet?.gripWidth ?? null,
       sets: sets.map((s) => ({
         id: s.id,
         setNumber: s.setNumber,
@@ -351,6 +393,8 @@ async function rebuildActiveWorkout(
         setType: s.setType,
         rpe: s.rpe,
         completedAt: s.completedAt,
+        grip: s.grip,
+        gripWidth: s.gripWidth,
       })),
     });
   }
@@ -564,7 +608,9 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
             restSeconds: re.restSeconds,
             weightIncrementKg: re.weightIncrementKg,
             supersetGroup: re.supersetGroup,
-            sets: suggestion ? setsFromSuggestion(suggestion) : [],
+            grip: re.grip,
+            gripWidth: re.gripWidth,
+            sets: suggestion ? setsFromSuggestion(suggestion, re) : [],
           };
         });
         if (warmup) addWarmupSets(exercises, suggestions);
@@ -653,6 +699,8 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
                 setType: 'normal',
                 rpe: null,
                 completedAt: null,
+                grip: ex.grip,
+                gripWidth: ex.gripWidth,
               },
             ],
           };
@@ -706,7 +754,13 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
 
       const suggestions = await computeSuggestions(
         repos,
-        alternatives.map((exercise) => ({ ...current, exercise, exerciseId: exercise.id, weightIncrementKg: null })),
+        alternatives.map((exercise) => ({
+          ...current,
+          ...clampGrip(current, getGripOptions(exercise)),
+          exercise,
+          exerciseId: exercise.id,
+          weightIncrementKg: null,
+        })),
         userId,
       );
       return alternatives.flatMap((exercise) => {
@@ -727,7 +781,15 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
       }
 
       const repos = await getRepositories();
-      const prescription = { ...current, exercise: replacement, exerciseId: replacement.id, weightIncrementKg: null };
+      // El agarre se conserva solo si el reemplazo lo admite (Supino no existe en un press de banca).
+      const grip = clampGrip(current, getGripOptions(replacement));
+      const prescription = {
+        ...current,
+        ...grip,
+        exercise: replacement,
+        exerciseId: replacement.id,
+        weightIncrementKg: null,
+      };
       const suggestion = (await computeSuggestions(repos, [prescription], requireUserId()))[replacement.id];
 
       // La sesión pudo cambiar mientras se calculaba la sugerencia: se aplica sobre la actual.
@@ -738,11 +800,52 @@ export const useWorkoutStore = create<WorkoutState>()((set, get) => {
           exercise: replacement,
           // El incremento configurado era para la máquina original: el reemplazo usa el de su equipamiento.
           weightIncrementKg: null,
-          sets: suggestion ? setsFromSuggestion(suggestion) : [],
+          ...grip,
+          sets: suggestion ? setsFromSuggestion(suggestion, grip) : [],
         }),
       );
       if (suggestion) set({ suggestions: { ...get().suggestions, [replacement.id]: suggestion } });
       log.info(`Reemplazo: ${current.exercise.name} → ${replacement.name}`);
+      await requestSave();
+    },
+
+    setExerciseGrip: async (exerciseId, selection) => {
+      const workout = requireMutableWorkout();
+      const current = workout.exercises.find((ex) => ex.exercise.id === exerciseId);
+      if (!current) throw new Error(`El ejercicio ${exerciseId} no está en la sesión.`);
+
+      const next = clampGrip(selection, getGripOptions(current.exercise));
+      if (sameGrip(current, next)) return;
+
+      const started = current.sets.some((s) => s.isCompleted);
+      // Sin series hechas, el peso y las reps sugeridos dependen del historial del nuevo agarre.
+      const suggestion = started
+        ? undefined
+        : (await computeSuggestions(await getRepositories(), [{ ...current, ...next, exerciseId }], requireUserId()))[exerciseId];
+
+      // La sesión pudo cambiar mientras se calculaba la sugerencia: se aplica sobre la actual.
+      mutateExercise(
+        (ex) => ex.exercise.id === exerciseId,
+        (ex) => {
+          let workingIndex = 0;
+          return {
+            ...ex,
+            ...next,
+            sets: ex.sets.map((s) => {
+              // Lo ya completado conserva el agarre con el que se hizo.
+              if (s.isCompleted) return s;
+              const suggested = s.isWarmup ? undefined : suggestion?.sets[workingIndex++];
+              return {
+                ...s,
+                ...next,
+                ...(suggested && { weightKg: suggested.weightKg ?? s.weightKg, reps: suggested.targetReps }),
+              };
+            }),
+          };
+        },
+      );
+      if (suggestion) set({ suggestions: { ...get().suggestions, [exerciseId]: suggestion } });
+      log.info(`Agarre de ${current.exercise.name}: ${describeGrip(next) ?? 'sin especificar'}`);
       await requestSave();
     },
 

@@ -19,7 +19,7 @@ import { createRequestGuard, toErrorMessage } from './storeUtils';
 /** Configuración editable de un ejercicio dentro de un día (Paso 2). */
 export type RoutineExerciseConfig = Pick<
   RoutineExerciseDraft,
-  'targetSets' | 'repRangeMin' | 'repRangeMax' | 'restSeconds' | 'weightIncrementKg' | 'notes'
+  'targetSets' | 'repRangeMin' | 'repRangeMax' | 'restSeconds' | 'weightIncrementKg' | 'notes' | 'grip' | 'gripWidth'
 >;
 
 export const DEFAULT_EXERCISE_CONFIG: RoutineExerciseConfig = {
@@ -29,6 +29,8 @@ export const DEFAULT_EXERCISE_CONFIG: RoutineExerciseConfig = {
   restSeconds: 90,
   weightIncrementKg: null,
   notes: null,
+  grip: null,
+  gripWidth: null,
 };
 
 /**
@@ -280,6 +282,8 @@ export const useRoutineStore = create<RoutineState>()((set, get) => {
             weightIncrementKg: e.weightIncrementKg,
             notes: e.notes,
             supersetGroup: e.supersetGroup,
+            grip: e.grip,
+            gripWidth: e.gripWidth,
           })),
         })),
       };

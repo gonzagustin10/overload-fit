@@ -208,6 +208,9 @@ export interface RoutineExercise extends SyncMeta {
   notes: string | null;
   /** Ejercicios consecutivos con el mismo número forman una superserie. null → suelto. */
   supersetGroup: number | null;
+  /** Agarre planificado (ver GripSelection). null → sin especificar. */
+  grip: GripType | null;
+  gripWidth: GripWidth | null;
 }
 
 /** RoutineExercise con su Exercise resuelto, para la UI. */
@@ -246,6 +249,8 @@ export interface RoutineExerciseDraft {
   weightIncrementKg?: number | null;
   notes?: string | null;
   supersetGroup?: number | null;
+  grip?: GripType | null;
+  gripWidth?: GripWidth | null;
 }
 
 /** El orden de los días y de los ejercicios lo define la posición en el array. */
@@ -280,6 +285,20 @@ export interface WorkoutLog extends SyncMeta {
   notes: string | null;
 }
 
+export const GRIP_TYPES = ['pronated', 'supinated', 'neutral', 'mixed'] as const;
+/** Orientación de las manos: prono (palmas hacia adelante/abajo), supino (hacia vos), neutro o mixto. */
+export type GripType = (typeof GRIP_TYPES)[number];
+
+export const GRIP_WIDTHS = ['narrow', 'medium', 'wide'] as const;
+/** Separación de las manos respecto del ancho de hombros: cerrado, medio (≈ hombros) o ancho. */
+export type GripWidth = (typeof GRIP_WIDTHS)[number];
+
+/** Agarre elegido. null en un campo = sin especificar (es lo que tienen los datos anteriores). */
+export interface GripSelection {
+  grip: GripType | null;
+  gripWidth: GripWidth | null;
+}
+
 export const SET_TYPES = ['normal', 'warmup', 'drop', 'failure'] as const;
 /**
  * normal: serie de trabajo · warmup: calentamiento (no cuenta para nada) · drop: descendente
@@ -304,6 +323,9 @@ export interface SetLog extends SyncMeta {
   /** Esfuerzo percibido opcional (1-10). */
   rpe: number | null;
   completedAt: ISODateString | null;
+  /** Agarre con el que se hizo la serie. Los récords y el "último peso" se separan por agarre. */
+  grip: GripType | null;
+  gripWidth: GripWidth | null;
 }
 
 export interface WorkoutWithSets extends WorkoutLog {
@@ -381,6 +403,8 @@ export interface NewSetLogDraft {
   rpe?: number | null;
   /** Si se omite y la serie está completada, se usa el momento del guardado. */
   completedAt?: ISODateString | null;
+  grip?: GripType | null;
+  gripWidth?: GripWidth | null;
 }
 
 // ---------------------------------------------------------------------------

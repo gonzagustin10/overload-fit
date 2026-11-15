@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { getRepositories } from '../db/repositories';
 import type { UUID } from '../types/types';
+import { filterByGrip } from '../utils/grip';
 import { computePersonalRecords, findNewRecords, type RecordKind, type RecordSet } from '../utils/personalRecords';
 import { estimateOneRepMax } from '../utils/workoutMetrics';
 import { createLogger } from '../utils/logger';
@@ -66,11 +67,15 @@ export const useRecordsStore = create<RecordsState>()((set, get) => ({
     const history = exercise ? get().historySets[exercise.exercise.id] : undefined;
     if (!workout || !exercise || !completed || !history || !completed.isCompleted || completed.isWarmup) return;
 
-    // Referencia: historial + las otras series ya completadas de esta sesión.
-    const sessionSets: RecordSet[] = exercise.sets
-      .filter((s) => s.id !== setId)
-      .map((s) => ({ ...s, workoutLogId: workout.id, startedAt: workout.startedAt }));
-    const kinds = findNewRecords(computePersonalRecords([...history, ...sessionSets]), completed);
+    // Referencia: historial + las otras series ya completadas de esta sesión, solo con el mismo
+    // agarre: un récord con agarre supino no se compara con las series de agarre prono.
+    const sessionSets: RecordSet[] = filterByGrip(
+      exercise.sets.filter((s) => s.id !== setId),
+      completed,
+    ).map((s) => ({ ...s, workoutLogId: workout.id, startedAt: workout.startedAt }));
+    const sameGripHistory = filterByGrip(history, completed);
+    if (sameGripHistory.length === 0) return;
+    const kinds = findNewRecords(computePersonalRecords([...sameGripHistory, ...sessionSets]), completed);
     if (kinds.length === 0) return;
 
     set({

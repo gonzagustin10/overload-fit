@@ -2,11 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import type { GripOptions } from '../../data/exerciseGrips';
 import type { RoutineExerciseConfig } from '../../store/useRoutineStore';
 import { fontFamily, spacing, useTheme } from '../../theme/theme';
 import type { Equipment, RoutineExerciseDraft } from '../../types/types';
 import { formatRepRange, parseRepRange } from '../../utils/repRange';
 import { ExerciseThumb } from '../exercises/ExerciseThumb';
+import { GripPicker } from '../exercises/GripPicker';
 import { Card } from '../ui/Card';
 import { Text } from '../ui/Text';
 import type { DragHandleInfo } from './DraggableList';
@@ -22,6 +24,8 @@ interface RoutineExerciseEditorProps {
   /** Equipamiento del ejercicio, para la miniatura (como ExerciseThumb de v0). */
   equipment?: Equipment;
   config: RoutineExerciseDraft;
+  /** Agarres que admite el ejercicio; sin ellos no se muestra el selector. */
+  gripOptions?: GripOptions | null;
   index: number;
   total: number;
   onChange: (config: Partial<RoutineExerciseConfig>) => void;
@@ -41,6 +45,7 @@ export function RoutineExerciseEditor({
   subtitle,
   equipment,
   config,
+  gripOptions,
   index,
   total,
   onChange,
@@ -144,6 +149,15 @@ export function RoutineExerciseEditor({
         />
       </View>
       {!repsResult.ok && <Text style={[styles.error, { color: colors.danger }]}>{repsResult.error}</Text>}
+      {gripOptions && (
+        <View style={styles.grip}>
+          <GripPicker
+            options={gripOptions}
+            value={{ grip: config.grip ?? null, gripWidth: config.gripWidth ?? null }}
+            onChange={(next) => onChange(next)}
+          />
+        </View>
+      )}
     </Card>
   );
 }
@@ -225,6 +239,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.monoBold,
   },
   error: { fontSize: 12, marginTop: spacing.xs },
+  grip: { marginTop: spacing.md },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.35 },
 });

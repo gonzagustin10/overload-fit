@@ -1,4 +1,5 @@
 import type { ISODateString, UUID } from '../types/types';
+import { filterByGrip, groupByGrip } from './grip';
 import { computePersonalRecords, findNewRecords, type RecordKind, type RecordSet } from './personalRecords';
 
 export interface SessionRecord {
@@ -9,7 +10,8 @@ export interface SessionRecord {
 
 /**
  * Récords que batió una sesión en un ejercicio: compara sus series contra todo lo anterior
- * (sesiones que empezaron antes). Sin historial previo no hay récord, igual que en vivo.
+ * (sesiones que empezaron antes) hecho con el MISMO agarre. Sin historial previo con ese agarre no
+ * hay récord, igual que en vivo.
  *
  * @param allSets todas las series efectivas del ejercicio (incluida esta sesión).
  */
@@ -22,15 +24,19 @@ export function sessionRecordsForExercise(
   const current = allSets.filter((s) => s.workoutLogId === workoutLogId);
   if (previous.length === 0 || current.length === 0) return [];
 
-  const reference = computePersonalRecords(previous);
   const best = new Map<RecordKind, SessionRecord>();
-  for (const set of current) {
-    for (const kind of findNewRecords(reference, set)) {
-      const found = best.get(kind);
-      const better =
-        !found ||
-        (kind === 'reps' ? set.reps > found.reps : kind === 'weight' ? set.weightKg > found.weightKg : set.weightKg * set.reps > found.weightKg * found.reps);
-      if (better) best.set(kind, { kind, weightKg: set.weightKg, reps: set.reps });
+  for (const group of groupByGrip(current)) {
+    const sameGripPrevious = filterByGrip(previous, group[0]);
+    if (sameGripPrevious.length === 0) continue;
+    const reference = computePersonalRecords(sameGripPrevious);
+    for (const set of group) {
+      for (const kind of findNewRecords(reference, set)) {
+        const found = best.get(kind);
+        const better =
+          !found ||
+          (kind === 'reps' ? set.reps > found.reps : kind === 'weight' ? set.weightKg > found.weightKg : set.weightKg * set.reps > found.weightKg * found.reps);
+        if (better) best.set(kind, { kind, weightKg: set.weightKg, reps: set.reps });
+      }
     }
   }
   return [...best.values()];

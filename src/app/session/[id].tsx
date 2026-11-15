@@ -21,6 +21,7 @@ import { fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { LocalDateString, WorkoutDetail } from '../../types/types';
 import { toLocalDate } from '../../utils/dates';
 import { formatDuration, formatKg, formatWeight } from '../../utils/format';
+import { describeGrip, groupByGrip } from '../../utils/grip';
 import { RECORD_LABELS } from '../../utils/personalRecords';
 import { sessionRecords, type SessionRecord } from '../../utils/sessionRecords';
 import { computeStreak, type StreakInfo } from '../../utils/streak';
@@ -118,6 +119,13 @@ export default function SessionDetailScreen() {
   }
 
   const metrics = workout.exercises.map((g) => calculateSessionMetrics(g.sets));
+  // Agarre(s) con los que se hizo cada ejercicio (puede haber más de uno si se cambió a mitad de sesión).
+  const gripLabels = workout.exercises.map((g) =>
+    groupByGrip(g.sets)
+      .map((sets) => describeGrip(sets[0]))
+      .filter((label): label is string => label !== null)
+      .join(' / '),
+  );
   const totalVolume = metrics.reduce((sum, m) => sum + m.totalVolumeKg, 0);
   const totalSets = metrics.reduce((sum, m) => sum + m.workingSets, 0);
   const seconds = workout.finishedAt ? Math.max(0, (Date.parse(workout.finishedAt) - Date.parse(workout.startedAt)) / 1000) : 0;
@@ -230,6 +238,9 @@ export default function SessionDetailScreen() {
                     </Text>
                     <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                   </View>
+                  {gripLabels[i] && (
+                    <Text style={[styles.caption, { color: colors.primary }]}>Agarre · {gripLabels[i]}</Text>
+                  )}
                   <View style={styles.sets}>
                     {group.sets.map((s) => (
                       <SetPill key={s.id} weightKg={s.weightKg} reps={s.reps} setType={s.setType} done={s.isCompleted} unit={unit} />

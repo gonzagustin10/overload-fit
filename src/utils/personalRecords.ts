@@ -6,6 +6,9 @@ import { estimateOneRepMax } from './workoutMetrics';
 export interface RecordSet extends Pick<SetLog, 'setNumber' | 'weightKg' | 'reps' | 'isCompleted' | 'isWarmup'> {
   workoutLogId: UUID;
   startedAt: ISODateString;
+  /** Agarre de la serie. Los récords se calculan por agarre (ver `filterByGrip`). Omitido = sin especificar. */
+  grip?: SetLog['grip'];
+  gripWidth?: SetLog['gripWidth'];
 }
 
 export interface SetRecord {

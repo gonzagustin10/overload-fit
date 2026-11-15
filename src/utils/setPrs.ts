@@ -1,6 +1,8 @@
+import type { GripSelection } from '../types/types';
+import { filterByGrip } from './grip';
 import { computePersonalRecords, findNewRecords, type RecordSet } from './personalRecords';
 
-interface SessionSetLike {
+interface SessionSetLike extends Partial<GripSelection> {
   id: string;
   setNumber: number;
   weightKg: number;
@@ -11,8 +13,9 @@ interface SessionSetLike {
 
 /**
  * Ids de las series completadas de un ejercicio que baten un récord del historial (o de las
- * series previas de la misma sesión). Alimenta la insignia de trofeo de la fila de serie.
- * Sin historial no hay récord: la primera vez no cuenta (igual que `findNewRecords`).
+ * series previas de la misma sesión) hecho con el mismo agarre. Alimenta la insignia de trofeo de
+ * la fila de serie. Sin historial con ese agarre no hay récord: la primera vez no cuenta (igual que
+ * `findNewRecords`).
  */
 export function personalRecordSetIds(
   history: readonly RecordSet[] | undefined,
@@ -23,10 +26,14 @@ export function personalRecordSetIds(
   if (!history || history.length === 0) return ids;
   sets.forEach((set, index) => {
     if (!set.isCompleted || set.isWarmup) return;
-    const earlier: RecordSet[] = sets
-      .slice(0, index)
-      .map((s) => ({ ...s, workoutLogId: workout.id, startedAt: workout.startedAt }));
-    if (findNewRecords(computePersonalRecords([...history, ...earlier]), set).length > 0) ids.add(set.id);
+    const sameGripHistory = filterByGrip(history, set);
+    if (sameGripHistory.length === 0) return;
+    const earlier: RecordSet[] = filterByGrip(sets.slice(0, index), set).map((s) => ({
+      ...s,
+      workoutLogId: workout.id,
+      startedAt: workout.startedAt,
+    }));
+    if (findNewRecords(computePersonalRecords([...sameGripHistory, ...earlier]), set).length > 0) ids.add(set.id);
   });
   return ids;
 }

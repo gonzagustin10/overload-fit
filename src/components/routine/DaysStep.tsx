@@ -16,6 +16,7 @@ import { StateView } from '../ui/StateView';
 import { TextField } from '../ui/TextField';
 import { DraggableList } from './DraggableList';
 import { ExercisePickerModal } from './ExercisePickerModal';
+import { getGripOptions } from '../../data/exerciseGrips';
 import { RoutineExerciseEditor } from './RoutineExerciseEditor';
 import { Text } from '../ui/Text';
 
@@ -170,6 +171,7 @@ export function DaysStep({ draft }: DaysStepProps) {
                       subtitle={exercise ? MUSCLE_GROUP_LABELS[exercise.muscleGroup] : undefined}
                       equipment={exercise?.equipment}
                       config={e}
+                      gripOptions={exercise ? getGripOptions(exercise) : null}
                       index={index}
                       total={day.exercises.length}
                       onChange={(config) => updateExerciseInDraft(day.id, e.exerciseId, config)}

@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type {
   ExerciseHistoryEntry,
+  GripSelection,
   ISODateString,
   LastExerciseSession,
   NewSetLogDraft,
@@ -13,6 +14,7 @@ import type {
   WorkoutWithSets,
 } from '../../types/types';
 import { nowISO } from '../../utils/dates';
+import { toGripType, toGripWidth } from '../../utils/grip';
 import { generateId } from '../../utils/uuid';
 import type { RecordSet } from '../../utils/personalRecords';
 import type { BestLift } from '../../utils/rankings';
@@ -40,7 +42,19 @@ const PERFORMED_EXERCISE = `EXISTS (
   SELECT 1 FROM set_logs s
   WHERE s.workout_log_id = w.id AND s.exercise_id = $exerciseId
     AND s.deleted_at IS NULL AND s.is_completed = 1
+    AND ($filterGrip = 0 OR (s.grip IS $grip AND s.grip_width IS $gripWidth))
 )`;
+
+/**
+ * Parámetros del filtro por agarre. Sin `grip` no se filtra (cualquier agarre). Con `grip` se
+ * exige el mismo agarre; `{ grip: null, gripWidth: null }` significa "sin agarre especificado".
+ * `IS` compara NULL con NULL, a diferencia de `=`.
+ */
+const gripParams = (grip: GripSelection | undefined) => ({
+  $filterGrip: grip ? 1 : 0,
+  $grip: grip?.grip ?? null,
+  $gripWidth: grip?.gripWidth ?? null,
+});
 
 type SetWithExerciseRow = SetLogRow & PrefixedExerciseRow;
 
@@ -63,6 +77,8 @@ export class WorkoutRepository {
     userId: UUID,
     /** Solo sesiones iniciadas antes de este momento (para buscar la anterior a otra). */
     before: ISODateString | null = null,
+    /** Solo sesiones y series con este agarre. Sin valor: cualquier agarre. */
+    grip?: GripSelection,
   ): Promise<LastExerciseSession | null> {
     const workout = await this.db.getFirstAsync<WorkoutLogRow>(
       `SELECT w.* FROM workout_logs w
@@ -70,11 +86,14 @@ export class WorkoutRepository {
          AND ($before IS NULL OR w.started_at < $before)
        ORDER BY w.started_at DESC, w.finished_at DESC
        LIMIT 1`,
-      { $userId: userId, $exerciseId: exerciseId, $before: before },
+      { $userId: userId, $exerciseId: exerciseId, $before: before, ...gripParams(grip) },
     );
     if (!workout) return null;
 
-    const [rows, order] = await Promise.all([this.loadSets([workout.id], exerciseId), this.getExerciseOrder(workout.id)]);
+    const [rows, order] = await Promise.all([
+      this.loadSets([workout.id], exerciseId, grip),
+      this.getExerciseOrder(workout.id),
+    ]);
     return {
       workoutLog: mapWorkoutLog(workout),
       sets: rows.map(mapSetLog),
@@ -121,7 +140,7 @@ export class WorkoutRepository {
        WHERE ${FINISHED_WORKOUT} AND ${PERFORMED_EXERCISE}
        ORDER BY w.started_at DESC
        LIMIT $limit`,
-      { $userId: userId, $exerciseId: exerciseId, $limit: limit },
+      { $userId: userId, $exerciseId: exerciseId, $limit: limit, ...gripParams(undefined) },
     );
 
     const setsByWorkout = groupBy(
@@ -155,8 +174,10 @@ export class WorkoutRepository {
       reps: number;
       workout_log_id: string;
       started_at: string;
+      grip: string | null;
+      grip_width: string | null;
     }>(
-      `SELECT s.set_number, s.weight_kg, s.reps, s.workout_log_id, w.started_at
+      `SELECT s.set_number, s.weight_kg, s.reps, s.workout_log_id, w.started_at, s.grip, s.grip_width
        FROM set_logs s JOIN workout_logs w ON w.id = s.workout_log_id
        WHERE ${FINISHED_WORKOUT} AND s.exercise_id = $exerciseId AND s.deleted_at IS NULL
          AND s.is_completed = 1 AND s.is_warmup = 0
@@ -172,6 +193,8 @@ export class WorkoutRepository {
       isWarmup: false,
       workoutLogId: r.workout_log_id,
       startedAt: r.started_at,
+      grip: toGripType(r.grip),
+      gripWidth: toGripWidth(r.grip_width),
     }));
   }
 
@@ -291,7 +314,11 @@ export class WorkoutRepository {
    * Orden: sesión → ejercicio según la rutina (los agregados "al vuelo" al final,
    * por orden de aparición) → set_number.
    */
-  private loadSets(workoutIds: UUID[], exerciseId: UUID | null = null): Promise<SetWithExerciseRow[]> {
+  private loadSets(
+    workoutIds: UUID[],
+    exerciseId: UUID | null = null,
+    grip?: GripSelection,
+  ): Promise<SetWithExerciseRow[]> {
     if (workoutIds.length === 0) return Promise.resolve([]);
 
     return this.db.getAllAsync<SetWithExerciseRow>(
@@ -302,6 +329,7 @@ export class WorkoutRepository {
        WHERE s.workout_log_id IN (SELECT value FROM json_each($workoutIds))
          AND s.deleted_at IS NULL
          AND ($exerciseId IS NULL OR s.exercise_id = $exerciseId)
+         AND ($filterGrip = 0 OR (s.grip IS $grip AND s.grip_width IS $gripWidth))
        ORDER BY
          s.workout_log_id,
          re.position IS NULL,
@@ -310,7 +338,7 @@ export class WorkoutRepository {
          MIN(s.rowid) OVER (PARTITION BY s.workout_log_id, s.exercise_id),
          s.exercise_id,
          s.set_number`,
-      { $workoutIds: JSON.stringify(workoutIds), $exerciseId: exerciseId },
+      { $workoutIds: JSON.stringify(workoutIds), $exerciseId: exerciseId, ...gripParams(grip) },
     );
   }
 
@@ -386,11 +414,13 @@ export class WorkoutRepository {
         const result = await txn.runAsync(
           `INSERT INTO set_logs
              (id, workout_log_id, exercise_id, routine_exercise_id, set_number, weight_kg, reps,
-              is_completed, is_warmup, set_type, rpe, completed_at, created_at, updated_at, deleted_at, sync_status)
+              is_completed, is_warmup, set_type, rpe, completed_at, grip, grip_width,
+              created_at, updated_at, deleted_at, sync_status)
            VALUES
              ($id, $workoutId, $exerciseId, $routineExerciseId, $setNumber, $weightKg, $reps,
               $isCompleted, $isWarmup, $setType, $rpe,
               CASE WHEN $isCompleted = 1 THEN COALESCE($completedAt, $now) END,
+              $grip, $gripWidth,
               $now, $now, NULL, 'pending')
            ON CONFLICT (id) DO UPDATE SET
              exercise_id = excluded.exercise_id,
@@ -402,6 +432,8 @@ export class WorkoutRepository {
              is_warmup = excluded.is_warmup,
              set_type = excluded.set_type,
              rpe = excluded.rpe,
+             grip = excluded.grip,
+             grip_width = excluded.grip_width,
              completed_at = CASE WHEN excluded.is_completed = 1
                THEN COALESCE($completedAt, set_logs.completed_at, $now) END,
              updated_at = excluded.updated_at,
@@ -420,6 +452,8 @@ export class WorkoutRepository {
             $isWarmup: toBit(setType === 'warmup'),
             $setType: setType,
             $rpe: set.rpe ?? null,
+            $grip: set.grip ?? null,
+            $gripWidth: set.gripWidth ?? null,
             $completedAt: set.completedAt ? normalizeDate(set.completedAt, 'completedAt') : null,
             $now: now,
           },
@@ -568,6 +602,10 @@ function validateWorkout(
     }
     if (set.rpe != null && (set.rpe < 1 || set.rpe > 10)) {
       throw new Error(`RPE inválido en la serie ${set.setNumber}: ${set.rpe}`);
+    }
+    if (set.grip != null && toGripType(set.grip) === null) throw new Error(`Agarre inválido en la serie ${set.setNumber}.`);
+    if (set.gripWidth != null && toGripWidth(set.gripWidth) === null) {
+      throw new Error(`Ancho de agarre inválido en la serie ${set.setNumber}.`);
     }
     const key = `${set.exerciseId}#${set.setNumber}`;
     if (seen.has(key)) throw new Error(`Serie ${set.setNumber} repetida para el mismo ejercicio.`);

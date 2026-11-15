@@ -1,4 +1,28 @@
-import type { Equipment, ExperienceLevel, Injury, MuscleGroup, SetType, Sex, TrainingLocation, WeightUnit } from '../types/types';
+import type {
+  Equipment,
+  ExperienceLevel,
+  GripType,
+  GripWidth,
+  Injury,
+  MuscleGroup,
+  SetType,
+  Sex,
+  TrainingLocation,
+  WeightUnit,
+} from '../types/types';
+
+export const GRIP_TYPE_LABELS: Readonly<Record<GripType, string>> = {
+  pronated: 'Prono',
+  supinated: 'Supino',
+  neutral: 'Neutro',
+  mixed: 'Mixto',
+};
+
+export const GRIP_WIDTH_LABELS: Readonly<Record<GripWidth, string>> = {
+  narrow: 'Cerrado',
+  medium: 'Medio',
+  wide: 'Ancho',
+};
 
 export const MUSCLE_GROUP_LABELS: Readonly<Record<MuscleGroup, string>> = {
   chest: 'Pecho',

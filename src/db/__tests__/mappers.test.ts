@@ -13,6 +13,8 @@ const row = (isWarmup: 0 | 1, setType: SetLogRow['set_type']): SetLogRow => ({
   set_type: setType,
   rpe: null,
   completed_at: null,
+  grip: null,
+  grip_width: null,
   created_at: '',
   updated_at: '',
   deleted_at: null,
@@ -30,5 +32,22 @@ describe('mapSetLog: tipo de serie', () => {
     expect(mapSetLog(row(1, 'normal')).setType).toBe('warmup');
     // Desmarcó calentamiento: set_type quedó en 'warmup'.
     expect(mapSetLog(row(0, 'warmup')).setType).toBe('normal');
+  });
+});
+
+describe('mapSetLog: agarre', () => {
+  it('lee el agarre guardado', () => {
+    expect(mapSetLog({ ...row(0, 'normal'), grip: 'supinated', grip_width: 'wide' })).toMatchObject({
+      grip: 'supinated',
+      gripWidth: 'wide',
+    });
+  });
+
+  it('las filas anteriores (NULL) quedan sin agarre', () => {
+    expect(mapSetLog(row(0, 'normal'))).toMatchObject({ grip: null, gripWidth: null });
+  });
+
+  it('un valor que esta versión no conoce se trata como sin agarre en vez de romper', () => {
+    expect(mapSetLog({ ...row(0, 'normal'), grip: 'hook', grip_width: 'huge' })).toMatchObject({ grip: null, gripWidth: null });
   });
 });

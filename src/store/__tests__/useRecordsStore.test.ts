@@ -27,6 +27,8 @@ const activeSet = (id: string, weightKg: number, reps: number, isCompleted = tru
   setType: 'normal',
   rpe: null,
   completedAt: null,
+  grip: null,
+  gripWidth: null,
 });
 
 async function startSession(sets: Record<string, ActiveSet[]>): Promise<void> {
@@ -40,6 +42,8 @@ async function startSession(sets: Record<string, ActiveSet[]>): Promise<void> {
       restSeconds: 90,
       weightIncrementKg: null,
       supersetGroup: null,
+      grip: null,
+      gripWidth: null,
       sets: s,
     })),
   );
@@ -101,6 +105,36 @@ describe('useRecordsStore', () => {
     useRecordsStore.getState().checkCompletedSet('s2');
 
     expect(useRecordsStore.getState().celebration).toBeNull();
+  });
+
+  it('compara solo con el mismo agarre: 50 kg supino no bate los 60 kg del historial prono', async () => {
+    await repos.workouts.saveWorkout(
+      { splitDayId: null, splitDayName: 'Torso A', startedAt: '2026-10-12T10:00:00.000Z', finishedAt: '2026-10-12T11:00:00.000Z' },
+      [{ exerciseId: PRESS, setNumber: 1, weightKg: 60, reps: 8, isCompleted: true, grip: 'pronated' }],
+      USER,
+    );
+    await startSession({ [PRESS]: [{ ...activeSet('s1', 50, 8), grip: 'supinated' }] });
+
+    useRecordsStore.getState().checkCompletedSet('s1');
+
+    // Sin historial con agarre supino no hay con qué compararlo: la primera vez no cuenta.
+    expect(useRecordsStore.getState().celebration).toBeNull();
+  });
+
+  it('celebra un récord dentro del mismo agarre aunque otro agarre tenga más peso', async () => {
+    await repos.workouts.saveWorkout(
+      { splitDayId: null, splitDayName: 'Torso A', startedAt: '2026-10-12T10:00:00.000Z', finishedAt: '2026-10-12T11:00:00.000Z' },
+      [
+        { exerciseId: PRESS, setNumber: 1, weightKg: 60, reps: 8, isCompleted: true, grip: 'pronated' },
+        { exerciseId: PRESS, setNumber: 2, weightKg: 40, reps: 8, isCompleted: true, grip: 'supinated' },
+      ],
+      USER,
+    );
+    await startSession({ [PRESS]: [{ ...activeSet('s1', 45, 8), grip: 'supinated' }] });
+
+    useRecordsStore.getState().checkCompletedSet('s1');
+
+    expect(useRecordsStore.getState().celebration).toMatchObject({ weightKg: 45, reps: 8 });
   });
 
   it('con peso corporal celebra más repeticiones', async () => {

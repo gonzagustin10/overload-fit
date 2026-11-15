@@ -161,8 +161,23 @@ ALTER TABLE routine_exercises ADD COLUMN superset_group INTEGER
   CHECK (superset_group IS NULL OR superset_group >= 1);
 `;
 
+/**
+ * Agarre (prono/supino/neutro/mixto) y ancho (cerrado/medio/ancho). En la rutina es el agarre
+ * planificado; en la serie, el realizado. NULL = sin especificar (todo lo registrado antes).
+ */
+const MIGRATION_005 = `
+ALTER TABLE routine_exercises ADD COLUMN grip TEXT
+  CHECK (grip IS NULL OR grip IN ('pronated', 'supinated', 'neutral', 'mixed'));
+ALTER TABLE routine_exercises ADD COLUMN grip_width TEXT
+  CHECK (grip_width IS NULL OR grip_width IN ('narrow', 'medium', 'wide'));
+ALTER TABLE set_logs ADD COLUMN grip TEXT
+  CHECK (grip IS NULL OR grip IN ('pronated', 'supinated', 'neutral', 'mixed'));
+ALTER TABLE set_logs ADD COLUMN grip_width TEXT
+  CHECK (grip_width IS NULL OR grip_width IN ('narrow', 'medium', 'wide'));
+`;
+
 /** Índice = versión destino - 1. Nunca editar una migración ya publicada: agregar una nueva. */
-export const MIGRATIONS: readonly string[] = [MIGRATION_001, MIGRATION_002, MIGRATION_003, MIGRATION_004];
+export const MIGRATIONS: readonly string[] = [MIGRATION_001, MIGRATION_002, MIGRATION_003, MIGRATION_004, MIGRATION_005];
 
 /** Tablas sincronizables, en orden de dependencia (padres antes que hijos). */
 export const SYNCED_TABLES = [

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { memo, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { getGripOptions } from '../../data/exerciseGrips';
 import { useExerciseNotesStore } from '../../store/useExerciseNotesStore';
 import { useProfileStore } from '../../store/useProfileStore';
 import { useRecordsStore } from '../../store/useRecordsStore';
@@ -10,6 +11,7 @@ import { useWorkoutStore, type ActiveExercise, type SetUpdate } from '../../stor
 import { fontFamily, fontSize, radius, spacing, useTheme } from '../../theme/theme';
 import type { UUID } from '../../types/types';
 import { formatDuration } from '../../utils/format';
+import { describeGrip } from '../../utils/grip';
 import { MUSCLE_GROUP_LABELS } from '../../utils/labels';
 import { formatPreviousSet, lastSessionSets } from '../../utils/previousSets';
 import { personalRecordSetIds } from '../../utils/setPrs';
@@ -29,6 +31,8 @@ interface ExerciseCardProps {
   onAddSet: (exerciseId: UUID) => void;
   /** Abre el menú del ejercicio (mover / reemplazar). */
   onOpenOptions: (exerciseId: UUID) => void;
+  /** Abre la hoja para elegir el agarre (solo se ofrece en los ejercicios que lo admiten). */
+  onOpenGrip: (exerciseId: UUID) => void;
 }
 
 /** Nota del ejercicio (la misma que se ve en la ficha): se guarda al salir del campo. */
@@ -91,6 +95,7 @@ function ExerciseCardComponent({
   onRemoveSet,
   onAddSet,
   onOpenOptions,
+  onOpenGrip,
 }: ExerciseCardProps) {
   const { colors } = useTheme();
   const unit = useProfileStore((s) => s.profile.weightUnit);
@@ -98,7 +103,10 @@ function ExerciseCardComponent({
   const workoutId = useWorkoutStore((s) => s.activeWorkout?.id ?? '');
   const startedAt = useWorkoutStore((s) => s.activeWorkout?.startedAt ?? '');
   const history = useRecordsStore((s) => s.historySets[exercise.exercise.id]);
-  const previousSets = useMemo(() => lastSessionSets(history), [history]);
+  const { grip, gripWidth } = exercise;
+  const previousSets = useMemo(() => lastSessionSets(history, { grip, gripWidth }), [history, grip, gripWidth]);
+  const gripOptions = getGripOptions(exercise.exercise);
+  const gripLabel = describeGrip(exercise);
   const prIds = useMemo(
     () => personalRecordSetIds(history, exercise.sets, { id: workoutId, startedAt }),
     [history, exercise.sets, workoutId, startedAt],
@@ -141,6 +149,26 @@ function ExerciseCardComponent({
           <Ionicons name="ellipsis-horizontal" size={20} color={colors.textMuted} />
         </Pressable>
       </View>
+
+      {gripOptions && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={gripLabel ? `Agarre: ${gripLabel}. Cambiar` : 'Elegir agarre'}
+          accessibilityHint="Los récords y el peso sugerido se calculan por agarre."
+          onPress={() => onOpenGrip(exercise.exercise.id)}
+          style={({ pressed }) => [
+            styles.gripPill,
+            { backgroundColor: gripLabel ? colors.primaryMuted : colors.surfaceMuted },
+            pressed && styles.pressed,
+          ]}
+        >
+          <Ionicons name="hand-left-outline" size={16} color={gripLabel ? colors.primary : colors.textMuted} />
+          <Text style={[styles.gripText, { color: gripLabel ? colors.primary : colors.textMuted }]} numberOfLines={1}>
+            {gripLabel ? `Agarre · ${gripLabel}` : 'Elegir agarre'}
+          </Text>
+          <Ionicons name="chevron-down" size={14} color={gripLabel ? colors.primary : colors.textMuted} />
+        </Pressable>
+      )}
 
       <Card style={styles.card}>
         <View style={styles.columns}>
@@ -197,6 +225,17 @@ const styles = StyleSheet.create({
   name: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
   meta: { fontSize: 12 },
   options: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  gripPill: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.md,
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+  },
+  gripText: { fontSize: fontSize.sm, fontWeight: '600', flexShrink: 1 },
   card: { marginTop: spacing.lg, padding: spacing.sm, gap: 0, borderRadius: radius.lg },
   columns: {
     flexDirection: 'row',

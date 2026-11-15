@@ -21,6 +21,7 @@ import {
   type SyncStatus,
   type WorkoutLog,
 } from '../types/types';
+import { toGripType, toGripWidth } from '../utils/grip';
 
 /** Filas tal como las devuelve SQLite: snake_case, booleanos 0/1, arrays en JSON. */
 
@@ -69,6 +70,8 @@ export interface RoutineExerciseRow extends SyncMetaRow {
   weight_increment_kg: number | null;
   notes: string | null;
   superset_group: number | null;
+  grip: string | null;
+  grip_width: string | null;
 }
 
 export interface WorkoutLogRow extends SyncMetaRow {
@@ -94,6 +97,8 @@ export interface SetLogRow extends SyncMetaRow {
   set_type: SetType;
   rpe: number | null;
   completed_at: string | null;
+  grip: string | null;
+  grip_width: string | null;
 }
 
 export interface UserProfileRow extends SyncMetaRow {
@@ -228,6 +233,8 @@ export const mapRoutineExercise = (row: RoutineExerciseRow): RoutineExercise => 
   weightIncrementKg: row.weight_increment_kg,
   notes: row.notes,
   supersetGroup: row.superset_group,
+  grip: toGripType(row.grip),
+  gripWidth: toGripWidth(row.grip_width),
   ...mapSyncMeta(row),
 });
 
@@ -278,5 +285,7 @@ export const mapSetLog = (row: SetLogRow): SetLog => ({
   setType: row.is_warmup === 1 ? 'warmup' : row.set_type === 'warmup' ? 'normal' : row.set_type,
   rpe: row.rpe,
   completedAt: row.completed_at,
+  grip: toGripType(row.grip),
+  gripWidth: toGripWidth(row.grip_width),
   ...mapSyncMeta(row),
 });

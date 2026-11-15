@@ -8,6 +8,7 @@ import type {
   UUID,
 } from '../../types/types';
 import { nowISO } from '../../utils/dates';
+import { toGripType, toGripWidth } from '../../utils/grip';
 import { normalizeSupersetGroups } from '../../utils/supersets';
 import { generateId } from '../../utils/uuid';
 import {
@@ -235,10 +236,12 @@ export class RoutineRepository {
           const exerciseResult = await txn.runAsync(
             `INSERT INTO routine_exercises
                (id, split_day_id, exercise_id, position, target_sets, rep_range_min, rep_range_max,
-                rest_seconds, weight_increment_kg, notes, superset_group, created_at, updated_at, deleted_at, sync_status)
+                rest_seconds, weight_increment_kg, notes, superset_group, grip, grip_width,
+                created_at, updated_at, deleted_at, sync_status)
              VALUES
                ($id, $splitDayId, $exerciseId, $position, $targetSets, $repMin, $repMax,
-                $restSeconds, $increment, $notes, $supersetGroup, $now, $now, NULL, 'pending')
+                $restSeconds, $increment, $notes, $supersetGroup, $grip, $gripWidth,
+                $now, $now, NULL, 'pending')
              ON CONFLICT (id) DO UPDATE SET
                exercise_id = excluded.exercise_id,
                position = excluded.position,
@@ -249,6 +252,8 @@ export class RoutineRepository {
                weight_increment_kg = excluded.weight_increment_kg,
                notes = excluded.notes,
                superset_group = excluded.superset_group,
+               grip = excluded.grip,
+               grip_width = excluded.grip_width,
                updated_at = excluded.updated_at,
                deleted_at = NULL,
                sync_status = 'pending'
@@ -265,6 +270,8 @@ export class RoutineRepository {
               $increment: exercise.weightIncrementKg ?? null,
               $notes: exercise.notes?.trim() || null,
               $supersetGroup: exercise.supersetGroup ?? null,
+              $grip: exercise.grip ?? null,
+              $gripWidth: exercise.gripWidth ?? null,
               $now: now,
             },
           );
@@ -403,4 +410,6 @@ function validateRoutineExercise(e: RoutineExerciseDraft, dayName: string): void
   if (e.weightIncrementKg != null && e.weightIncrementKg <= 0) {
     throw new Error(`El incremento de peso debe ser mayor a 0 ${where}.`);
   }
+  if (e.grip != null && toGripType(e.grip) === null) throw new Error(`Agarre inválido ${where}.`);
+  if (e.gripWidth != null && toGripWidth(e.gripWidth) === null) throw new Error(`Ancho de agarre inválido ${where}.`);
 }

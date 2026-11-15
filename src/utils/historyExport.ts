@@ -1,5 +1,6 @@
 import type { WeightUnit, WorkoutDetail } from '../types/types';
 import { formatWeight } from './format';
+import { GRIP_TYPE_LABELS, GRIP_WIDTH_LABELS } from './labels';
 
 export const HISTORY_CSV_HEADER = [
   'Fecha',
@@ -11,6 +12,8 @@ export const HISTORY_CSV_HEADER = [
   'Unidad',
   'Reps',
   'RPE',
+  'Agarre',
+  'Ancho de agarre',
 ] as const;
 
 /** Escapa un campo CSV: comillas si tiene coma, comillas, saltos de línea o punto y coma. */
@@ -39,6 +42,8 @@ export function buildHistoryCsv(workouts: readonly WorkoutDetail[], unit: Weight
             unit,
             String(set.reps),
             set.rpe === null ? '' : String(set.rpe),
+            set.grip ? GRIP_TYPE_LABELS[set.grip] : '',
+            set.gripWidth ? GRIP_WIDTH_LABELS[set.gripWidth] : '',
           ]
             .map(escapeCsvField)
             .join(','),
